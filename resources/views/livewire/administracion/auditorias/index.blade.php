@@ -43,17 +43,9 @@
         search-placeholder="Usuario, módulo, acción o IP...">
         <x-slot:filters>
             @foreach ($selects as $field => [$label, $options])
-                <label wire:key="auditoria-select-{{ $field }}" class="text-sm font-medium text-muted">{{ $label }}
-                    <select wire:model.live="{{ $field }}" @if ($filterErrors->has($field)) aria-invalid="true" aria-describedby="auditoria-filter-error" @endif
-                        class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                        @if ($field !== 'orden')
-                            <option value="">Todos</option>
-                        @endif
-                        @foreach ($options as $value => $option)
-                            <option value="{{ $value }}">{{ $option }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <x-searchable-select wire:key="auditoria-select-{{ $field }}" id="auditorias-filter-{{ $field }}"
+                    :label="$label" :options="$options" :model="$field" :all-label="$field === 'orden' ? null : 'Todos'"
+                    :error-id="$filterErrors->has($field) ? 'auditoria-filter-error' : null" />
             @endforeach
             @foreach (['desde' => 'Desde', 'hasta' => 'Hasta'] as $field => $label)
                 <label wire:key="auditoria-date-{{ $field }}" class="text-sm font-medium text-muted">{{ $label }}

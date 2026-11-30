@@ -1,11 +1,22 @@
-<div class="space-y-6">
+<div class="space-y-6" x-data
+    x-on:taller-ingreso-modal-cerrado.window="$nextTick(() => (document.getElementById('ver-ingreso-' + $event.detail.ingresoId) ?? $refs.nuevoIngreso).focus())">
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-ink">Ingresos de Taller</h1>
             <p class="mt-1 text-sm text-muted">Recepción de equipos para revisión, mantenimiento y otros servicios técnicos.</p>
         </div>
-        <a href="{{ route('taller.ingresos.nuevo') }}" class="primary-button"><x-icon name="plus" class="size-4" /> Nuevo ingreso</a>
+        <button type="button" x-ref="nuevoIngreso" wire:click="abrirNuevoIngreso" wire:loading.attr="disabled" wire:target="abrirNuevoIngreso"
+            aria-haspopup="dialog" class="primary-button rounded-full">
+            <x-icon name="plus" class="size-4" /> Nuevo ingreso
+        </button>
     </header>
+
+    @if ($borradorGuardadoId !== null)
+        <div role="status" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            Se guardó el borrador.
+            <a href="{{ route('taller.ingresos.ver', $borradorGuardadoId) }}" class="font-semibold underline">Abrir borrador</a>
+        </div>
+    @endif
 
     @php
         $columns = \App\Services\IngresosTallerTable::COLUMNS;
@@ -34,7 +45,8 @@
         <x-slot:filters>
             @foreach ($columnSelects as $column => [$field, $options])
                 <x-searchable-select wire:key="ingresos-taller-filter-{{ $field }}" id="ingresos-taller-filter-{{ $field }}"
-                    :label="$columns[$column]" :options="$options" :model="$field" all-label="Todos" />
+                    :label="$columns[$column]" :options="$options" :model="$field" all-label="Todos"
+                    :class="$column === 'estado' ? 'sm:col-span-2' : ''" />
             @endforeach
             <x-table-date-filters id="ingresos-taller" :errors="$filterErrors" date-label="fecha de ingreso" />
         </x-slot:filters>
@@ -96,9 +108,18 @@
                     </td>
                 @endforeach
                 <td class="px-4 py-3 text-right">
-                    <a href="{{ route('taller.ingresos.ver', $ingreso) }}" class="whitespace-nowrap font-semibold text-accent hover:underline">
-                        {{ $ingreso->emitido() ? 'Ver ingreso' : 'Continuar borrador' }}<span class="sr-only"> {{ $ingreso->folio ?? $ingreso->id }}</span>
-                    </a>
+                    @if ($ingreso->emitido())
+                        <button type="button" id="ver-ingreso-{{ $ingreso->id }}" wire:click="verIngreso({{ $ingreso->id }})"
+                            wire:loading.attr="disabled" wire:target="verIngreso" aria-haspopup="dialog"
+                            title="Ver ingreso" aria-label="Ver ingreso {{ $ingreso->folio }}"
+                            class="icon-button disabled:cursor-not-allowed disabled:opacity-60">
+                            <x-icon name="eye" />
+                        </button>
+                    @else
+                        <a href="{{ route('taller.ingresos.ver', $ingreso) }}" class="whitespace-nowrap font-semibold text-accent hover:underline">
+                            Continuar borrador<span class="sr-only"> {{ $ingreso->id }}</span>
+                        </a>
+                    @endif
                 </td>
             </tr>
         @empty
@@ -119,4 +140,10 @@
             <x-table-pagination :paginator="$ingresos" label="Paginación de ingresos de Taller" />
         </x-slot:pagination>
     </x-data-table>
+
+    @if ($mostrarNuevoIngreso)
+        <livewire:taller.ingresos.formulario :en-modal="true" />
+    @elseif ($ingresoDetalle !== null)
+        <livewire:taller.ingresos.formulario :ingreso="$ingresoDetalle" :en-modal="true" :key="'detalle-ingreso-'.$ingresoDetalle->id" />
+    @endif
 </div>

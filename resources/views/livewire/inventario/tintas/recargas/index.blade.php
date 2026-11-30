@@ -47,7 +47,7 @@
         $orders = \App\Services\MovimientosTable::ORDERS;
         $selects = [
             'filtroEquipo' => ['Impresora', $printerOptions],
-            'filtroColor' => ['Color de tinta', $colorOptions],
+            'filtroColor' => ['Color', $colorOptions],
             'filtroUsuario' => ['Técnico', $userOptions],
             'orden' => ['Orden por fecha', $orders],
         ];
@@ -68,17 +68,9 @@
         search-placeholder="Impresora, inventario, tinta, color, observaciones o técnico...">
         <x-slot:filters>
             @foreach ($selects as $field => [$label, $options])
-                <label wire:key="recargas-select-{{ $field }}" class="text-sm font-medium text-muted">{{ $label }}
-                    <select wire:model.live="{{ $field }}" @if ($filterErrors->has($field)) aria-invalid="true" aria-describedby="recargas-filter-error" @endif
-                        class="mt-1 min-h-11 w-full rounded-full border border-line bg-surface px-3 text-sm text-ink">
-                        @if ($field !== 'orden')
-                            <option value="">Todos</option>
-                        @endif
-                        @foreach ($options as $value => $option)
-                            <option value="{{ $value }}">{{ $option }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <x-searchable-select wire:key="recargas-select-{{ $field }}" id="recargas-filter-{{ $field }}"
+                    :label="$label" :options="$options" :model="$field" :all-label="$field === 'orden' ? null : 'Todos'"
+                    :error-id="$filterErrors->has($field) ? 'recargas-filter-error' : null" />
             @endforeach
             @foreach (['desde' => 'Desde', 'hasta' => 'Hasta'] as $field => $label)
                 <label wire:key="recargas-date-{{ $field }}" class="text-sm font-medium text-muted">{{ $label }}

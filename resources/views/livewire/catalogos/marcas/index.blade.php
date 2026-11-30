@@ -15,7 +15,7 @@
         <button
             type="button"
             wire:click="crearMarca"
-            class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
         >
             + Nueva marca
         </button>
@@ -56,14 +56,8 @@
                 :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado]" />
         </x-slot:export>
         <x-slot:filters>
-            <label class="text-sm font-medium text-muted sm:col-span-2">Estado
-                <select wire:model.live="filtroEstado" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    <option value="">Todos</option>
-                    @foreach ($statusOptions as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
+            <x-searchable-select id="marcas-filter-filtroEstado" label="Estado"
+                :options="$statusOptions" model="filtroEstado" all-label="Todos" class="sm:col-span-2" />
         </x-slot:filters>
         <x-slot:summary>
             Mostrando {{ $marcas->count() }} de {{ $marcas->total() }} marcas encontradas

@@ -19,7 +19,7 @@
         <button
             type="button"
             wire:click="nuevaSalida"
-            class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
         >
             + Nueva salida
         </button>
@@ -61,30 +61,15 @@
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar salidas"
         search-placeholder="Artículo, código, color, observaciones o usuario...">
         <x-slot:filters>
-            <label class="text-sm font-medium text-muted sm:col-span-2">Tipo de artículo
-                <select wire:model.live="tipoArticulo" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    <option value="">Todos</option>
-                    @foreach ($types as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-muted sm:col-span-2">Departamento destino
-                <select wire:model.live="destino" @if ($filterErrors->has('destino')) aria-invalid="true" aria-describedby="salidas-filter-error" @endif
-                    class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    <option value="">Todos</option>
-                    @foreach ($destinationOptions as $value => $label)
-                        <option wire:key="salidas-destino-{{ $value }}" value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-muted sm:col-span-2">Orden por fecha
-                <select wire:model.live="orden" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    @foreach ($orders as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
+            <x-searchable-select id="salidas-filter-tipoArticulo" label="Tipo de artículo"
+                :options="$types" model="tipoArticulo" all-label="Todos" class="sm:col-span-2"
+                :error-id="$filterErrors->has('tipoArticulo') ? 'salidas-filter-error' : null" />
+            <x-searchable-select id="salidas-filter-destino" label="Departamento destino"
+                :options="$destinationOptions" model="destino" all-label="Todos" class="sm:col-span-2"
+                :error-id="$filterErrors->has('destino') ? 'salidas-filter-error' : null" />
+            <x-searchable-select id="salidas-filter-orden" label="Orden por fecha"
+                :options="$orders" model="orden" class="sm:col-span-2"
+                :error-id="$filterErrors->has('orden') ? 'salidas-filter-error' : null" />
             @foreach (['desde' => 'Desde', 'hasta' => 'Hasta'] as $field => $label)
                 <label wire:key="salidas-filter-{{ $field }}" class="text-sm font-medium text-muted">{{ $label }}
                     <input type="date" wire:model.live="{{ $field }}" @if ($filterErrors->has($field)) aria-invalid="true" aria-describedby="salidas-filter-error" @endif

@@ -211,7 +211,7 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('taller/ingresos')->name('taller.ingresos.')->middleware('can:acceder-taller')->group(function (): void {
         Route::get('/', IngresosTallerIndex::class)->name('index');
-        Route::get('/nuevo', IngresoTallerFormulario::class)->name('nuevo');
+        Route::redirect('/nuevo', '/taller/ingresos')->name('nuevo');
         Route::get('/exportar', IngresosTallerExportController::class)->name('exportar');
         Route::get('/{ingreso}', IngresoTallerFormulario::class)->whereNumber('ingreso')->name('ver');
         Route::get('/{ingreso}/imprimir', [IngresoTallerDocumentoController::class, 'imprimir'])->whereNumber('ingreso')->name('imprimir');

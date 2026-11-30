@@ -1,6 +1,6 @@
-<section aria-labelledby="recepcion-ingreso" class="rounded-xl border border-line bg-surface p-4 sm:p-6">
-    <div class="flex items-start gap-3">
-        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><x-icon name="audit" class="size-4" /></span>
+<section aria-labelledby="recepcion-ingreso">
+    <div class="flex items-start gap-2">
+        <x-icon name="audit" class="mt-1 size-4 shrink-0 text-neutral-700" />
         <div>
             <h2 id="recepcion-ingreso" class="font-semibold text-ink">1. Datos de recepción</h2>
             <p class="text-sm text-muted">Información de la entrega del equipo</p>
@@ -15,12 +15,13 @@
         <div>
             <label for="departamento-ingreso" class="block text-sm font-medium text-ink">Departamento de procedencia <span aria-hidden="true" class="text-red-700">*</span></label>
             <div class="mt-1 flex items-center gap-2">
-                <select id="departamento-ingreso" wire:model="datos.departamento_id" required aria-describedby="error-departamento-ingreso" @if ($errors->has('datos.departamento_id')) aria-invalid="true" @endif class="profile-input rounded-full min-w-0">
+                <x-catalogo-select id="departamento-ingreso" wire:model="datos.departamento_id" :required="true"
+                    aria-describedby="error-departamento-ingreso" :aria-invalid="$errors->has('datos.departamento_id') ? 'true' : null">
                     <option value="">Selecciona un departamento</option>
                     @foreach ($departamentos as $departamento)
                         <option wire:key="departamento-{{ $departamento->id }}" value="{{ $departamento->id }}">{{ $departamento->nombre }}</option>
                     @endforeach
-                </select>
+                </x-catalogo-select>
                 <x-catalogo-rapido-boton tipo="departamento" titulo="Nuevo departamento" />
             </div>
             <p id="error-departamento-ingreso" class="mt-1 text-sm text-red-700">@error('datos.departamento_id') {{ $message }} @enderror</p>
@@ -40,9 +41,9 @@
     </div>
 </section>
 
-<section aria-labelledby="equipo-ingreso" class="rounded-xl border border-line bg-surface p-4 sm:p-6">
-    <div class="flex items-start gap-3">
-        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><x-icon name="monitor" class="size-4" /></span>
+<section aria-labelledby="equipo-ingreso" class="border-t border-neutral-200 pt-4">
+    <div class="flex items-start gap-2">
+        <x-icon name="monitor" class="mt-1 size-4 shrink-0 text-neutral-700" />
         <div>
             <h2 id="equipo-ingreso" class="font-semibold text-ink">2. Identificación del equipo</h2>
             @if ($equipoId === null && $equipoTallerId === null)
@@ -55,16 +56,16 @@
         <fieldset class="mt-4 grid gap-2 sm:grid-cols-2">
             <legend class="sr-only">Método de identificación</legend>
             @foreach (['buscar' => 'Buscar equipo del inventario', 'registrar' => 'Registrar un equipo nuevo'] as $modo => $etiqueta)
-                <label wire:key="modo-identificacion-{{ $modo }}" class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink has-checked:border-accent has-checked:bg-accent-soft">
-                    <input type="radio" name="modo_identificacion" value="{{ $modo }}" wire:model.live="modoIdentificacion" @checked($modoIdentificacion === $modo) class="size-4 shrink-0 accent-accent">
+                <label wire:key="modo-identificacion-{{ $modo }}" class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-ink has-checked:border-neutral-400 has-checked:bg-neutral-100">
+                    <input type="radio" name="modo_identificacion" value="{{ $modo }}" wire:model.live="modoIdentificacion" @checked($modoIdentificacion === $modo) class="size-4 shrink-0 accent-neutral-700">
                     {{ $etiqueta }}
                 </label>
             @endforeach
         </fieldset>
     @else
-        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-accent-soft px-3 py-2 text-sm text-ink">
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-neutral-100 px-3 py-2 text-sm text-ink">
             <p class="flex items-center gap-2 font-medium">
-                <x-icon name="check" class="size-4 text-accent" />
+                <x-icon name="check" class="size-4 text-neutral-700" />
                 {{ $equipoId !== null ? 'Equipo seleccionado de Inventario' : 'Equipo registrado en Taller' }}
             </p>
             <button type="button" wire:click="capturarOtroEquipo" wire:loading.attr="disabled" class="secondary-button">Elegir otro equipo</button>
@@ -107,6 +108,10 @@
                 </fieldset>
             @endif
 
+            @php
+                $categoriaId = $datos['categoria_alta_id'] ?? null;
+                $sinCategoriaActiva = ! $categoriasAlta->contains('id', $categoriaId);
+            @endphp
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 @foreach ([
                     'categoria' => null,
@@ -124,7 +129,9 @@
                         ])
                         @continue
                     @endif
-                    @php([$etiqueta, $longitud, $ejemplo] = $definicion)
+                    @php
+                        [$etiqueta, $longitud, $ejemplo] = $definicion;
+                    @endphp
                     <div wire:key="identificacion-{{ $campo }}-{{ $equipoId ?? 'manual' }}">
                         <label for="ingreso-{{ $campo }}" class="block text-sm font-medium text-ink">
                             {{ $etiqueta }}
@@ -135,23 +142,25 @@
                         @if ($equipoId !== null)
                             <input id="ingreso-{{ $campo }}" type="text" value="{{ $datos[$campo] ?? 'Sin registrar' }}" readonly class="profile-input rounded-full mt-1 bg-canvas">
                         @elseif (isset($opcionesCatalogo[$campo]))
-                            @php($nombreGuardado = $catalogoGuardado[$campo] ?? null)
-                            @php($sinCategoria = blank($datos['categoria_alta_id'] ?? null))
+                            @php
+                                $nombreGuardado = $catalogoGuardado[$campo] ?? null;
+                                $bloqueado = $sinCategoriaActiva && (! $corrigiendo || blank($nombreGuardado));
+                            @endphp
                             <div class="mt-1 flex items-center gap-2">
-                                <select id="ingreso-{{ $campo }}" wire:model="datos.{{ $campo }}"
-                                    wire:key="catalogo-ingreso-{{ $campo }}-{{ $datos['categoria_alta_id'] ?? 'sin-categoria' }}"
-                                    @required(! $corrigiendo || ! $sinCategoria || $campo === 'tipo_equipo')
-                                    @disabled($sinCategoria && blank($nombreGuardado))
-                                    aria-describedby="error-{{ $campo }}" @if ($errors->has('datos.'.$campo)) aria-invalid="true" @endif class="profile-input rounded-full min-w-0">
-                                    <option value="">{{ $sinCategoria ? 'Selecciona una categoría primero' : ($campo === 'tipo_equipo' ? 'Selecciona un tipo de equipo' : 'Selecciona una marca') }}</option>
+                                <x-catalogo-select id="ingreso-{{ $campo }}" wire:model="datos.{{ $campo }}"
+                                    wire:key="catalogo-ingreso-{{ $campo }}-{{ $categoriaId ?? 'sin-categoria' }}"
+                                    :required="! $corrigiendo || filled($categoriaId) || $campo === 'tipo_equipo'"
+                                    :disabled="$bloqueado" aria-describedby="error-{{ $campo }}"
+                                    :aria-invalid="$errors->has('datos.'.$campo) ? 'true' : null">
+                                    <option value="">{{ $sinCategoriaActiva ? 'Selecciona una categoría activa' : 'Selecciona una opción' }}</option>
                                     @if (filled($nombreGuardado) && $nombreGuardado === ($datos[$campo] ?? null) && ! in_array($nombreGuardado, $opcionesCatalogo[$campo], true))
                                         <option wire:key="{{ $campo }}-guardado" value="{{ $nombreGuardado }}">{{ $nombreGuardado }} (valor guardado)</option>
                                     @endif
                                     @foreach ($opcionesCatalogo[$campo] as $nombre)
                                         <option wire:key="{{ $campo }}-catalogo-{{ $nombre }}" value="{{ $nombre }}">{{ $nombre }}</option>
                                     @endforeach
-                                </select>
-                                <x-catalogo-rapido-boton :tipo="$campo" :titulo="$campo === 'tipo_equipo' ? 'Nuevo tipo de equipo' : 'Nueva marca'" :deshabilitado="$sinCategoria" />
+                                </x-catalogo-select>
+                                <x-catalogo-rapido-boton :tipo="$campo" :titulo="$campo === 'tipo_equipo' ? 'Nuevo tipo de equipo' : 'Nueva marca'" :deshabilitado="$sinCategoriaActiva" />
                             </div>
                         @else
                             <input id="ingreso-{{ $campo }}" type="text" wire:model="datos.{{ $campo }}" maxlength="{{ $longitud }}" placeholder="{{ $ejemplo }}" @required($altaEnIngreso)
@@ -178,9 +187,9 @@
     @endif
 </section>
 
-<section aria-labelledby="estado-ingreso" class="rounded-xl border border-line bg-surface p-4 sm:p-6">
-    <div class="flex items-start gap-3">
-        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><x-icon name="tools" class="size-4" /></span>
+<section aria-labelledby="estado-ingreso" class="border-t border-neutral-200 pt-4">
+    <div class="flex items-start gap-2">
+        <x-icon name="tools" class="mt-1 size-4 shrink-0 text-neutral-700" />
         <div>
             <h2 id="estado-ingreso" class="font-semibold text-ink">3. Estado físico y motivo</h2>
             <p class="text-sm text-muted">Documenta las condiciones al momento de la recepción</p>
@@ -214,9 +223,9 @@
     </div>
 </section>
 
-<section aria-labelledby="autorizacion-ingreso" class="rounded-xl border border-line bg-surface p-4 sm:p-6">
-    <div class="flex items-start gap-3">
-        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><x-icon name="edit" class="size-4" /></span>
+<section aria-labelledby="autorizacion-ingreso" class="border-t border-neutral-200 pt-4">
+    <div class="flex items-start gap-2">
+        <x-icon name="edit" class="mt-1 size-4 shrink-0 text-neutral-700" />
         <div>
             <h2 id="autorizacion-ingreso" class="font-semibold text-ink">4. Autorización y firma</h2>
             <p class="text-sm text-muted">Consentimiento para la revisión técnica</p>

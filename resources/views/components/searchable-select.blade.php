@@ -1,8 +1,8 @@
-@props(['id', 'label', 'options', 'allLabel', 'model'])
+@props(['id', 'label', 'options', 'model', 'allLabel' => null, 'errorId' => null])
 
 @php
     $choices = [
-        ['value' => '', 'label' => $allLabel],
+        ...($allLabel === null ? [] : [['value' => '', 'label' => $allLabel]]),
         ...collect($options)->map(fn ($optionLabel, $value) => [
             'value' => (string) $value,
             'label' => $optionLabel,
@@ -19,6 +19,7 @@
     <div x-ref="control" x-resize="controlWidth = $width" class="relative">
         <input id="{{ $id }}" x-ref="input" type="text" role="combobox" autocomplete="off"
             aria-autocomplete="list" aria-controls="{{ $id }}-options" aria-expanded="false"
+            @if ($errorId !== null) aria-invalid="true" aria-describedby="{{ $errorId }}" @endif
             :aria-expanded="open" :aria-activedescendant="activeOptionId"
             value="{{ $allLabel }}" :value="inputValue" :placeholder="selectedLabel || 'Buscar o seleccionar'"
             @focus="focused = true" @blur="focused = false" @click="openMenu()"

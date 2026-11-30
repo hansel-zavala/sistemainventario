@@ -46,44 +46,21 @@
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar devoluciones"
         search-placeholder="Activo, código, responsable o departamento...">
         <x-slot:filters>
-            <label class="text-sm font-medium text-muted sm:col-span-1">Estado
-                <select wire:model.live="filtroEstado" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    @foreach ($states as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-muted sm:col-span-1">Tipo de activo
-                <select wire:model.live="tipoArticulo" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    <option value="">Todos</option>
-                    @foreach ($types as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-muted sm:col-span-1">Departamento destino
-                <select wire:model.live="destino" @if ($filterErrors->has('destino')) aria-invalid="true" aria-describedby="devoluciones-filter-error" @endif
-                    class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    <option value="">Todos</option>
-                    @foreach ($destinationOptions as $value => $label)
-                        <option wire:key="devoluciones-destino-{{ $value }}" value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-muted sm:col-span-1">Fecha de referencia
-                <select wire:model.live="tipoFecha" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    @foreach ($dateTypes as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-muted sm:col-span-2">Orden por fecha
-                <select wire:model.live="orden" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    @foreach ($orders as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
+            <x-searchable-select id="devoluciones-filter-filtroEstado" label="Estado"
+                :options="$states" model="filtroEstado"
+                :error-id="$filterErrors->has('filtroEstado') ? 'devoluciones-filter-error' : null" />
+            <x-searchable-select id="devoluciones-filter-tipoArticulo" label="Tipo de activo"
+                :options="$types" model="tipoArticulo" all-label="Todos"
+                :error-id="$filterErrors->has('tipoArticulo') ? 'devoluciones-filter-error' : null" />
+            <x-searchable-select id="devoluciones-filter-destino" label="Departamento destino"
+                :options="$destinationOptions" model="destino" all-label="Todos"
+                :error-id="$filterErrors->has('destino') ? 'devoluciones-filter-error' : null" />
+            <x-searchable-select id="devoluciones-filter-tipoFecha" label="Fecha de referencia"
+                :options="$dateTypes" model="tipoFecha"
+                :error-id="$filterErrors->has('tipoFecha') ? 'devoluciones-filter-error' : null" />
+            <x-searchable-select id="devoluciones-filter-orden" label="Orden por fecha"
+                :options="$orders" model="orden" class="sm:col-span-2"
+                :error-id="$filterErrors->has('orden') ? 'devoluciones-filter-error' : null" />
             @foreach (['desde' => 'Desde', 'hasta' => 'Hasta'] as $field => $label)
                 <label wire:key="devoluciones-filter-{{ $field }}" class="text-sm font-medium text-muted">{{ $label }}
                     <input type="date" wire:model.live="{{ $field }}" @if ($filterErrors->has($field)) aria-invalid="true" aria-describedby="devoluciones-filter-error" @endif

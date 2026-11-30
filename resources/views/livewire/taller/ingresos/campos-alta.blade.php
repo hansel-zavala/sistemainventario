@@ -13,8 +13,8 @@
         <input id="{{ $grupo }}-categoria-alta" type="text" value="{{ $nombreCategoria ?? 'Sin registrar' }}" readonly class="profile-input rounded-full mt-1 bg-canvas">
     @else
         <div class="mt-1 flex items-center gap-2">
-            <select id="{{ $grupo }}-categoria-alta" wire:model.live="{{ $grupo }}.categoria_alta_id" @required($categoriaRequerida ?? true)
-                aria-describedby="{{ $grupo }}-error-categoria" @if ($errors->has($grupo.'.categoria_alta_id')) aria-invalid="true" @endif class="profile-input rounded-full min-w-0">
+            <x-catalogo-select id="{{ $grupo }}-categoria-alta" wire:model.live="{{ $grupo }}.categoria_alta_id" :required="$categoriaRequerida ?? true"
+                aria-describedby="{{ $grupo }}-error-categoria" :aria-invalid="$errors->has($grupo.'.categoria_alta_id') ? 'true' : null">
                 <option value="">Selecciona una categoría</option>
                 @if ($categoriaId && $nombreCategoria && ! $categoriasAlta->contains('id', $categoriaId))
                     <option wire:key="{{ $grupo }}-categoria-guardada" value="{{ $categoriaId }}">{{ $nombreCategoria }} (valor guardado)</option>
@@ -22,7 +22,7 @@
                 @foreach ($categoriasAlta as $categoria)
                     <option wire:key="{{ $grupo }}-categoria-{{ $categoria->id }}" value="{{ $categoria->id }}">{{ $categoria->nombre }}</option>
                 @endforeach
-            </select>
+            </x-catalogo-select>
             <x-catalogo-rapido-boton tipo="categoria" titulo="Nueva categoría" :grupo="$grupo" />
         </div>
         <p id="{{ $grupo }}-error-categoria" class="mt-1 text-sm text-red-700">@error($grupo.'.categoria_alta_id') {{ $message }} @enderror</p>

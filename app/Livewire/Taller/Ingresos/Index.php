@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -44,6 +45,15 @@ class Index extends Component
     #[Locked]
     public string $sortDirection = '';
 
+    #[Locked]
+    public bool $mostrarNuevoIngreso = false;
+
+    #[Locked]
+    public ?int $borradorGuardadoId = null;
+
+    #[Locked]
+    public ?IngresoTaller $ingresoDetalle = null;
+
     public function boot(): void
     {
         Gate::authorize('acceder-taller');
@@ -52,6 +62,39 @@ class Index extends Component
     public function mount(): void
     {
         $this->visibleColumns = array_keys(IngresosTallerTable::COLUMNS);
+    }
+
+    public function abrirNuevoIngreso(): void
+    {
+        $this->borradorGuardadoId = null;
+        $this->ingresoDetalle = null;
+        $this->mostrarNuevoIngreso = true;
+    }
+
+    public function cerrarNuevoIngreso(): void
+    {
+        $this->mostrarNuevoIngreso = false;
+        $this->dispatch('taller-ingreso-modal-cerrado');
+    }
+
+    #[On('taller-borrador-guardado')]
+    public function confirmarBorradorGuardado(int $ingresoId): void
+    {
+        $this->borradorGuardadoId = $ingresoId;
+        $this->cerrarNuevoIngreso();
+    }
+
+    public function verIngreso(int $ingresoId): void
+    {
+        $this->ingresoDetalle = IngresoTaller::query()->whereNotNull('folio')->findOrFail($ingresoId);
+        $this->mostrarNuevoIngreso = false;
+    }
+
+    public function cerrarDetalleIngreso(): void
+    {
+        $ingresoId = $this->ingresoDetalle?->id;
+        $this->ingresoDetalle = null;
+        $this->dispatch('taller-ingreso-modal-cerrado', ingresoId: $ingresoId);
     }
 
     public function updating(string $property): void

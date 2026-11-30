@@ -16,7 +16,7 @@
         <button
             type="button"
             wire:click="crearCategoria"
-            class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
         >
             + Nueva categoría
         </button>
@@ -62,15 +62,8 @@
         </x-slot:export>
         <x-slot:filters>
             @foreach ($filterFields as $name => $field)
-                <label wire:key="categorias-filter-{{ $name }}" class="text-sm font-medium text-muted">
-                    {{ $field['label'] }}
-                    <select wire:model.live="{{ $name }}" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                        <option value="">Todos</option>
-                        @foreach ($field['options'] as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <x-searchable-select wire:key="categorias-filter-{{ $name }}" id="categorias-filter-{{ $name }}"
+                    :label="$field['label']" :options="$field['options']" :model="$name" all-label="Todos" />
             @endforeach
         </x-slot:filters>
         <x-slot:summary>

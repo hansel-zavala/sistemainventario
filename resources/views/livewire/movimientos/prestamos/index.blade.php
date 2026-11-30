@@ -13,7 +13,7 @@
         <button
             type="button"
             wire:click="nuevoPrestamo"
-            class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
         >
             + Nuevo préstamo
         </button>
@@ -52,38 +52,18 @@
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar préstamos"
         search-placeholder="Activo, código, persona, departamento o usuario...">
         <x-slot:filters>
-            <label class="text-sm font-medium text-muted sm:col-span-1">Estado
-                <select wire:model.live="filtroEstado" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    <option value="">Todos</option>
-                    @foreach ($states as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-muted sm:col-span-1">Tipo de activo
-                <select wire:model.live="tipoArticulo" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    <option value="">Todos</option>
-                    @foreach ($types as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-muted sm:col-span-1">Departamento destino
-                <select wire:model.live="destino" @if ($filterErrors->has('destino')) aria-invalid="true" aria-describedby="prestamos-filter-error" @endif
-                    class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    <option value="">Todos</option>
-                    @foreach ($destinationOptions as $value => $label)
-                        <option wire:key="prestamos-destino-{{ $value }}" value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="text-sm font-medium text-muted sm:col-span-1">Orden por fecha
-                <select wire:model.live="orden" class="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink">
-                    @foreach ($orders as $value => $label)
-                        <option value="{{ $value }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
+            <x-searchable-select id="prestamos-filter-filtroEstado" label="Estado"
+                :options="$states" model="filtroEstado" all-label="Todos"
+                :error-id="$filterErrors->has('filtroEstado') ? 'prestamos-filter-error' : null" />
+            <x-searchable-select id="prestamos-filter-tipoArticulo" label="Tipo de activo"
+                :options="$types" model="tipoArticulo" all-label="Todos"
+                :error-id="$filterErrors->has('tipoArticulo') ? 'prestamos-filter-error' : null" />
+            <x-searchable-select id="prestamos-filter-destino" label="Departamento destino"
+                :options="$destinationOptions" model="destino" all-label="Todos"
+                :error-id="$filterErrors->has('destino') ? 'prestamos-filter-error' : null" />
+            <x-searchable-select id="prestamos-filter-orden" label="Orden por fecha"
+                :options="$orders" model="orden"
+                :error-id="$filterErrors->has('orden') ? 'prestamos-filter-error' : null" />
             @foreach (['desde' => 'Desde', 'hasta' => 'Hasta'] as $field => $label)
                 <label wire:key="prestamos-filter-{{ $field }}" class="text-sm font-medium text-muted">{{ $label }}
                     <input type="date" wire:model.live="{{ $field }}" @if ($filterErrors->has($field)) aria-invalid="true" aria-describedby="prestamos-filter-error" @endif

@@ -43,6 +43,7 @@ class IngresosTallerTest extends TestCase
         $ingreso = IngresoTaller::factory()->emitido()->create();
         $this->login(User::factory()->create(['activo' => true]));
         $this->get(route('taller.ingresos.index'))->assertForbidden();
+        $this->get(route('taller.ingresos.nuevo'))->assertForbidden();
         $this->get($exportar)->assertForbidden();
         $this->get(route('taller.ingresos.imprimir', $ingreso))->assertForbidden();
         $this->get(route('taller.ingresos.firmado', $ingreso))->assertForbidden();
@@ -54,11 +55,94 @@ class IngresosTallerTest extends TestCase
 
         $this->login($this->usuario('Técnico'));
         $this->get(route('taller.ingresos.index'))->assertOk()->assertSee('Taller')->assertSee('Nuevo ingreso');
-        $this->get(route('taller.ingresos.nuevo'))->assertOk()->assertSee('Ficha técnica')->assertSee('Pase de salida');
-        $this->get(route('taller.ingresos.ver', $ingreso))->assertOk()->assertSee($ingreso->folio)->assertSee('Pendiente de firma');
+        $this->get(route('taller.ingresos.nuevo'))->assertRedirect(route('taller.ingresos.index'));
+        $this->get(route('taller.ingresos.ver', $ingreso))->assertOk()->assertSee($ingreso->folio)
+            ->assertSee('Pendiente de firma')->assertDontSee('Etapas del taller');
 
         $this->login($this->usuario('Administrador'));
         $this->get(route('taller.ingresos.ver', $ingreso))->assertOk();
+    }
+
+    public function test_new_intake_modal_saves_a_draft_without_resetting_the_table(): void
+    {
+        $usuario = $this->usuario('Técnico');
+        $lista = Livewire::actingAs($usuario)->test(IngresosIndex::class)
+            ->set('filtroEstado', 'firmado')
+            ->call('sortBy', 'folio')
+            ->assertDontSeeHtml('id="titulo-modal-ingreso"')
+            ->call('abrirNuevoIngreso')
+            ->assertSeeHtml('id="titulo-modal-ingreso"')
+            ->call('cerrarNuevoIngreso')
+            ->assertDontSeeHtml('id="titulo-modal-ingreso"')
+            ->call('abrirNuevoIngreso')
+            ->assertSeeHtml('id="titulo-modal-ingreso"');
+
+        $formulario = Livewire::test(Formulario::class, ['enModal' => true])
+            ->set('datos.entregado_por', 'Ana Flores')
+            ->call('emitir')
+            ->assertHasErrors('buscarEquipo')
+            ->assertSeeHtml('id="titulo-modal-ingreso"')
+            ->assertSet('datos.entregado_por', 'Ana Flores')
+            ->call('guardarBorrador')
+            ->assertHasNoErrors()
+            ->assertNoRedirect();
+
+        $borrador = IngresoTaller::query()->sole();
+        $this->assertSame('Ana Flores', $borrador->entregado_por);
+        $this->assertFalse($borrador->emitido());
+        $formulario->assertDispatchedTo(IngresosIndex::class, 'taller-borrador-guardado', ingresoId: $borrador->id);
+
+        $lista->dispatch('taller-borrador-guardado', ingresoId: $borrador->id)
+            ->assertDontSeeHtml('id="titulo-modal-ingreso"')
+            ->assertSee('Se guardó el borrador.')
+            ->assertSee('Abrir borrador')
+            ->assertSeeHtml('href="'.route('taller.ingresos.ver', $borrador).'"')
+            ->assertDontSee('Continuar borrador')
+            ->assertSet('filtroEstado', 'firmado')
+            ->assertSet('sortColumn', 'folio')
+            ->assertSet('sortDirection', 'asc')
+            ->call('removeFilter', 'filtroEstado')
+            ->assertSee('Continuar borrador');
+    }
+
+    public function test_list_opens_the_selected_intake_in_a_detail_modal(): void
+    {
+        $usuario = $this->usuario('Técnico');
+        $ingreso = IngresoTaller::factory()->emitido()->create([
+            'color' => 'Gris grafito',
+            'numero_serie' => 'SERIE-671',
+            'observaciones' => 'Incluye el cargador original.',
+            'autorizado_por' => 'Marta Reyes',
+        ]);
+        $otro = IngresoTaller::factory()->emitido()->create([
+            'departamento_id' => $ingreso->departamento_id,
+            'observaciones' => 'Sin accesorios.',
+        ]);
+
+        Livewire::actingAs($usuario)->test(IngresosIndex::class)
+            ->set('departamentoId', (string) $ingreso->departamento_id)
+            ->call('sortBy', 'folio')
+            ->assertSeeHtml('id="ver-ingreso-'.$ingreso->id.'"')
+            ->assertDontSee($ingreso->observaciones)
+            ->call('verIngreso', $ingreso->id)
+            ->assertNoRedirect()
+            ->assertSeeHtml('id="titulo-modal-detalle-ingreso"')
+            ->assertSee('Ingreso '.$ingreso->folio)
+            ->assertSee($ingreso->numero_serie)
+            ->assertSee($ingreso->color)
+            ->assertSee($ingreso->observaciones)
+            ->assertSee($ingreso->autorizado_por)
+            ->assertSee('Imprimir hoja')
+            ->assertSee('Adjuntar hoja firmada')
+            ->call('cerrarDetalleIngreso')
+            ->assertDontSeeHtml('id="titulo-modal-detalle-ingreso"')
+            ->assertDispatched('taller-ingreso-modal-cerrado', ingresoId: $ingreso->id)
+            ->assertSet('departamentoId', (string) $ingreso->departamento_id)
+            ->assertSet('sortColumn', 'folio')
+            ->call('verIngreso', $otro->id)
+            ->assertSee('Ingreso '.$otro->folio)
+            ->assertSee($otro->observaciones)
+            ->assertDontSee($ingreso->observaciones);
     }
 
     public function test_list_combines_toolbar_filters_and_keeps_them_available_when_columns_are_hidden(): void
@@ -429,7 +513,7 @@ class IngresosTallerTest extends TestCase
         $datos = $this->datos($equipo->departamento_id);
         unset($datos['tipo_equipo'], $datos['numero_inventario']);
 
-        $formulario = Livewire::actingAs($usuario)->test(Formulario::class)
+        $formulario = Livewire::actingAs($usuario)->test(Formulario::class, ['enModal' => true])
             ->set('modoIdentificacion', 'registrar')
             ->set('datos', [...$datos, 'categoria_alta_id' => $equipo->categoria_id, 'tipo_equipo' => $equipo->tipoEquipo->nombre,
                 'marca' => $equipo->marca->nombre, 'numero_inventario' => 'inv-555'])
@@ -446,6 +530,7 @@ class IngresosTallerTest extends TestCase
         }
         $formulario->call('emitir')->assertHasNoErrors();
         $ingreso = IngresoTaller::query()->sole();
+        $formulario->assertRedirect(route('taller.ingresos.ver', $ingreso));
 
         $equipo->update(['modelo' => 'Modelo modificado']);
         $equipo->categoria->update(['nombre' => 'Categoría de inventario renombrada']);
@@ -470,13 +555,16 @@ class IngresosTallerTest extends TestCase
         $this->get(route('taller.ingresos.imprimir', $ingreso))->assertOk()->assertSee($motivo)
             ->assertSee('Departamento de Informática')->assertSee('Firma de quien autoriza');
 
-        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso])
+        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true])
             ->call('corregir')->assertSee($ingreso->tipo_equipo.' (valor guardado)')
             ->set('datos.numero_serie', 'SERIE-CORREGIDA')
             ->call('emitir')->assertHasErrors('datos.categoria_alta_id')
             ->set('datos.numero_serie', null)
             ->set('datos.motivo', 'Instalación de programas')
-            ->call('emitir')->assertHasNoErrors();
+            ->call('emitir')->assertHasNoErrors()
+            ->assertNoRedirect()
+            ->assertSee('Revisión 2')
+            ->assertSee('Instalación de programas');
         $folio = $ingreso->folio;
         $ingreso->refresh();
         $this->assertSame($folio, $ingreso->folio);
@@ -499,11 +587,14 @@ class IngresosTallerTest extends TestCase
         $this->login($usuario);
         $this->get(route('taller.ingresos.firmado', $ingreso))->assertNotFound();
 
-        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso])
+        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true])
             ->call('adjuntarFirma')->assertHasErrors(['archivo', 'confirmarFirma'])
             ->set('archivo', UploadedFile::fake()->createWithContent('hoja.txt', 'No es una hoja PDF'))
             ->set('confirmarFirma', true)->call('adjuntarFirma')->assertHasErrors('archivo')
-            ->set('archivo', $this->pdf())->call('adjuntarFirma')->assertHasNoErrors();
+            ->set('archivo', $this->pdf())->call('adjuntarFirma')->assertHasNoErrors()
+            ->assertNoRedirect()
+            ->assertSee('Descargar hoja firmada')
+            ->assertDontSee('Adjuntar hoja firmada');
 
         $ingreso->refresh();
         $this->assertSame('Firmado', $ingreso->estado());

@@ -4,21 +4,25 @@
         <p role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Revisa los campos señalados para dar de alta el equipo.</p>
     @endif
     <div class="grid gap-4 sm:grid-cols-2">
+        @php
+            $categoriaId = $datosAlta['categoria_alta_id'] ?? null;
+            $sinCategoriaActiva = ! $categoriasAlta->contains('id', $categoriaId);
+        @endphp
         @include('livewire.taller.ingresos.campos-alta', ['grupo' => 'datosAlta'])
         @foreach (['tipo_equipo' => 'Tipo de equipo', 'marca' => 'Marca'] as $campo => $etiqueta)
             <div>
                 <label for="alta-{{ $campo }}" class="block text-sm font-medium text-ink">{{ $etiqueta }}</label>
-                @php($sinCategoria = blank($datosAlta['categoria_alta_id'] ?? null))
                 <div class="mt-1 flex items-center gap-2">
-                    <select id="alta-{{ $campo }}" wire:model="datosAlta.{{ $campo }}" required wire:key="alta-{{ $campo }}-{{ $datosAlta['categoria_alta_id'] ?? 'sin-categoria' }}"
-                        @disabled($sinCategoria) aria-describedby="alta-error-{{ $campo }}" @if ($errors->has('datosAlta.'.$campo)) aria-invalid="true" @endif class="profile-input rounded-full min-w-0">
-                        <option value="">{{ $sinCategoria ? 'Selecciona una categoría primero' : 'Selecciona una opción' }}</option>
+                    <x-catalogo-select id="alta-{{ $campo }}" wire:model="datosAlta.{{ $campo }}" :required="true"
+                        wire:key="alta-{{ $campo }}-{{ $categoriaId ?? 'sin-categoria' }}" :disabled="$sinCategoriaActiva"
+                        aria-describedby="alta-error-{{ $campo }}" :aria-invalid="$errors->has('datosAlta.'.$campo) ? 'true' : null">
+                        <option value="">{{ $sinCategoriaActiva ? 'Selecciona una categoría activa' : 'Selecciona una opción' }}</option>
                         @foreach ($opcionesAlta[$campo] as $nombre)
                             <option wire:key="alta-{{ $campo }}-{{ $nombre }}" value="{{ $nombre }}">{{ $nombre }}</option>
                         @endforeach
-                    </select>
+                    </x-catalogo-select>
                     <x-catalogo-rapido-boton :tipo="$campo" grupo="datosAlta"
-                        :titulo="$campo === 'tipo_equipo' ? 'Nuevo tipo de equipo' : 'Nueva marca'" :deshabilitado="$sinCategoria" />
+                        :titulo="$campo === 'tipo_equipo' ? 'Nuevo tipo de equipo' : 'Nueva marca'" :deshabilitado="$sinCategoriaActiva" />
                 </div>
                 @if (filled($ingreso->{$campo}) && ($datosAlta[$campo] ?? null) !== $ingreso->{$campo})
                     <p class="mt-1 text-sm text-muted">En la hoja de ingreso aparece {{ $ingreso->{$campo} }}.</p>
@@ -29,13 +33,13 @@
         <div>
             <label for="alta-departamento" class="block text-sm font-medium text-ink">Departamento de procedencia</label>
             <div class="mt-1 flex items-center gap-2">
-                <select id="alta-departamento" wire:model="datosAlta.departamento_id" required aria-describedby="alta-error-departamento"
-                    @if ($errors->has('datosAlta.departamento_id')) aria-invalid="true" @endif class="profile-input rounded-full min-w-0">
+                <x-catalogo-select id="alta-departamento" wire:model="datosAlta.departamento_id" :required="true"
+                    aria-describedby="alta-error-departamento" :aria-invalid="$errors->has('datosAlta.departamento_id') ? 'true' : null">
                     <option value="">Selecciona un departamento</option>
                     @foreach ($departamentos as $departamento)
                         <option wire:key="alta-departamento-{{ $departamento->id }}" value="{{ $departamento->id }}">{{ $departamento->nombre }}</option>
                     @endforeach
-                </select>
+                </x-catalogo-select>
                 <x-catalogo-rapido-boton tipo="departamento" titulo="Nuevo departamento" grupo="datosAlta" />
             </div>
             <p id="alta-error-departamento" class="mt-1 text-sm text-red-700">@error('datosAlta.departamento_id') {{ $message }} @enderror</p>

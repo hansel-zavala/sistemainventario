@@ -41,6 +41,9 @@ class Formulario extends Component
     public ?int $ingresoId = null;
 
     #[Locked]
+    public bool $enModal = false;
+
+    #[Locked]
     public ?int $equipoId = null;
 
     #[Locked]
@@ -109,8 +112,10 @@ class Formulario extends Component
         $this->catalogos = $catalogos;
     }
 
-    public function mount(RegistrarIngresoTaller $registro, ?IngresoTaller $ingreso = null): void
+    public function mount(RegistrarIngresoTaller $registro, ?IngresoTaller $ingreso = null, bool $enModal = false): void
     {
+        $this->enModal = $enModal;
+
         if ($ingreso?->exists) {
             $this->cargarIngreso($ingreso);
             if (! $ingreso->emitido() && $ingreso->equipo_id !== null && $ingreso->categoria_nombre === null) {
@@ -304,7 +309,7 @@ class Formulario extends Component
 
         $registro->adjuntarFirma($this->ingresoId, $this->version, $this->archivo);
         session()->flash('taller_mensaje', 'Se guardó la hoja firmada.');
-        $this->redirectRoute('taller.ingresos.ver', ['ingreso' => $this->ingresoId]);
+        $this->mostrarIngresoGuardado($this->ingresoId);
     }
 
     public function updatedBuscarVinculo(): void
@@ -358,7 +363,7 @@ class Formulario extends Component
 
         $registro->darDeAltaIngreso($this->ingresoId, $this->version, $this->datosAlta, (int) Auth::id());
         session()->flash('taller_mensaje', 'El equipo se registró en Inventario y se vinculó a su historial de Taller.');
-        $this->redirectRoute('taller.ingresos.ver', ['ingreso' => $this->ingresoId]);
+        $this->mostrarIngresoGuardado($this->ingresoId);
     }
 
     public function render(RegistrarIngresoTaller $registro, RegistrarEquipo $equipos): View
@@ -400,7 +405,13 @@ class Formulario extends Component
                 )->paginate(6, pageName: 'historialTaller');
         }
 
-        return view('livewire.taller.ingresos.formulario', compact(
+        $vista = match (true) {
+            ! $this->enModal => 'formulario',
+            $ingreso !== null => 'detalle-modal',
+            default => 'modal',
+        };
+
+        return view('livewire.taller.ingresos.'.$vista, compact(
             'ingreso', 'editable', 'busquedaPendiente', 'departamentos', 'opcionesCatalogo', 'resultadosEquipo', 'puedeVincular', 'resultadosVinculo',
             'equipoVinculo', 'equipoVinculado', 'historial', 'altaEnIngreso', 'altaAnterior', 'categoriasAlta', 'opcionesAlta',
             'catalogoVinculable', 'categoriaCatalogo', 'opcionesCatalogoExistente',
@@ -479,12 +490,31 @@ class Formulario extends Component
             $tecnico, $this->ingresoId, $this->borradorToken, $this->version, $validados, $this->equipoId, $this->equipoTallerId, $emitir,
         );
 
+        if ($this->enModal && ! $emitir) {
+            $this->dispatch('taller-borrador-guardado', ingresoId: $ingreso->id)->to(Index::class);
+
+            return;
+        }
+
         session()->flash('taller_mensaje', match (true) {
             ! $emitir => 'Se guardó el borrador.',
             $this->altaSolicitada() && $ingreso->equipo_id !== null => 'El equipo se registró en Inventario. La hoja de ingreso está lista para imprimir.',
             default => 'La hoja de ingreso está lista para imprimir.',
         });
-        $this->redirectRoute('taller.ingresos.ver', ['ingreso' => $ingreso]);
+        $this->mostrarIngresoGuardado($ingreso->id);
+    }
+
+    private function mostrarIngresoGuardado(int $ingresoId): void
+    {
+        if ($this->enModal && $this->ingresoId !== null) {
+            $this->cargarIngreso(IngresoTaller::query()->findOrFail($ingresoId));
+            $this->reset('corrigiendo', 'equipoVinculoId');
+            $this->resetValidation();
+
+            return;
+        }
+
+        $this->redirectRoute('taller.ingresos.ver', ['ingreso' => $ingresoId]);
     }
 
     /** @return array<string, list<string>> */
