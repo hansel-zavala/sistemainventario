@@ -11,7 +11,7 @@
                 @php($sinCategoria = blank($datosAlta['categoria_alta_id'] ?? null))
                 <div class="mt-1 flex items-center gap-2">
                     <select id="alta-{{ $campo }}" wire:model="datosAlta.{{ $campo }}" required wire:key="alta-{{ $campo }}-{{ $datosAlta['categoria_alta_id'] ?? 'sin-categoria' }}"
-                        @disabled($sinCategoria) aria-describedby="alta-error-{{ $campo }}" @if ($errors->has('datosAlta.'.$campo)) aria-invalid="true" @endif class="profile-input min-w-0">
+                        @disabled($sinCategoria) aria-describedby="alta-error-{{ $campo }}" @if ($errors->has('datosAlta.'.$campo)) aria-invalid="true" @endif class="profile-input rounded-full min-w-0">
                         <option value="">{{ $sinCategoria ? 'Selecciona una categoría primero' : 'Selecciona una opción' }}</option>
                         @foreach ($opcionesAlta[$campo] as $nombre)
                             <option wire:key="alta-{{ $campo }}-{{ $nombre }}" value="{{ $nombre }}">{{ $nombre }}</option>
@@ -30,7 +30,7 @@
             <label for="alta-departamento" class="block text-sm font-medium text-ink">Departamento de procedencia</label>
             <div class="mt-1 flex items-center gap-2">
                 <select id="alta-departamento" wire:model="datosAlta.departamento_id" required aria-describedby="alta-error-departamento"
-                    @if ($errors->has('datosAlta.departamento_id')) aria-invalid="true" @endif class="profile-input min-w-0">
+                    @if ($errors->has('datosAlta.departamento_id')) aria-invalid="true" @endif class="profile-input rounded-full min-w-0">
                     <option value="">Selecciona un departamento</option>
                     @foreach ($departamentos as $departamento)
                         <option wire:key="alta-departamento-{{ $departamento->id }}" value="{{ $departamento->id }}">{{ $departamento->nombre }}</option>
@@ -44,7 +44,7 @@
             <div wire:key="alta-campo-{{ $campo }}">
                 <label for="alta-{{ $campo }}" class="block text-sm font-medium text-ink">{{ $etiqueta }}</label>
                 <input id="alta-{{ $campo }}" type="text" wire:model="datosAlta.{{ $campo }}" maxlength="{{ $longitud }}" required
-                    aria-describedby="alta-error-{{ $campo }}" @if ($errors->has('datosAlta.'.$campo)) aria-invalid="true" @endif class="profile-input mt-1">
+                    aria-describedby="alta-error-{{ $campo }}" @if ($errors->has('datosAlta.'.$campo)) aria-invalid="true" @endif class="profile-input rounded-full mt-1">
                 <p id="alta-error-{{ $campo }}" class="mt-1 text-sm text-red-700">@error('datosAlta.'.$campo) {{ $message }} @enderror</p>
             </div>
         @endforeach

@@ -16,6 +16,12 @@ class IngresoTaller extends Model
 
     public const ESTADOS_FISICOS = ['Excelente', 'Bueno', 'Regular', 'Malo'];
 
+    public const ESTADOS_INGRESO = [
+        'borrador' => 'Borrador',
+        'pendiente' => 'Pendiente de firma',
+        'firmado' => 'Firmado',
+    ];
+
     public const DATOS_EQUIPO = ['categoria_alta_id', 'tipo_equipo', 'marca', 'numero_inventario', 'numero_serie', 'modelo', 'color'];
 
     public const DATOS_FORMULARIO = [
@@ -72,11 +78,11 @@ class IngresoTaller extends Model
 
     public function estado(): string
     {
-        return match (true) {
-            $this->firmado() => 'Firmado',
-            $this->emitido() => 'Pendiente de firma',
-            default => 'Borrador',
-        };
+        return self::ESTADOS_INGRESO[match (true) {
+            $this->firmado() => 'firmado',
+            $this->emitido() => 'pendiente',
+            default => 'borrador',
+        }];
     }
 
     #[Scope]

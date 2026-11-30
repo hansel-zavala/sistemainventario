@@ -2,11 +2,14 @@
 
 namespace App\Livewire\Taller\Ingresos;
 
+use App\Models\Departamento;
 use App\Models\IngresoTaller;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\IngresosTallerTable;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -16,31 +19,116 @@ class Index extends Component
 {
     use WithPagination;
 
+    private const FILTERS = ['tipoEquipo', 'departamentoId', 'filtroEstado', 'desde', 'hasta'];
+
     #[Url(as: 'q')]
     public string $buscar = '';
+
+    public string $tipoEquipo = '';
+
+    public string $departamentoId = '';
+
+    public string $filtroEstado = '';
+
+    public string $desde = '';
+
+    public string $hasta = '';
+
+    /** @var list<string> */
+    #[Locked]
+    public array $visibleColumns = [];
+
+    #[Locked]
+    public string $sortColumn = '';
+
+    #[Locked]
+    public string $sortDirection = '';
 
     public function boot(): void
     {
         Gate::authorize('acceder-taller');
     }
 
-    public function updatingBuscar(): void
+    public function mount(): void
     {
+        $this->visibleColumns = array_keys(IngresosTallerTable::COLUMNS);
+    }
+
+    public function updating(string $property): void
+    {
+        if ($property === 'buscar' || in_array($property, self::FILTERS, true)) {
+            $this->resetPage();
+        }
+    }
+
+    public function removeFilter(string $filter): void
+    {
+        abort_unless(in_array($filter, self::FILTERS, true), 422);
+
+        $this->reset($filter);
         $this->resetPage();
     }
 
-    public function render(): View
+    public function clearFilters(): void
     {
-        $buscar = mb_substr(trim($this->buscar), 0, 100);
-        $ingresos = IngresoTaller::query()
-            ->when($buscar !== '', fn (Builder $query) => $query->where(
-                fn (Builder $query) => $query->whereLike('folio', '%'.$buscar.'%')
-                    ->orWhereLike('numero_inventario', '%'.$buscar.'%')
-                    ->orWhereRelation('equipoTaller.equipo', fn (Builder $equipo) => $equipo->whereLike('numero_inventario', '%'.$buscar.'%')),
-            ))
-            ->orderByDesc('id')
-            ->paginate(12);
+        $this->reset(self::FILTERS);
+        $this->resetPage();
+    }
 
-        return view('livewire.taller.ingresos.index', compact('ingresos'));
+    /** @param array<array-key, mixed> $columns */
+    public function setVisibleColumns(array $columns): void
+    {
+        $validColumns = array_values(array_intersect(array_keys(IngresosTallerTable::COLUMNS), array_filter($columns, 'is_string')));
+        if ($validColumns !== []) {
+            $this->visibleColumns = $validColumns;
+        }
+    }
+
+    public function toggleColumn(string $column): void
+    {
+        abort_unless(isset(IngresosTallerTable::COLUMNS[$column]), 422);
+
+        $this->setVisibleColumns(in_array($column, $this->visibleColumns, true)
+            ? array_diff($this->visibleColumns, [$column])
+            : [...$this->visibleColumns, $column]);
+    }
+
+    public function sortBy(string $column): void
+    {
+        abort_unless(isset(IngresosTallerTable::COLUMNS[$column]), 422);
+
+        if ($this->sortColumn !== $column) {
+            $this->sortColumn = $column;
+            $this->sortDirection = 'asc';
+        } elseif ($this->sortDirection === 'asc') {
+            $this->sortDirection = 'desc';
+        } else {
+            $this->reset('sortColumn', 'sortDirection');
+        }
+
+        $this->resetPage();
+    }
+
+    public function render(IngresosTallerTable $table): View
+    {
+        $filters = $this->only(self::FILTERS);
+        $filterErrors = Validator::make($filters, IngresosTallerTable::filterRules($filters), IngresosTallerTable::FILTER_MESSAGES)->errors();
+        $query = $table->query($filterErrors->isEmpty() ? [
+            ...$filters,
+            'buscar' => $this->buscar,
+            'sortColumn' => $this->sortColumn,
+            'sortDirection' => $this->sortDirection,
+        ] : []);
+        if ($filterErrors->isNotEmpty()) {
+            $query->whereRaw('1 = 0');
+        }
+
+        $ingresos = $query->paginate(12);
+        $equipmentTypes = IngresoTaller::query()->whereNotNull('tipo_equipo')->where('tipo_equipo', '<>', '')
+            ->distinct()->orderBy('tipo_equipo')->pluck('tipo_equipo');
+        $typeOptions = $equipmentTypes->mapWithKeys(fn (string $type): array => [$type => $type])->all();
+        $departmentOptions = Departamento::query()->orderBy('nombre')->orderBy('id')->pluck('nombre', 'id')->all();
+
+        return view('livewire.taller.ingresos.index', compact('ingresos', 'filters', 'filterErrors', 'typeOptions', 'departmentOptions'));
     }
 }

@@ -37,10 +37,13 @@ class IngresosTallerTest extends TestCase
     public function test_list_and_form_are_available_to_workshop_roles_only(): void
     {
         $this->get(route('taller.ingresos.index'))->assertRedirect(route('login'));
+        $exportar = route('taller.ingresos.exportar', ['columns' => ['folio']]);
+        $this->get($exportar)->assertRedirect(route('login'));
 
         $ingreso = IngresoTaller::factory()->emitido()->create();
         $this->login(User::factory()->create(['activo' => true]));
         $this->get(route('taller.ingresos.index'))->assertForbidden();
+        $this->get($exportar)->assertForbidden();
         $this->get(route('taller.ingresos.imprimir', $ingreso))->assertForbidden();
         $this->get(route('taller.ingresos.firmado', $ingreso))->assertForbidden();
 
@@ -58,13 +61,91 @@ class IngresosTallerTest extends TestCase
         $this->get(route('taller.ingresos.ver', $ingreso))->assertOk();
     }
 
+    public function test_list_combines_toolbar_filters_and_keeps_them_available_when_columns_are_hidden(): void
+    {
+        $usuario = $this->usuario('Técnico');
+        $departamento = Departamento::factory()->create(['nombre' => 'Archivo histórico', 'activo' => false]);
+        $datos = ['tecnico_id' => $usuario->id, 'departamento_id' => $departamento->id, 'tipo_equipo' => 'Escáner histórico'];
+        $primero = IngresoTaller::factory()->emitido()->create([...$datos, 'fecha_ingreso' => '2026-11-20 00:00:00']);
+        $ultimo = IngresoTaller::factory()->emitido()->create([...$datos, 'fecha_ingreso' => '2026-11-20 23:59:59']);
+        IngresoTaller::factory()->emitido()->create([...$datos, 'fecha_ingreso' => '2026-11-19 23:59:59']);
+        IngresoTaller::factory()->emitido()->create([...$datos, 'fecha_ingreso' => '2026-11-21 00:00:00']);
+        IngresoTaller::factory()->emitido()->create([...$datos, 'fecha_ingreso' => $primero->fecha_ingreso, 'firmado_en' => '2026-11-20 11:00:00']);
+        IngresoTaller::factory()->emitido()->create([...$datos, 'fecha_ingreso' => $primero->fecha_ingreso, 'tipo_equipo' => 'Monitor']);
+        IngresoTaller::factory()->emitido()->create([...$datos, 'fecha_ingreso' => $primero->fecha_ingreso, 'departamento_id' => Departamento::factory()]);
+        $borrador = IngresoTaller::factory()->create([...$datos, 'fecha_ingreso' => $primero->fecha_ingreso]);
+
+        Livewire::actingAs($usuario)->test(IngresosIndex::class)
+            ->assertSeeHtml('id="ingresos-taller-filter-tipoEquipo"')
+            ->assertSeeHtml('id="ingresos-taller-filter-departamentoId"')
+            ->assertSeeHtml('id="ingresos-taller-filter-filtroEstado"')
+            ->assertSeeHtml('aria-label="Desde (fecha de ingreso)"')
+            ->assertSeeHtml('aria-label="Hasta (fecha de ingreso)"')
+            ->assertDontSeeHtml('aria-label="Filtrar por Tipo de equipo"')
+            ->assertSee('Filtros')->assertSee('Columnas')->assertSee('Exportar')
+            ->call('nextPage')
+            ->set('tipoEquipo', 'Escáner histórico')
+            ->set('departamentoId', (string) $departamento->id)
+            ->set('filtroEstado', 'pendiente')
+            ->set('desde', '2026-11-20')
+            ->set('hasta', '2026-11-20')
+            ->assertSee('Departamento: Archivo histórico')
+            ->assertViewHas('ingresos', fn ($rows): bool => $rows->currentPage() === 1 && $rows->pluck('id')->all() === [$ultimo->id, $primero->id])
+            ->call('sortBy', 'fecha_ingreso')
+            ->assertViewHas('ingresos', fn ($rows): bool => $rows->pluck('id')->all() === [$primero->id, $ultimo->id])
+            ->call('setVisibleColumns', ['estado', 'folio', 'archivo_firmado'])
+            ->assertSet('visibleColumns', ['folio', 'estado'])
+            ->assertSeeHtml('id="ingresos-taller-filter-tipoEquipo"')
+            ->assertSee('Tipo de equipo: Escáner histórico')
+            ->call('toggleColumn', 'estado')->call('toggleColumn', 'folio')
+            ->assertSet('visibleColumns', ['folio'])
+            ->set('filtroEstado', 'borrador')
+            ->assertViewHas('ingresos', fn ($rows): bool => $rows->pluck('id')->all() === [$borrador->id])
+            ->set('desde', '2026-11-21')
+            ->assertSee('La fecha final debe ser igual o posterior a la fecha inicial.')
+            ->assertSee('Corrija los filtros para ver los ingresos.')
+            ->call('removeFilter', 'desde')->assertSet('desde', '')
+            ->call('clearFilters')->assertSet('filtroEstado', '')->assertSet('hasta', '');
+    }
+
+    public function test_list_export_applies_filters_order_and_columns_across_all_pages(): void
+    {
+        $usuario = $this->usuario('Técnico');
+        $this->login($usuario);
+        $departamento = Departamento::factory()->create();
+        $datos = [
+            'tecnico_id' => $usuario->id, 'departamento_id' => $departamento->id, 'tipo_equipo' => 'Impresora de taller',
+            'fecha_ingreso' => '2026-11-20 23:59:59',
+        ];
+        $ingresos = IngresoTaller::factory()->count(13)->emitido()->create($datos);
+        $fueraDelRango = IngresoTaller::factory()->emitido()->create([...$datos, 'fecha_ingreso' => '2026-11-21 00:00:00']);
+        $params = [
+            'columns' => ['folio', 'estado'], 'tipoEquipo' => 'Impresora de taller', 'departamentoId' => $departamento->id,
+            'filtroEstado' => 'pendiente', 'desde' => '2026-11-20', 'hasta' => '2026-11-20',
+            'sortColumn' => 'folio', 'sortDirection' => 'asc',
+        ];
+
+        $this->get(route('taller.ingresos.exportar', [...$params, 'format' => 'print']))->assertOk()
+            ->assertSee('Fecha de ingreso: 2026-11-20')
+            ->assertSeeInOrder([$ingresos->first()->folio, $ingresos->last()->folio])
+            ->assertDontSee($fueraDelRango->folio)->assertDontSee('Impresora de taller');
+        $csv = $this->get(route('taller.ingresos.exportar', [...$params, 'format' => 'csv']))
+            ->assertOk()->assertDownload()->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBFFolio,Estado", $csv);
+        $this->assertCount(14, preg_split('/\r?\n/', trim($csv)));
+        $xlsx = $this->get(route('taller.ingresos.exportar', [...$params, 'format' => 'xlsx']))
+            ->assertOk()->assertDownload()->streamedContent();
+        $this->assertStringStartsWith("PK\x03\x04", $xlsx);
+        $this->getJson(route('taller.ingresos.exportar', [...$params, 'columns' => ['archivo_firmado'], 'hasta' => '2026-11-19']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['columns.0', 'hasta']);
+    }
+
     public function test_incomplete_draft_can_be_reopened_and_issued_using_the_same_record(): void
     {
         $usuario = $this->usuario('Técnico');
         Livewire::actingAs($usuario)->test(Formulario::class)
             ->assertSet('tecnicoNombre', $usuario->name)
             ->assertSet('datos.fecha_ingreso', now()->format('Y-m-d\TH:i'))
-            ->set('datos.alta_inventario', '0')
             ->set('datos.entregado_por', 'Ana Flores')
             ->assertSet('datos.autorizado_por', 'Ana Flores')
             ->call('guardarBorrador')->assertHasNoErrors();
@@ -82,6 +163,8 @@ class IngresosTallerTest extends TestCase
         $marca->categorias()->attach($categoria);
         Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso])
             ->assertSet('datos.entregado_por', 'Ana Flores')
+            ->assertSet('modoIdentificacion', 'buscar')
+            ->set('modoIdentificacion', 'registrar')
             ->assertSee('select id="ingreso-tipo_equipo"', false)
             ->assertSee('select id="ingreso-marca"', false)
             ->assertSee('Número de serie')
@@ -111,6 +194,30 @@ class IngresosTallerTest extends TestCase
         $this->assertDatabaseEmpty('equipos');
     }
 
+    public function test_intake_displays_only_the_fields_for_the_selected_identification_method(): void
+    {
+        $formulario = Livewire::actingAs($this->usuario('Técnico'))->test(Formulario::class);
+
+        $formulario->assertSee('Buscar equipo del inventario')
+            ->assertSee('Registrar un equipo nuevo')
+            ->assertDontSee('Recuperar')
+            ->assertSee('id="buscar-equipo-ingreso"', false)
+            ->assertDontSee('id="datos-categoria-alta"', false)
+            ->call('emitir')->assertHasErrors('buscarEquipo')
+            ->set('modoIdentificacion', 'registrar')->assertHasNoErrors()
+            ->assertDontSee('id="buscar-equipo-ingreso"', false)
+            ->assertSee('Inventario y Taller')->assertSee('Solo Taller')
+            ->assertSee('id="datos-categoria-alta"', false)
+            ->set('datos.modelo', 'Modelo pendiente')
+            ->set('modoIdentificacion', 'buscar')
+            ->assertDontSee('id="ingreso-modelo"', false)
+            ->call('emitir')->assertHasErrors('buscarEquipo')
+            ->set('modoIdentificacion', 'registrar')
+            ->assertSet('datos.modelo', 'Modelo pendiente');
+
+        $this->assertDatabaseEmpty('ingresos_taller');
+    }
+
     public function test_issuing_an_inventory_intake_registers_the_equipment_and_retries_keep_one_record(): void
     {
         $usuario = $this->usuario('Técnico');
@@ -119,6 +226,7 @@ class IngresosTallerTest extends TestCase
         $marcaFuera = Marca::factory()->create();
 
         Livewire::actingAs($usuario)->test(Formulario::class)
+            ->set('modoIdentificacion', 'registrar')
             ->assertSet('datos.alta_inventario', '1')
             ->set('datos.categoria_alta_id', $datos['categoria_alta_id'])
             ->assertSee($datos['tipo_equipo'])->assertSee($datos['marca'])
@@ -162,6 +270,7 @@ class IngresosTallerTest extends TestCase
         $marcaIncompatible = Marca::factory()->create();
 
         Livewire::actingAs($usuario)->test(Formulario::class)
+            ->set('modoIdentificacion', 'registrar')
             ->set('datos', [...$datos, 'categoria_alta_id' => null, 'numero_serie' => null])
             ->call('emitir')->assertHasErrors(['datos.categoria_alta_id', 'datos.numero_serie'])
             ->set('datos', [...$datos, 'marca' => $marcaIncompatible->nombre])
@@ -185,6 +294,7 @@ class IngresosTallerTest extends TestCase
         $marcaInactiva = Marca::factory()->create(['activo' => false]);
 
         Livewire::actingAs($this->usuario('Técnico'))->test(Formulario::class)
+            ->set('modoIdentificacion', 'registrar')
             ->assertDontSee($tipoInactivo->nombre)
             ->assertDontSee($marcaInactiva->nombre)
             ->set('datos.tipo_equipo', $tipoInactivo->nombre)
@@ -208,6 +318,7 @@ class IngresosTallerTest extends TestCase
         $usuario = $this->usuario('Técnico');
 
         Livewire::actingAs($usuario)->test(Formulario::class)
+            ->set('modoIdentificacion', 'registrar')
             ->set('datos', [...$datos, 'alta_inventario' => '0', 'numero_inventario' => null])
             ->assertSee($datos['marca'])->assertDontSee($otraMarca->nombre)
             ->set('datos.categoria_alta_id', $otraCategoria->id)
@@ -240,6 +351,7 @@ class IngresosTallerTest extends TestCase
         $tipoExistente = TipoEquipo::factory()->create();
         $marcaExistente = Marca::factory()->create();
         $formulario = Livewire::actingAs($usuario)->test(Formulario::class)
+            ->set('modoIdentificacion', 'registrar')
             ->set('datos.entregado_por', 'Ana Flores')
             ->set('datos.numero_serie', 'SERIE-RAPIDA')
             ->call('abrirModalCatalogo', 'tipo_equipo')
@@ -318,9 +430,11 @@ class IngresosTallerTest extends TestCase
         unset($datos['tipo_equipo'], $datos['numero_inventario']);
 
         $formulario = Livewire::actingAs($usuario)->test(Formulario::class)
+            ->set('modoIdentificacion', 'registrar')
             ->set('datos', [...$datos, 'categoria_alta_id' => $equipo->categoria_id, 'tipo_equipo' => $equipo->tipoEquipo->nombre,
                 'marca' => $equipo->marca->nombre, 'numero_inventario' => 'inv-555'])
             ->call('emitir')->assertHasErrors('datos.numero_inventario')
+            ->set('modoIdentificacion', 'buscar')
             ->set('buscarEquipo', 'inv-555')->assertSee('INV-555')
             ->call('seleccionarEquipo', $equipo->id)
             ->assertSet('datos.categoria_alta_id', $equipo->categoria_id)
@@ -402,31 +516,19 @@ class IngresosTallerTest extends TestCase
             ->call('corregir')->assertStatus(409);
     }
 
-    public function test_manual_history_can_be_reused_and_linked_without_rewriting_the_documents(): void
+    public function test_existing_manual_history_can_be_linked_without_rewriting_the_documents(): void
     {
         $usuario = $this->usuario('Técnico');
         $equipo = Equipo::factory()->create(['numero_inventario' => 'INV-LINK-002']);
         $primero = IngresoTaller::factory()->emitido()->create(['marca' => 'Marca previa']);
-        $formulario = Livewire::actingAs($usuario)->test(Formulario::class)
-            ->set('folioAnterior', $primero->folio)->call('recuperarEquipo')
-            ->assertSet('datos.marca', 'Marca previa')
-            ->assertSet('equipoTallerId', $primero->equipo_taller_id);
-        $clasificacion = $this->datosAlta();
-        $formulario->set('datos', [
-            ...$this->datos($primero->departamento_id),
-            ...array_intersect_key($clasificacion, array_flip(['categoria_alta_id', 'tipo_equipo', 'marca'])),
-        ])
-            ->call('emitir')->assertHasNoErrors();
-        $segundo = IngresoTaller::query()->latest('id')->firstOrFail();
-        $this->assertNotSame($primero->folio, $segundo->folio);
-        $this->assertSame($primero->equipo_taller_id, $segundo->equipo_taller_id);
+        $segundo = IngresoTaller::factory()->emitido()->create(['equipo_taller_id' => $primero->equipo_taller_id]);
         $directo = IngresoTaller::factory()->emitido()->create([
             'equipo_taller_id' => null,
             'equipo_id' => $equipo->id,
             'numero_inventario' => $equipo->numero_inventario,
         ]);
 
-        Livewire::test(Formulario::class, ['ingreso' => $segundo])
+        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $segundo])
             ->assertSee('Historial técnico del equipo')->assertSee($primero->folio)->assertDontSee($directo->folio)
             ->set('buscarVinculo', 'INV-LINK')->assertSee('INV-LINK-002')
             ->call('seleccionarVinculo', $equipo->id)->assertSee('Confirmar vínculo')

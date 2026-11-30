@@ -95,7 +95,7 @@ class Formulario extends Component
 
     public string $buscarEquipo = '';
 
-    public string $folioAnterior = '';
+    public string $modoIdentificacion = 'buscar';
 
     public string $buscarVinculo = '';
 
@@ -124,7 +124,17 @@ class Formulario extends Component
         $this->tecnicoNombre = Auth::user()->name;
         $this->datos = array_fill_keys(IngresoTaller::DATOS_FORMULARIO, null);
         $this->datos['fecha_ingreso'] = now()->format('Y-m-d\TH:i');
-        $this->datos['alta_inventario'] = '1';
+    }
+
+    public function updatingModoIdentificacion(string $modo): void
+    {
+        $this->validarEdicion();
+        abort_unless(in_array($modo, ['buscar', 'registrar'], true), 422);
+
+        if ($modo === 'registrar') {
+            $this->datos['alta_inventario'] ??= '1';
+            $this->resetValidation('buscarEquipo');
+        }
     }
 
     public function updatedDatos(mixed $value, ?string $campo): void
@@ -230,36 +240,10 @@ class Formulario extends Component
             'alta_inventario' => '0',
         ]);
         $this->buscarEquipo = '';
-        $this->folioAnterior = '';
-        $this->resetValidation(['folioAnterior', 'datos.departamento_id', 'datos.tipo_equipo', 'datos.marca', 'datos.numero_inventario']);
-    }
-
-    public function recuperarEquipo(): void
-    {
-        $this->validarEdicion();
-        $anterior = IngresoTaller::query()
-            ->where('folio', Str::upper(trim($this->folioAnterior)))
-            ->whereRelation('equipoTaller', 'equipo_id', null)
-            ->first();
-
-        if ($anterior === null) {
-            $this->addError('folioAnterior', 'Escribe el folio de un ingreso de un equipo registrado en Taller que aún no esté vinculado a Inventario.');
-
-            return;
-        }
-
-        $this->equipoId = null;
-        $this->equipoTallerId = $anterior->equipo_taller_id;
-        $this->catalogoGuardado = $anterior->only(array_keys(self::CATALOGOS_EQUIPO));
-        $this->datos = array_replace($this->datos, $anterior->only(IngresoTaller::DATOS_EQUIPO));
-        $this->datos['categoria_nombre'] = $anterior->categoria_nombre;
-        if (filled($this->datos['categoria_alta_id'])) {
-            $this->datos = $this->conservarOpcionesCompatibles($this->datos);
-        }
-        $this->datos['departamento_id'] = $anterior->departamento_id;
-        $this->buscarEquipo = '';
-        $this->folioAnterior = '';
-        $this->resetValidation(['folioAnterior', 'datos.tipo_equipo', 'datos.marca']);
+        $this->modoIdentificacion = 'buscar';
+        $this->resetValidation([
+            'buscarEquipo', 'datos.departamento_id', ...array_map(fn (string $campo): string => 'datos.'.$campo, IngresoTaller::DATOS_EQUIPO),
+        ]);
     }
 
     public function capturarOtroEquipo(): void
@@ -269,10 +253,11 @@ class Formulario extends Component
         $this->equipoTallerId = null;
         $this->catalogoGuardado = [];
         $this->datos = array_replace($this->datos, array_fill_keys(IngresoTaller::DATOS_EQUIPO, null));
-        $this->datos['alta_inventario'] = '1';
+        $this->datos['alta_inventario'] = null;
         $this->datos['categoria_nombre'] = null;
         $this->buscarEquipo = '';
-        $this->folioAnterior = '';
+        $this->modoIdentificacion = 'buscar';
+        $this->resetValidation(array_map(fn (string $campo): string => 'datos.'.$campo, IngresoTaller::DATOS_EQUIPO));
     }
 
     public function guardarBorrador(RegistrarIngresoTaller $registro): void
@@ -380,15 +365,16 @@ class Formulario extends Component
     {
         $ingreso = $this->ingreso();
         $editable = ! $ingreso?->emitido() || $this->corrigiendo;
+        $busquedaPendiente = $editable && $this->busquedaPendiente();
         $puedeVincular = ! $editable && $ingreso?->equipoTaller !== null && $ingreso->equipoTaller->equipo_id === null;
-        $altaEnIngreso = $editable && $this->altaSolicitada();
+        $altaEnIngreso = $editable && ! $busquedaPendiente && $this->altaSolicitada();
         $altaAnterior = $puedeVincular && $this->mostrarAlta;
 
         $departamentoId = ($altaAnterior ? $this->datosAlta : $this->datos)['departamento_id'] ?? null;
         $departamentos = $editable || $altaAnterior ? Departamento::query()
             ->where(fn ($query) => $query->where('activo', true)->orWhereKey(is_numeric($departamentoId) ? (int) $departamentoId : 0))
             ->orderBy('nombre')->get(['id', 'nombre']) : collect();
-        $clasificacionEditable = $editable && $this->equipoId === null;
+        $clasificacionEditable = $editable && ! $busquedaPendiente && $this->equipoId === null;
         $categoriasAlta = $clasificacionEditable || $altaAnterior ? $equipos->categoriasActivas()->orderBy('nombre')->get(['id', 'nombre']) : collect();
         $opcionesCatalogo = $clasificacionEditable ? $this->catalogos->opciones($this->datos['categoria_alta_id'] ?? null) : [];
         $opcionesAlta = $altaAnterior ? $this->catalogos->opciones($this->datosAlta['categoria_alta_id'] ?? null) : [];
@@ -396,7 +382,7 @@ class Formulario extends Component
         $categoriaCatalogo = $catalogoVinculable ? $this->catalogos->categoriaActiva($this->{$this->grupoCatalogo}['categoria_alta_id'] ?? null) : null;
         $opcionesCatalogoExistente = $categoriaCatalogo !== null && $this->vincularExistente
             ? $this->catalogos->disponiblesParaVincular($this->tipoCatalogo) : collect();
-        $resultadosEquipo = $editable && trim($this->buscarEquipo) !== '' ? $registro->buscarInventario($this->buscarEquipo)
+        $resultadosEquipo = $busquedaPendiente && trim($this->buscarEquipo) !== '' ? $registro->buscarInventario($this->buscarEquipo)
             ->with(['tipoEquipo:id,nombre', 'marca:id,nombre'])->limit(8)->get() : collect();
         $resultadosVinculo = $puedeVincular && trim($this->buscarVinculo) !== '' ? $registro->buscarInventario($this->buscarVinculo)
             ->with(['tipoEquipo:id,nombre', 'marca:id,nombre'])->limit(8)->get() : collect();
@@ -415,7 +401,7 @@ class Formulario extends Component
         }
 
         return view('livewire.taller.ingresos.formulario', compact(
-            'ingreso', 'editable', 'departamentos', 'opcionesCatalogo', 'resultadosEquipo', 'puedeVincular', 'resultadosVinculo',
+            'ingreso', 'editable', 'busquedaPendiente', 'departamentos', 'opcionesCatalogo', 'resultadosEquipo', 'puedeVincular', 'resultadosVinculo',
             'equipoVinculo', 'equipoVinculado', 'historial', 'altaEnIngreso', 'altaAnterior', 'categoriasAlta', 'opcionesAlta',
             'catalogoVinculable', 'categoriaCatalogo', 'opcionesCatalogoExistente',
         ));
@@ -425,6 +411,12 @@ class Formulario extends Component
     {
         $this->validarEdicion();
         $this->resetValidation();
+
+        if ($emitir && $this->busquedaPendiente()) {
+            $this->addError('buscarEquipo', 'Selecciona un equipo del inventario o elige registrar uno nuevo.');
+
+            return;
+        }
 
         $datos = array_map(fn ($valor) => is_string($valor) ? trim($valor) : $valor, Arr::only($this->datos, IngresoTaller::DATOS_FORMULARIO));
         $datos = array_replace(array_fill_keys(IngresoTaller::DATOS_FORMULARIO, null), $datos);
@@ -513,6 +505,11 @@ class Formulario extends Component
             && in_array($this->datos['alta_inventario'] ?? null, ['1', 1, true], true);
     }
 
+    private function busquedaPendiente(): bool
+    {
+        return $this->modoIdentificacion === 'buscar' && $this->equipoId === null && $this->equipoTallerId === null;
+    }
+
     /** @param array<string, mixed> $datos */
     private function conservarOpcionesCompatibles(array $datos): array
     {
@@ -550,8 +547,11 @@ class Formulario extends Component
         $this->datos['categoria_nombre'] = $ingreso->categoria_nombre ?? $ingreso->categoria?->nombre;
         $this->datos['fecha_ingreso'] = $ingreso->fecha_ingreso?->format('Y-m-d\TH:i');
         $this->datos['autoriza_respaldo'] = $ingreso->autoriza_respaldo === null ? null : (string) (int) $ingreso->autoriza_respaldo;
-        $this->datos['alta_inventario'] = (string) (int) $ingreso->alta_inventario;
-        $this->reset('buscarEquipo', 'folioAnterior', 'archivo', 'confirmarFirma', 'mostrarAlta', 'datosAlta');
+        $capturaManual = $this->equipoId === null && ($this->equipoTallerId !== null || $ingreso->alta_inventario
+            || collect($ingreso->only(IngresoTaller::DATOS_EQUIPO))->contains(fn (mixed $valor): bool => filled($valor)));
+        $this->modoIdentificacion = $capturaManual ? 'registrar' : 'buscar';
+        $this->datos['alta_inventario'] = $capturaManual || $this->equipoId !== null ? (string) (int) $ingreso->alta_inventario : null;
+        $this->reset('buscarEquipo', 'archivo', 'confirmarFirma', 'mostrarAlta', 'datosAlta');
         $this->cerrarModalCatalogo();
     }
 }

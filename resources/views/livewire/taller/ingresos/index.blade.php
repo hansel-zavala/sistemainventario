@@ -7,52 +7,116 @@
         <a href="{{ route('taller.ingresos.nuevo') }}" class="primary-button"><x-icon name="plus" class="size-4" /> Nuevo ingreso</a>
     </header>
 
-    <section aria-label="Ingresos registrados" class="rounded-xl border border-line bg-surface">
-        <div class="border-b border-line px-4 py-4 sm:px-5">
-            <label for="buscar-ingreso" class="mb-1 block text-sm font-medium text-ink">Buscar por folio o número de inventario</label>
-            <input id="buscar-ingreso" type="search" wire:model.live.debounce.300ms="buscar" maxlength="100"
-                placeholder="Ej. T-0001" class="profile-input max-w-md">
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[43rem] text-left text-sm">
-                <thead class="bg-canvas text-muted">
-                    <tr>
-                        @foreach (['Folio', 'Equipo', 'Departamento', 'Fecha de ingreso', 'Estado', 'Acción'] as $columna)
-                            <th scope="col" class="px-4 py-3 font-semibold">{{ $columna }}</th>
-                        @endforeach
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-line">
-                    @forelse ($ingresos as $ingreso)
-                        <tr wire:key="ingreso-{{ $ingreso->id }}">
-                            <th scope="row" class="whitespace-nowrap px-4 py-3 font-semibold">{{ $ingreso->folio ?? 'Por emitir' }}</th>
-                            <td class="px-4 py-3">
+    @php
+        $columns = \App\Services\IngresosTallerTable::COLUMNS;
+        $columnSelects = [
+            'tipo_equipo' => ['tipoEquipo', $typeOptions],
+            'departamento_nombre' => ['departamentoId', $departmentOptions],
+            'estado' => ['filtroEstado', \App\Models\IngresoTaller::ESTADOS_INGRESO],
+        ];
+        $activeFilters = [];
+        foreach ($columnSelects as $column => [$field, $options]) {
+            if (isset($options[$filters[$field]])) {
+                $activeFilters[$field] = $columns[$column].': '.$options[$filters[$field]];
+            }
+        }
+        foreach (['desde' => 'Desde', 'hasta' => 'Hasta'] as $field => $label) {
+            if ($filters[$field] !== '') {
+                $activeFilters[$field] = $label.': '.$filters[$field];
+            }
+        }
+    @endphp
+
+    <x-data-table id="ingresos-taller" label="Ingresos registrados" :columns="$columns"
+        :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+        :collapsible-filters="true" :active-filter-count="count($activeFilters)" :export-disabled="$filterErrors->isNotEmpty()"
+        search-label="Buscar por folio o número de inventario" search-placeholder="Folio o número de inventario...">
+        <x-slot:filters>
+            @foreach ($columnSelects as $column => [$field, $options])
+                <x-searchable-select wire:key="ingresos-taller-filter-{{ $field }}" id="ingresos-taller-filter-{{ $field }}"
+                    :label="$columns[$column]" :options="$options" :model="$field" all-label="Todos" />
+            @endforeach
+            <x-table-date-filters id="ingresos-taller" :errors="$filterErrors" date-label="fecha de ingreso" />
+        </x-slot:filters>
+
+        <x-slot:export>
+            <x-table-export id="ingresos-taller" :action="route('taller.ingresos.exportar')" :buscar="$buscar"
+                :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                :export-filters="$filters" :show-date-fields="false" />
+        </x-slot:export>
+
+        <x-slot:summary>
+            @if ($filterErrors->isNotEmpty())
+                <span id="ingresos-taller-filter-error" class="text-red-700">{{ $filterErrors->first() }}</span>
+            @else
+                Mostrando {{ $ingresos->count() }} de {{ $ingresos->total() }} ingresos encontrados
+            @endif
+        </x-slot:summary>
+
+        <x-slot:filterChips>
+            @foreach ($activeFilters as $field => $label)
+                <button type="button" wire:key="ingresos-taller-chip-{{ $field }}" wire:click="removeFilter('{{ $field }}')"
+                    wire:loading.attr="disabled" aria-label="Quitar filtro {{ $label }}"
+                    class="inline-flex min-h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-canvas px-2.5 py-1 text-left text-sm text-ink hover:bg-accent-soft disabled:opacity-50">
+                    <span class="min-w-0 wrap-break-word">{{ $label }}</span>
+                    <x-icon name="close" class="size-3.5" />
+                </button>
+            @endforeach
+        </x-slot:filterChips>
+
+        @forelse ($ingresos as $ingreso)
+            <tr wire:key="ingresos-taller-row-{{ $ingreso->id }}" class="hover:bg-canvas/60 focus-within:bg-canvas/60">
+                @foreach ($visibleColumns as $column)
+                    <td wire:key="ingresos-taller-cell-{{ $ingreso->id }}-{{ $column }}" class="px-4 py-3 text-sm text-ink">
+                        @switch($column)
+                            @case('folio')
+                                <span class="whitespace-nowrap font-semibold">{{ $ingreso->folio ?? 'Por emitir' }}</span>
+                                @break
+                            @case('tipo_equipo')
                                 <div class="font-medium">{{ $ingreso->tipo_equipo ?? 'Por identificar' }} {{ $ingreso->marca }}</div>
                                 @if ($ingreso->numero_inventario)
                                     <div class="mt-0.5 text-xs text-muted">{{ $ingreso->numero_inventario }}</div>
                                 @endif
-                            </td>
-                            <td class="px-4 py-3">{{ $ingreso->departamento_nombre ?? 'Por indicar' }}</td>
-                            <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $ingreso->fecha_ingreso?->format('d/m/Y H:i') ?? 'Pendiente' }}</td>
-                            <td class="px-4 py-3">
-                                <span @class(['inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold', 'bg-emerald-50 text-emerald-800' => $ingreso->firmado(), 'bg-amber-50 text-amber-800' => $ingreso->emitido() && ! $ingreso->firmado(), 'bg-canvas text-muted' => ! $ingreso->emitido()])>{{ $ingreso->estado() }}</span>
-                            </td>
-                            <td class="px-4 py-3">
-                                <a href="{{ route('taller.ingresos.ver', $ingreso) }}" class="font-semibold text-accent hover:underline">
-                                    {{ $ingreso->emitido() ? 'Ver ingreso' : 'Continuar borrador' }}<span class="sr-only"> {{ $ingreso->folio ?? $ingreso->id }}</span>
-                                </a>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-4 py-10 text-center text-muted">{{ filled(trim($buscar)) ? 'No se encontraron ingresos con esa búsqueda.' : 'Todavía no hay ingresos de Taller.' }}</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if ($ingresos->hasPages())
-            <div class="border-t border-line px-4 py-3"><x-table-pagination :paginator="$ingresos" label="Paginación de ingresos de Taller" /></div>
-        @endif
-    </section>
+                                @break
+                            @case('departamento_nombre')
+                                {{ $ingreso->departamento_nombre ?? 'Por indicar' }}
+                                @break
+                            @case('fecha_ingreso')
+                                <span class="whitespace-nowrap text-muted">{{ $ingreso->fecha_ingreso?->format('d/m/Y H:i') ?? 'Pendiente' }}</span>
+                                @break
+                            @case('estado')
+                                <span @class([
+                                    'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold',
+                                    'bg-emerald-50 text-emerald-800' => $ingreso->firmado(),
+                                    'bg-amber-50 text-amber-800' => $ingreso->emitido() && ! $ingreso->firmado(),
+                                    'bg-canvas text-muted' => ! $ingreso->emitido() && ! $ingreso->firmado(),
+                                ])>{{ $ingreso->estado() }}</span>
+                                @break
+                        @endswitch
+                    </td>
+                @endforeach
+                <td class="px-4 py-3 text-right">
+                    <a href="{{ route('taller.ingresos.ver', $ingreso) }}" class="whitespace-nowrap font-semibold text-accent hover:underline">
+                        {{ $ingreso->emitido() ? 'Ver ingreso' : 'Continuar borrador' }}<span class="sr-only"> {{ $ingreso->folio ?? $ingreso->id }}</span>
+                    </a>
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="{{ count($visibleColumns) + 1 }}" class="px-4 py-10 text-center text-muted">
+                    @if ($filterErrors->isNotEmpty())
+                        Corrija los filtros para ver los ingresos.
+                    @elseif ($activeFilters !== [] || filled(trim($buscar)))
+                        No se encontraron ingresos con estos filtros.
+                    @else
+                        Todavía no hay ingresos de Taller.
+                    @endif
+                </td>
+            </tr>
+        @endforelse
+
+        <x-slot:pagination>
+            <x-table-pagination :paginator="$ingresos" label="Paginación de ingresos de Taller" />
+        </x-slot:pagination>
+    </x-data-table>
 </div>
