@@ -84,6 +84,23 @@ class RecargasTableTest extends TestCase
         $this->assertDatabaseHas('tintas', ['id' => $ink->id, 'botellas_completas' => 1, 'porcentaje_botella_abierta' => 80]);
     }
 
+    public function test_refill_preview_warns_when_one_color_exceeds_the_final_level_limit(): void
+    {
+        $user = User::factory()->create(['activo' => true]);
+        $black = Tinta::factory()->create(['color' => 'Negro']);
+        $magenta = Tinta::factory()->create(['color' => 'Magenta']);
+
+        Livewire::actingAs($user)->test(Index::class)->call('nuevaRecarga')->call('agregarDetalle')
+            ->set('detalles', [
+                ['tinta_id' => (string) $black->id, 'porcentaje_antes' => '81', 'porcentaje_agregado' => '20'],
+                ['tinta_id' => (string) $magenta->id, 'porcentaje_antes' => '20', 'porcentaje_agregado' => '80'],
+            ])
+            ->assertSeeText(['101 %', 'Máximo 100 %', '1 / 2'])
+            ->set('detalles.0.porcentaje_antes', '80')
+            ->assertSeeText('2 / 2')
+            ->assertDontSeeText('Máximo 100 %');
+    }
+
     public function test_refill_with_two_inks_shows_all_levels_in_each_row(): void
     {
         $user = User::factory()->create(['activo' => true]);

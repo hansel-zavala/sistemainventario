@@ -7,7 +7,9 @@ use App\Models\Departamento;
 use App\Models\Herramienta;
 use App\Models\Insumo;
 use App\Models\MovimientoInventario;
+use App\Models\Prestamo;
 use App\Models\Tinta;
+use App\Models\UnidadMedida;
 use App\Models\User;
 use App\Services\SalidasTable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -135,6 +137,34 @@ class SalidasTableTest extends TestCase
             ])->assertSee('Página 1 de 1');
 
         $this->assertDatabaseHas('insumos', ['id' => $item->id, 'cantidad_actual' => 7]);
+    }
+
+    public function test_exit_form_shows_available_stock_and_groups_requested_quantities_by_unit(): void
+    {
+        $user = User::factory()->create(['activo' => true]);
+        $department = Departamento::factory()->create();
+        $unit = UnidadMedida::factory()->create(['nombre_singular' => 'Pieza', 'nombre_plural' => 'Piezas']);
+        $tool = Herramienta::factory()->for($unit, 'unidadMedida')->create(['cantidad_actual' => 10]);
+        $ink = Tinta::factory()->create(['botellas_completas' => 4, 'porcentaje_botella_abierta' => 50]);
+        $loan = Prestamo::create([
+            'departamento_destino_id' => $department->id,
+            'persona_recibe' => 'Ana Responsable',
+            'fecha_prestamo' => '2026-11-08',
+            'fecha_prevista_devolucion' => '2026-11-10',
+            'estado' => 'activo',
+            'registrado_por' => $user->id,
+        ]);
+        $loan->detalles()->create([
+            'herramienta_id' => $tool->id, 'cantidad_prestada' => 3, 'cantidad_devuelta' => 1, 'estado' => 'prestado',
+        ]);
+
+        $form = Livewire::actingAs($user)->test(Index::class)->call('nuevaSalida')
+            ->call('agregarDetalle')
+            ->set('detalles.0.tipo_item', 'herramienta')->set('detalles.0.item_id', (string) $tool->id)->set('detalles.0.cantidad', '2')
+            ->set('detalles.1.tipo_item', 'tinta')->set('detalles.1.item_id', (string) $ink->id)->set('detalles.1.cantidad', '1');
+
+        $form->assertSeeText('8 piezas')->assertSeeText('4 botellas')
+            ->assertSeeText('2 piezas')->assertSeeText('1 botella');
     }
 
     public function test_exit_with_two_articles_shows_both_stock_changes_without_expanding(): void

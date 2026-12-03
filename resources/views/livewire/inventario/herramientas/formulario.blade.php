@@ -2,6 +2,7 @@
     $esRegistro = $herramientaId === null;
     $porCantidad = $tipoControl === 'cantidad';
     $claseControl = 'w-full border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-900 placeholder:text-neutral-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500 aria-invalid:border-red-600';
+    $claseSelector = $claseControl.' truncate rounded-full pr-9';
     $claseError = 'mt-1 text-sm text-red-700';
     $camposCatalogo = [
         ['categoriaId', 'Categoría', $categorias->pluck('nombre', 'id'), 'categoria', 'Nueva categoría'],
@@ -58,19 +59,13 @@
                             {{ $etiqueta }} @unless ($esMarca) <span aria-hidden="true" class="text-red-600">*</span> @endunless
                         </label>
                         <div class="flex items-center gap-1.5">
-                            <div class="relative min-w-0 flex-1">
-                                <select id="{{ $idControl }}" wire:key="{{ $idControl }}-{{ $esMarca ? $categoriaId : 'opciones' }}"
-                                    @if ($catalogo === 'categoria') wire:model.live="{{ $campo }}" @else wire:model="{{ $campo }}" @endif
-                                    @required(! $esMarca) @disabled($inhabilitado)
-                                    @error($campo) aria-invalid="true" aria-describedby="{{ $idControl }}-error" @enderror
-                                    class="{{ $claseControl }} inventory-catalog-select cursor-pointer rounded-full pr-9 invalid:text-neutral-500">
-                                    <option value="">{{ $inhabilitado ? 'Seleccione una categoría activa' : ($esMarca ? 'Sin marca' : 'Seleccione una opción') }}</option>
-                                    @foreach ($opciones as $valor => $opcion)
-                                        <option wire:key="{{ $idControl }}-opcion-{{ $valor }}" value="{{ $valor }}">{{ $opcion }}</option>
-                                    @endforeach
-                                </select>
-                                <x-icon name="chevron" class="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 rotate-90 text-neutral-500" />
-                            </div>
+                            <x-searchable-select wire:key="{{ $idControl }}-{{ $esMarca ? $categoriaId : 'opciones' }}"
+                                :id="$idControl" :label="$etiqueta" :options="$opciones" :model="$campo"
+                                :catalog="true" :required="! $esMarca" :live="$catalogo === 'categoria'" :disabled="$inhabilitado"
+                                :all-label="$esMarca && ! $inhabilitado ? 'Sin marca' : null"
+                                :placeholder="$inhabilitado ? 'Seleccione una categoría activa' : 'Seleccione una opción'"
+                                :error-id="$errors->has($campo) ? $idControl.'-error' : null"
+                                :input-class="$claseSelector" class="flex-1" />
                             <button type="button" wire:click="abrirModalCatalogo('{{ $catalogo }}')" aria-label="{{ $accion }}" title="{{ $accion }}" @disabled($inhabilitado)
                                 class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-300 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50">
                                 <x-icon name="plus" class="size-4" />
@@ -90,15 +85,11 @@
             <div class="grid gap-3 sm:grid-cols-2">
                 <div>
                     <label for="herramienta-tipo-control" class="mb-1 block text-sm font-medium">Tipo de control <span aria-hidden="true" class="text-red-600">*</span></label>
-                    <div class="relative">
-                        <select id="herramienta-tipo-control" wire:model.live="tipoControl" @disabled(! $esRegistro)
-                            aria-describedby="herramienta-tipo-control-ayuda{{ $errors->has('tipoControl') ? ' herramienta-tipo-control-error' : '' }}"
-                            @error('tipoControl') aria-invalid="true" @enderror class="{{ $claseControl }} inventory-catalog-select cursor-pointer rounded-full pr-9">
-                            <option value="individual">Individual</option>
-                            <option value="cantidad">Por cantidad</option>
-                        </select>
-                        <x-icon name="chevron" class="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 rotate-90 text-neutral-500" />
-                    </div>
+                    <x-searchable-select id="herramienta-tipo-control" label="Tipo de control" model="tipoControl"
+                        :options="['individual' => 'Individual', 'cantidad' => 'Por cantidad']"
+                        :catalog="true" :required="true" :disabled="! $esRegistro" :input-class="$claseSelector"
+                        description-id="herramienta-tipo-control-ayuda"
+                        :error-id="$errors->has('tipoControl') ? 'herramienta-tipo-control-error' : null" />
                     <p id="herramienta-tipo-control-ayuda" class="mt-1 text-xs text-neutral-600">
                         @if (! $esRegistro)
                             El tipo de control no puede modificarse después de registrar la herramienta.

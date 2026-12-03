@@ -1,6 +1,7 @@
 @php
     $esRegistro = $tintaId === null;
     $claseControl = 'w-full border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-900 placeholder:text-neutral-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-invalid:border-red-600';
+    $claseSelector = $claseControl.' truncate rounded-full pr-9';
     $claseError = 'mt-1 text-sm text-red-700';
     $camposExistencia = [
         'botellasCompletas' => ['Botellas completas', '1', null, $esRegistro ? 'Registra las botellas completas disponibles inicialmente.' : 'Las botellas completas se modifican desde Movimientos → Entradas o Salidas.'],
@@ -34,40 +35,33 @@
             <div class="grid gap-3 sm:grid-cols-2">
                 <div>
                     <label for="tinta-nombre" class="mb-1 block text-sm font-medium">Nombre o referencia <span aria-hidden="true" class="text-red-600">*</span></label>
-                    <input id="tinta-nombre" type="text" wire:model="nombre" required maxlength="150" placeholder="Ej. Epson 544"
+                    <input id="tinta-nombre" type="text" wire:model="nombre" required maxlength="150" placeholder="Ej. 544"
                         @error('nombre') aria-invalid="true" aria-describedby="tinta-nombre-error" @enderror class="{{ $claseControl }} rounded-full">
                     @error('nombre') <p id="tinta-nombre-error" class="{{ $claseError }}">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="tinta-marca" class="mb-1 block text-sm font-medium">Marca</label>
+                    <label for="tinta-marca" class="mb-1 block text-sm font-medium">Marca de impresora</label>
                     <div class="flex items-center gap-1.5">
-                        <div class="relative min-w-0 flex-1">
-                            <select id="tinta-marca" wire:model="marcaId" class="{{ $claseControl }} inventory-catalog-select cursor-pointer rounded-full pr-9"
-                                @error('marcaId') aria-invalid="true" aria-describedby="tinta-marca-error" @enderror>
-                                <option value="">Sin marca</option>
-                                @foreach ($marcas as $marca)
-                                    <option wire:key="tinta-marca-{{ $marca->id }}" value="{{ $marca->id }}">{{ $marca->nombre }}</option>
-                                @endforeach
-                            </select>
-                            <x-icon name="chevron" class="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 rotate-90 text-neutral-500" />
-                        </div>
-                        <button type="button" wire:click="abrirModalCatalogo" aria-label="Nueva marca" title="Nueva marca"
-                            class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-300 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"><x-icon name="plus" class="size-4" /></button>
+                        <x-searchable-select id="tinta-marca" label="Marca de impresora" model="marcaId"
+                            :options="$marcas->pluck('nombre', 'id')" all-label="Sin marca" :catalog="true" :live="false"
+                            :description-id="$categoriaImpresion === null ? 'tinta-marca-ayuda' : null"
+                            :error-id="$errors->has('marcaId') ? 'tinta-marca-error' : null"
+                            :input-class="$claseSelector" class="flex-1" />
+                        <button type="button" wire:click="abrirModalCatalogo" aria-label="Nueva marca de impresora" title="Nueva marca de impresora"
+                            @disabled($categoriaImpresion === null)
+                            class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-300 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60"><x-icon name="plus" class="size-4" /></button>
                     </div>
+                    @if ($categoriaImpresion === null)
+                        <p id="tinta-marca-ayuda" class="mt-1 text-sm text-neutral-600">Habilita la categoría Equipos de impresión en Catálogos → Categorías o selecciona «Sin marca».</p>
+                    @endif
                     @error('marcaId') <p id="tinta-marca-error" class="{{ $claseError }}">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="tinta-color" class="mb-1 block text-sm font-medium">Color <span aria-hidden="true" class="text-red-600">*</span></label>
-                    <div class="relative">
-                        <select id="tinta-color" wire:model="color" required class="{{ $claseControl }} inventory-catalog-select cursor-pointer rounded-full pr-9 invalid:text-neutral-500"
-                            @error('color') aria-invalid="true" aria-describedby="tinta-color-error" @enderror>
-                            <option value="" disabled>Seleccione un color</option>
-                            @foreach ($colorOptions as $opcion)
-                                <option wire:key="tinta-color-{{ $opcion }}" value="{{ $opcion }}">{{ $opcion }}</option>
-                            @endforeach
-                        </select>
-                        <x-icon name="chevron" class="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 rotate-90 text-neutral-500" />
-                    </div>
+                    <x-searchable-select id="tinta-color" label="Color" model="color"
+                        :options="array_combine($colorOptions, $colorOptions)" placeholder="Seleccione un color"
+                        :catalog="true" :required="true" :live="false" :input-class="$claseSelector"
+                        :error-id="$errors->has('color') ? 'tinta-color-error' : null" />
                     @error('color') <p id="tinta-color-error" class="{{ $claseError }}">{{ $message }}</p> @enderror
                 </div>
                 <div>

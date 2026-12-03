@@ -95,6 +95,8 @@
             <div class="permiso">
                 <p>Yo, <strong>{{ $ingreso->autorizado_por }}</strong>, doy fe de que la información anterior es correcta y autorizo al Departamento de Informática a revisar el equipo descrito.</p>
                 <p>Autorizo al Departamento de Informática a realizar un respaldo de los datos del equipo: <strong>{{ $ingreso->autoriza_respaldo ? 'Sí' : 'No' }}</strong>.</p>
+                <br>
+                <br>
                 <p class="firma">Firma de quien autoriza</p>
             </div>
         </section>

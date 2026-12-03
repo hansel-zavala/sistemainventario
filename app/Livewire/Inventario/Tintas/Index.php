@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Inventario\Tintas;
 
+use App\Models\Categoria;
 use App\Models\Marca;
 use App\Models\Tinta;
 use App\Services\HistorialMovimientosTable;
@@ -9,6 +10,7 @@ use App\Services\MovimientosTable;
 use App\Services\RegistrarAperturaInventario;
 use App\Services\RegistrarAuditoria;
 use App\Services\TintasTable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +52,8 @@ class Index extends Component
     public const COLUMNS = TintasTable::COLUMNS;
 
     private const STANDARD_COLORS = ['Negro', 'Cian', 'Magenta', 'Amarillo'];
+
+    private const PRINTING_CATEGORY = 'Equipos de impresión';
 
     public array $visibleColumns = ['nombre', 'color', 'presentacion', 'existencia', 'activo'];
 
@@ -234,11 +238,16 @@ class Index extends Component
 
         try {
             $marca = DB::transaction(function () use ($nombre, $mensajeDuplicado): Marca {
+                $categoria = $this->categoriaImpresionActiva(bloquear: true) ?? throw ValidationException::withMessages([
+                    'nuevoNombreCatalogo' => 'Habilita la categoría Equipos de impresión en Catálogos → Categorías para crear una marca.',
+                ]);
+
                 if (Marca::query()->whereRaw('LOWER(TRIM(nombre)) = ?', [mb_strtolower($nombre)])->exists()) {
                     throw ValidationException::withMessages(['nuevoNombreCatalogo' => $mensajeDuplicado]);
                 }
 
                 $marca = Marca::create(['nombre' => $nombre, 'activo' => true, 'creado_por' => Auth::id()]);
+                $marca->categorias()->attach($categoria->id);
                 RegistrarAuditoria::creacion($marca, ['nombre', 'activo']);
 
                 return $marca;
@@ -251,6 +260,33 @@ class Index extends Component
         $this->resetValidation('marcaId');
         $this->cerrarModalCatalogo();
         session()->flash('mensajeCatalogo', 'Marca creada y seleccionada correctamente.');
+    }
+
+    private function categoriaImpresionActiva(bool $bloquear = false): ?Categoria
+    {
+        $consulta = Categoria::query()
+            ->where('nombre', self::PRINTING_CATEGORY)
+            ->where('aplica_a', 'equipo')
+            ->where('activo', true);
+
+        if ($bloquear) {
+            $consulta->sharedLock();
+        }
+
+        return $consulta->first(['id']);
+    }
+
+    private function marcaImpresionDisponible(int $marcaId): bool
+    {
+        $categoria = $this->categoriaImpresionActiva(bloquear: true);
+        if ($categoria === null) {
+            return false;
+        }
+
+        $marca = Marca::query()->whereKey($marcaId)->where('activo', true)->sharedLock()->first(['id']);
+
+        return $marca !== null
+            && $marca->categorias()->whereKey($categoria->id)->sharedLock()->first(['categorias.id']) !== null;
     }
 
     private function resetFormulario(): void
@@ -278,7 +314,7 @@ class Index extends Component
 
             'marcaId' => [
                 'nullable',
-                'exists:marcas,id',
+                'integer',
             ],
 
             'color' => [
@@ -329,7 +365,7 @@ class Index extends Component
         return [
             'nombre.required' => 'El nombre o referencia de la tinta es obligatorio.',
 
-            'marcaId.exists' => 'La marca seleccionada no es válida.',
+            'marcaId.integer' => 'La marca seleccionada no es válida.',
 
             'color.required' => 'El color de la tinta es obligatorio.',
 
@@ -411,6 +447,12 @@ class Index extends Component
             if (! in_array($color, $this->colorOptions($tinta?->color), true)) {
                 throw ValidationException::withMessages([
                     'color' => 'Seleccione un color de la lista.',
+                ]);
+            }
+
+            if ($marcaId !== null && $marcaId !== $tinta?->marca_id && ! $this->marcaImpresionDisponible($marcaId)) {
+                throw ValidationException::withMessages([
+                    'marcaId' => 'Seleccione una marca activa vinculada a Equipos de impresión.',
                 ]);
             }
 
@@ -606,10 +648,12 @@ class Index extends Component
         $registro = $this->mostrarModal && $this->tintaId !== null
             ? Tinta::query()->find($this->tintaId, ['id', 'color', 'marca_id'])
             : null;
+        $categoriaImpresion = $this->mostrarModal ? $this->categoriaImpresionActiva() : null;
         $marcas = $this->mostrarModal
             ? Marca::query()
-                ->where(fn ($query) => $query->where('activo', true)
-                    ->when($registro?->marca_id !== null, fn ($query) => $query->orWhere('id', $registro->marca_id)))
+                ->where(fn (Builder $query): Builder => $query->where('activo', true)
+                    ->whereHas('categorias', fn (Builder $query): Builder => $query->whereKey($categoriaImpresion?->id ?? [])))
+                ->when($registro?->marca_id !== null, fn (Builder $query): Builder => $query->orWhereKey($registro->marca_id))
                 ->orderBy('nombre')
                 ->get()
             : collect();
@@ -639,6 +683,7 @@ class Index extends Component
                 'tintas',
                 'dateErrors',
                 'marcas',
+                'categoriaImpresion',
                 'colores',
                 'colorOptions',
                 'tintaDetalle',

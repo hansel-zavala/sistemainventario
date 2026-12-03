@@ -8,6 +8,7 @@ use App\Models\Herramienta;
 use App\Models\Insumo;
 use App\Models\MovimientoInventario;
 use App\Models\Tinta;
+use App\Models\UnidadMedida;
 use App\Models\User;
 use App\Services\EntradasTable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -120,6 +121,26 @@ class EntradasTableTest extends TestCase
             ->assertDontSeeText('Ver registro completo')->assertSee('Página 1 de 1');
 
         $this->assertDatabaseHas('insumos', ['id' => $item->id, 'cantidad_actual' => 13]);
+    }
+
+    public function test_entry_summary_groups_quantities_by_measurement_unit(): void
+    {
+        $user = User::factory()->create(['activo' => true]);
+        $unit = UnidadMedida::factory()->create([
+            'nombre_singular' => 'Resma',
+            'nombre_plural' => 'Resmas',
+            'permite_decimales' => true,
+        ]);
+        [$paper, $coloredPaper] = Insumo::factory()->count(2)->for($unit, 'unidadMedida')->create();
+        $ink = Tinta::factory()->create();
+
+        $form = Livewire::actingAs($user)->test(Index::class)->call('nuevaEntrada')
+            ->call('agregarDetalle')->call('agregarDetalle')
+            ->set('detalles.0.tipo_item', 'insumo')->set('detalles.0.item_id', (string) $paper->id)->set('detalles.0.cantidad', '1.5')
+            ->set('detalles.1.tipo_item', 'insumo')->set('detalles.1.item_id', (string) $coloredPaper->id)->set('detalles.1.cantidad', '2')
+            ->set('detalles.2.tipo_item', 'tinta')->set('detalles.2.item_id', (string) $ink->id)->set('detalles.2.cantidad', '1');
+
+        $form->assertSeeText('3.5 resmas')->assertSeeText('1 botella');
     }
 
     public function test_entry_with_two_articles_shows_each_type_and_quantity_inline(): void

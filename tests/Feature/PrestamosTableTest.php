@@ -7,6 +7,7 @@ use App\Models\Departamento;
 use App\Models\Equipo;
 use App\Models\Herramienta;
 use App\Models\Prestamo;
+use App\Models\UnidadMedida;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
@@ -73,6 +74,42 @@ class PrestamosTableTest extends TestCase
         Livewire::actingAs($user)->test(Index::class)
             ->assertSee('Mostrando 10 de 11 préstamos encontrados')->call('nextPage')->assertSee('Página 2 de 2')
             ->set('orden', 'antiguos')->assertSet('paginators.page', 1)->assertSee('Página 1 de 2');
+    }
+
+    public function test_new_loan_shows_available_stock_and_records_the_selected_return_time(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 16)->setTime(10, 0));
+        $user = User::factory()->create(['activo' => true]);
+        $department = Departamento::factory()->create();
+        $unit = UnidadMedida::factory()->create([
+            'nombre_singular' => 'Metro', 'nombre_plural' => 'Metros', 'permite_decimales' => true,
+        ]);
+        $tool = Herramienta::factory()->for($unit, 'unidadMedida')->create(['cantidad_actual' => 10]);
+        $equipment = Equipo::factory()->create();
+        $existingLoan = $this->loan($user, $department, '2026-11-08 08:34:00', 'Préstamo anterior.');
+        $existingLoan->detalles()->create([
+            'herramienta_id' => $tool->id, 'cantidad_prestada' => 3.5, 'cantidad_devuelta' => 1.25, 'estado' => 'prestado',
+        ]);
+
+        $form = Livewire::actingAs($user)->test(Index::class)->call('nuevoPrestamo')
+            ->set('departamentoDestinoId', (string) $department->id)
+            ->set('personaRecibe', 'Laura Responsable')
+            ->set('fechaPrevistaDevolucion', '2026-11-20T14:35')
+            ->set('activosSeleccionados.0.tipo', 'herramienta_cantidad')
+            ->set('activosSeleccionados.0.item_id', (string) $tool->id)
+            ->set('activosSeleccionados.0.cantidad', '2.5')
+            ->call('agregarActivo')
+            ->set('activosSeleccionados.1.tipo', 'equipo')
+            ->set('activosSeleccionados.1.item_id', (string) $equipment->id);
+
+        $form->assertSeeText('7.75 metros')->assertSeeText('2.5 metros')->assertSeeText('1 unidad')
+            ->call('guardarPrestamo')->assertHasNoErrors()->assertSet('mostrarModal', false);
+
+        $this->assertDatabaseHas('prestamos', [
+            'departamento_destino_id' => $department->id,
+            'persona_recibe' => 'Laura Responsable',
+            'fecha_prevista_devolucion' => '2026-11-20 14:35:00',
+        ]);
     }
 
     public function test_active_loan_card_shows_pending_units_and_all_asset_details(): void

@@ -1,8 +1,9 @@
 const normalizeSearch = (text) => text.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('searchableSelect', (model) => ({
+    window.Alpine.data('searchableSelect', (model, live = true) => ({
         options: [],
+        optionsObserver: null,
         open: false,
         focused: false,
         query: null,
@@ -11,6 +12,15 @@ document.addEventListener('alpine:init', () => {
 
         init() {
             this.readOptions();
+            this.optionsObserver = new MutationObserver(() => {
+                this.readOptions();
+                this.activeIndex = -1;
+            });
+            this.optionsObserver.observe(this.$root, { attributeFilter: ['data-options'] });
+        },
+
+        destroy() {
+            this.optionsObserver.disconnect();
         },
 
         readOptions() {
@@ -46,7 +56,6 @@ document.addEventListener('alpine:init', () => {
         openMenu() {
             if (this.open) return;
 
-            this.readOptions();
             this.open = true;
             this.$nextTick(() => {
                 const popup = this.$refs.popup;
@@ -82,7 +91,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         choose(option) {
-            if (option.value !== this.selectedValue) this.$wire.$set(model, option.value);
+            if (option.value !== this.selectedValue) this.$wire.$set(model, option.value, live);
             this.close();
         },
 

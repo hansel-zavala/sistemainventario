@@ -218,6 +218,9 @@
                                 $dependeDeCategoria = in_array($catalogo, ['tipo_equipo', 'marca'], true);
                                 $inhabilitado = $dependeDeCategoria && ! $categoriaDisponible;
                                 $idControl = 'equipo-catalogo-'.$catalogo;
+                                $opcionesControl = $opciones->mapWithKeys(fn ($opcion) => [
+                                    $opcion->id => $opcion->nombre.($catalogo === 'departamento' && $opcion->sigla ? ' ('.$opcion->sigla.')' : ''),
+                                ]);
                             @endphp
 
                             <div wire:key="equipo-campo-{{ $catalogo }}">
@@ -226,23 +229,13 @@
                                 </label>
 
                                 <div class="flex items-center gap-1.5">
-                                    <div class="relative min-w-0 flex-1">
-                                        <select id="{{ $idControl }}"
-                                            @if ($catalogo === 'categoria') wire:model.live="{{ $campo }}" @else wire:model="{{ $campo }}" @endif
-                                            wire:key="{{ $idControl }}-{{ $dependeDeCategoria ? $categoriaId : 'opciones' }}"
-                                            required @disabled($inhabilitado)
-                                            @error($campo) aria-invalid="true" aria-describedby="{{ $idControl }}-error" @enderror
-                                            class="{{ $claseControl }} inventory-catalog-select cursor-pointer rounded-full pr-9 invalid:text-neutral-500 disabled:cursor-not-allowed">
-                                            <option value="">{{ $inhabilitado ? 'Seleccione una categoría activa' : 'Seleccione una opción' }}</option>
-
-                                            @foreach ($opciones as $opcion)
-                                                <option wire:key="{{ $idControl }}-opcion-{{ $opcion->id }}" value="{{ $opcion->id }}">
-                                                    {{ $opcion->nombre }}@if ($catalogo === 'departamento' && $opcion->sigla) ({{ $opcion->sigla }})@endif
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                        <x-icon name="chevron" class="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 rotate-90 text-neutral-500" />
-                                    </div>
+                                    <x-searchable-select wire:key="{{ $idControl }}-{{ $dependeDeCategoria ? $categoriaId : 'opciones' }}"
+                                        :id="$idControl" :label="$etiqueta" :options="$opcionesControl" :model="$campo"
+                                        :catalog="true" :required="true" :live="$catalogo === 'categoria'" :disabled="$inhabilitado"
+                                        :placeholder="$inhabilitado ? 'Seleccione una categoría activa' : 'Seleccione una opción'"
+                                        :error-id="$errors->has($campo) ? $idControl.'-error' : null"
+                                        input-class="{{ $claseControl }} truncate rounded-full pr-9 disabled:cursor-not-allowed"
+                                        class="flex-1" />
 
                                     <button type="button" wire:click="abrirModalCatalogo('{{ $catalogo }}')"
                                         aria-label="{{ $accionCatalogo }}" title="{{ $accionCatalogo }}" @disabled($inhabilitado)

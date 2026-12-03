@@ -439,7 +439,7 @@ class InventoryExportTest extends TestCase
 
         Livewire::actingAs($user)->test(TintasIndex::class)
             ->call('crearTinta')->assertSet('color', '')->assertSee('Seleccione un color')
-            ->assertSee('value="'.$color.'"', false)
+            ->assertSeeHtml(e(json_encode(['value' => $color, 'label' => $color], JSON_THROW_ON_ERROR)))
             ->set('nombre', 'Tinta nueva')->set('color', $color)
             ->call('guardarTinta')->assertHasNoErrors();
 
@@ -500,9 +500,45 @@ class InventoryExportTest extends TestCase
             ->assertSee('Mostrando 10 de 12 tintas encontradas');
     }
 
+    public function test_new_ink_only_offers_and_accepts_active_printing_brands(): void
+    {
+        $user = User::factory()->create(['activo' => true]);
+        $printing = Categoria::factory()->create(['nombre' => 'Equipos de impresión']);
+        $validBrand = Marca::factory()->hasAttached($printing, [], 'categorias')->create();
+        $inactiveBrand = Marca::factory()->hasAttached($printing, [], 'categorias')->create(['activo' => false]);
+        $otherBrand = Marca::factory()->hasAttached(Categoria::factory(), [], 'categorias')->create();
+
+        $component = Livewire::actingAs($user)->test(TintasIndex::class)
+            ->call('crearTinta')->assertSee('Marca de impresora')->assertSee('Sin marca')
+            ->assertViewHas('marcas', fn ($brands): bool => $brands->modelKeys() === [$validBrand->id])
+            ->set('nombre', 'Referencia 544')->set('color', 'Cian');
+
+        $component->set('marcaId', (string) $otherBrand->id)->call('guardarTinta')->assertHasErrors('marcaId')
+            ->set('marcaId', (string) $inactiveBrand->id)->call('guardarTinta')->assertHasErrors('marcaId');
+        $this->assertDatabaseMissing('tintas', ['nombre' => 'Referencia 544']);
+
+        $component->set('marcaId', (string) $validBrand->id)->call('guardarTinta')->assertHasNoErrors();
+        $this->assertDatabaseHas('tintas', ['nombre' => 'Referencia 544', 'marca_id' => $validBrand->id]);
+    }
+
+    public function test_ink_edit_can_keep_its_saved_brand_outside_the_printing_catalog(): void
+    {
+        $user = User::factory()->create(['activo' => true]);
+        $savedBrand = Marca::factory()->create(['activo' => false]);
+        $ink = Tinta::factory()->for($savedBrand, 'marca')->create(['creado_por' => $user->id]);
+
+        Livewire::actingAs($user)->test(TintasIndex::class)
+            ->call('editarTinta', $ink->id)->assertSet('marcaId', (string) $savedBrand->id)
+            ->assertViewHas('marcas', fn ($brands): bool => $brands->modelKeys() === [$savedBrand->id])
+            ->set('nombre', 'Referencia editada')->call('guardarTinta')->assertHasNoErrors();
+
+        $this->assertDatabaseHas('tintas', ['id' => $ink->id, 'nombre' => 'Referencia editada', 'marca_id' => $savedBrand->id]);
+    }
+
     public function test_quick_ink_brand_creation_preserves_the_draft_and_selects_the_brand(): void
     {
         $user = User::factory()->create(['activo' => true]);
+        $printing = Categoria::factory()->create(['nombre' => 'Equipos de impresión']);
         $component = Livewire::actingAs($user)->test(TintasIndex::class)
             ->call('crearTinta')->set('nombre', 'Referencia 544')->set('color', 'Cian')
             ->set('botellasCompletas', '2')->call('abrirModalCatalogo')
@@ -511,15 +547,35 @@ class InventoryExportTest extends TestCase
             ->assertSet('nombre', 'Referencia 544')->assertSet('color', 'Cian')->assertSet('botellasCompletas', '2');
 
         $brand = Marca::query()->where('nombre', 'Marca de tinta')->sole();
+        $this->assertDatabaseHas('categoria_marca', ['categoria_id' => $printing->id, 'marca_id' => $brand->id]);
         $this->assertDatabaseHas('auditorias', ['modelo' => Marca::class, 'registro_id' => $brand->id, 'accion' => 'creacion', 'usuario_id' => $user->id]);
 
         $component->assertSet('marcaId', (string) $brand->id)
+            ->assertViewHas('marcas', fn ($brands): bool => $brands->modelKeys() === [$brand->id])
             ->call('abrirModalCatalogo')->set('nuevoNombreCatalogo', 'MARCA DE TINTA')
             ->call('guardarCatalogoRapido')->assertHasErrors('nuevoNombreCatalogo')
             ->call('cerrarModalCatalogo')->assertSet('marcaId', (string) $brand->id)
             ->call('guardarTinta')->assertHasNoErrors();
 
         $this->assertDatabaseHas('tintas', ['nombre' => 'Referencia 544', 'color' => 'Cian', 'marca_id' => $brand->id, 'botellas_completas' => 2]);
+    }
+
+    public function test_quick_ink_brand_creation_requires_the_printing_category_to_remain_active(): void
+    {
+        $user = User::factory()->create(['activo' => true]);
+        $printing = Categoria::factory()->create(['nombre' => 'Equipos de impresión']);
+        $component = Livewire::actingAs($user)->test(TintasIndex::class)
+            ->call('crearTinta')->set('nombre', 'Referencia 544')->set('color', 'Cian')
+            ->call('abrirModalCatalogo')->set('nuevoNombreCatalogo', 'Marca de impresión');
+
+        $printing->update(['activo' => false]);
+
+        $component->call('guardarCatalogoRapido')->assertHasErrors('nuevoNombreCatalogo')
+            ->call('cerrarModalCatalogo')->assertSee('Habilita la categoría Equipos de impresión')
+            ->assertSee('Sin marca')->call('guardarTinta')->assertHasNoErrors();
+
+        $this->assertDatabaseMissing('marcas', ['nombre' => 'Marca de impresión']);
+        $this->assertDatabaseHas('tintas', ['nombre' => 'Referencia 544', 'marca_id' => null]);
     }
 
     public function test_ink_detail_shows_stock_and_its_own_refills_and_status_changes(): void

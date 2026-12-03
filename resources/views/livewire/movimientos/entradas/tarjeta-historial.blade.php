@@ -23,4 +23,5 @@
     item-label="Artículo" plural-item-label="artículos" added-label="Entrada" registered-items-label="Artículos registrados"
     empty-message="Esta entrada no tiene artículos registrados."
     header-class="-mx-3 -mt-4 rounded-t-xl border-b border-line bg-line/30 px-3 py-4 sm:-mx-4 sm:px-4"
-    :header-detail-toggle="true" :inline-item-limit="2" :detailed-preview="true" />
+    :header-detail-toggle="true" :inline-item-limit="2" :detailed-preview="true" 
+/>

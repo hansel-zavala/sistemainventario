@@ -57,19 +57,13 @@
                             {{ $etiqueta }} @unless ($esMarca) <span aria-hidden="true" class="text-red-600">*</span> @endunless
                         </label>
                         <div class="flex items-center gap-1.5">
-                            <div class="relative min-w-0 flex-1">
-                                <select id="{{ $idControl }}" wire:key="{{ $idControl }}-{{ $esMarca ? $categoriaId : 'opciones' }}"
-                                    @if ($catalogo === 'categoria') wire:model.live="{{ $campo }}" @else wire:model="{{ $campo }}" @endif
-                                    @required(! $esMarca) @disabled($inhabilitado)
-                                    @error($campo) aria-invalid="true" aria-describedby="{{ $idControl }}-error" @enderror
-                                    class="{{ $claseControl }} inventory-catalog-select cursor-pointer rounded-full pr-9 invalid:text-neutral-500">
-                                    <option value="">{{ $inhabilitado ? 'Seleccione una categoría activa' : ($esMarca ? 'Sin marca' : 'Seleccione una opción') }}</option>
-                                    @foreach ($opciones as $valor => $opcion)
-                                        <option wire:key="{{ $idControl }}-opcion-{{ $valor }}" value="{{ $valor }}">{{ $opcion }}</option>
-                                    @endforeach
-                                </select>
-                                <x-icon name="chevron" class="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 rotate-90 text-neutral-500" />
-                            </div>
+                            <x-searchable-select wire:key="{{ $idControl }}-{{ $esMarca ? $categoriaId : 'opciones' }}"
+                                :id="$idControl" :label="$etiqueta" :options="$opciones" :model="$campo"
+                                :catalog="true" :required="! $esMarca" :live="$catalogo === 'categoria'" :disabled="$inhabilitado"
+                                :all-label="$esMarca && ! $inhabilitado ? 'Sin marca' : null"
+                                :placeholder="$inhabilitado ? 'Seleccione una categoría activa' : 'Seleccione una opción'"
+                                :error-id="$errors->has($campo) ? $idControl.'-error' : null"
+                                input-class="{{ $claseControl }} truncate rounded-full pr-9" class="flex-1" />
                             <button type="button" wire:click="abrirModalCatalogo('{{ $catalogo }}')" aria-label="{{ $accion }}" title="{{ $accion }}" @disabled($inhabilitado)
                                 class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-300 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50">
                                 <x-icon name="plus" class="size-4" />
