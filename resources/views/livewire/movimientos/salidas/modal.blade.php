@@ -4,6 +4,9 @@
         'insumo' => $insumos->keyBy('id'),
         'tinta' => $tintas->keyBy('id'),
     ];
+    $opcionesDepartamento = $departamentos->mapWithKeys(fn ($departamento) => [
+        $departamento->id => \App\Services\SalidasTable::destinationName($departamento),
+    ]);
     $existenciaDisponible = static fn (string $tipo, $articulo): float => (float) match ($tipo) {
         'herramienta' => $disponiblesHerramientas[$articulo->id] ?? 0,
         'insumo' => $articulo->cantidad_actual,
@@ -11,7 +14,8 @@
     };
     $formatearCantidad = static fn (float $cantidad): string => rtrim(rtrim(number_format($cantidad, 2, '.', ''), '0'), '.');
     $totalesPorUnidad = [];
-    $claseControl = 'min-h-11 w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted aria-invalid:border-red-600';
+    $claseControl = 'min-h-11 w-full rounded-full border border-slate-300 bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted aria-invalid:border-red-600';
+    $claseSelector = $claseControl.' truncate pr-9 pl-4';
     $claseError = 'mt-1 text-sm text-red-700';
 @endphp
 
@@ -28,7 +32,7 @@
                 <p id="salida-descripcion" class="mt-1 text-sm text-neutral-600">Registra los artículos que serán entregados a un departamento.</p>
             </div>
             <button type="button" x-ref="cerrarSalida" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarSalida"
-                aria-label="Cerrar nueva salida" class="icon-button text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-neutral-700 disabled:opacity-60">
+                aria-label="Cerrar nueva salida" class="icon-button rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-neutral-700 disabled:opacity-60">
                 <x-icon name="close" class="size-4" />
             </button>
         </header>
@@ -44,16 +48,10 @@
                         <label for="salida-departamento" class="mb-1 block text-sm font-medium">
                             Departamento destino <span aria-hidden="true" class="text-red-700">*</span>
                         </label>
-                        <select id="salida-departamento" wire:model="departamentoDestinoId" required
-                            @error('departamentoDestinoId') aria-invalid="true" aria-describedby="salida-departamento-error" @enderror
-                            class="{{ $claseControl }} cursor-pointer invalid:text-muted">
-                            <option value="">Selecciona el departamento</option>
-                            @foreach ($departamentos as $departamento)
-                                <option wire:key="salida-departamento-{{ $departamento->id }}" value="{{ $departamento->id }}">
-                                    {{ $departamento->nombre }}{{ $departamento->sigla ? ' ('.$departamento->sigla.')' : '' }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <x-searchable-select id="salida-departamento" label="Departamento destino" model="departamentoDestinoId"
+                            :options="$opcionesDepartamento" placeholder="Selecciona el departamento"
+                            :catalog="true" :required="true" :live="false" :input-class="$claseSelector"
+                            :error-id="$errors->has('departamentoDestinoId') ? 'salida-departamento-error' : null" />
                         @error('departamentoDestinoId')
                             <p id="salida-departamento-error" class="{{ $claseError }}">{{ $message }}</p>
                         @enderror
@@ -87,7 +85,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <h3 id="salida-articulos-titulo" class="text-base font-semibold">Artículos entregados</h3>
                     <button type="button" wire:click="agregarDetalle" wire:loading.attr="disabled" wire:target="agregarDetalle, eliminarDetalle, guardarSalida"
-                        class="secondary-button border-accent/25 text-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60">
+                        class="secondary-button rounded-full border-accent/25 text-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60">
                         <x-icon name="plus" class="size-4" /> Agregar artículo
                     </button>
                 </div>
@@ -102,6 +100,9 @@
                         $tipo = is_string($tipo) ? $tipo : '';
                         $esTinta = $tipo === 'tinta';
                         $opciones = $catalogos[$tipo] ?? collect();
+                        $opcionesArticulo = $esTinta
+                            ? $opciones->map(fn ($tinta) => $tinta->nombre.' — '.$tinta->color.($tinta->marca ? ' — '.$tinta->marca->nombre : '').' — '.$tinta->botellas_completas.' bot.')
+                            : $opciones->map(fn ($opcion) => $opcion->nombre.' — Disponible: '.$formatearCantidad($existenciaDisponible($tipo, $opcion)));
                         $itemId = $detalle['item_id'] ?? null;
                         $articulo = is_int($itemId) || is_string($itemId) ? $opciones->get($itemId) : null;
                         $unidad = $esTinta ? null : $articulo?->unidadMedida;
@@ -141,14 +142,10 @@
                                 <label for="{{ $fila }}-tipo" class="mb-1 block text-sm font-medium">
                                     Tipo <span aria-hidden="true" class="text-red-700">*</span>
                                 </label>
-                                <select id="{{ $fila }}-tipo" wire:model.live="detalles.{{ $indice }}.tipo_item" required
-                                    @error("detalles.$indice.tipo_item") aria-invalid="true" aria-describedby="{{ $fila }}-tipo-error" @enderror
-                                    class="{{ $claseControl }} cursor-pointer invalid:text-muted">
-                                    <option value="">Selecciona el tipo</option>
-                                    @foreach ($types as $valor => $etiqueta)
-                                        <option wire:key="{{ $fila }}-tipo-{{ $valor }}" value="{{ $valor }}">{{ $etiqueta }}</option>
-                                    @endforeach
-                                </select>
+                                <x-searchable-select id="{{ $fila }}-tipo" label="Tipo" model="detalles.{{ $indice }}.tipo_item"
+                                    :options="$types" placeholder="Selecciona el tipo"
+                                    :catalog="true" :required="true" :input-class="$claseSelector"
+                                    :error-id="$errors->has('detalles.'.$indice.'.tipo_item') ? $fila.'-tipo-error' : null" />
                                 @error("detalles.$indice.tipo_item")
                                     <p id="{{ $fila }}-tipo-error" class="{{ $claseError }}">{{ $message }}</p>
                                 @enderror
@@ -158,24 +155,11 @@
                                 <label for="{{ $fila }}-item" class="mb-1 block text-sm font-medium">
                                     Artículo <span aria-hidden="true" class="text-red-700">*</span>
                                 </label>
-                                <select id="{{ $fila }}-item" wire:key="{{ $fila }}-item-{{ $tipo }}"
-                                    wire:model.live="detalles.{{ $indice }}.item_id" required @disabled(! isset($catalogos[$tipo]))
-                                    @error("detalles.$indice.item_id") aria-invalid="true" aria-describedby="{{ $fila }}-item-error" @enderror
-                                    class="{{ $claseControl }} cursor-pointer invalid:text-muted">
-                                    <option value="">{{ $tipo === '' ? 'Selecciona primero el tipo' : 'Selecciona el artículo' }}</option>
-                                    @foreach ($opciones as $opcion)
-                                        <option wire:key="{{ $fila }}-{{ $tipo }}-{{ $opcion->id }}" value="{{ $opcion->id }}">
-                                            {{ $opcion->nombre }}
-                                            @if ($esTinta)
-                                                — {{ $opcion->color }}
-                                                @if ($opcion->marca) — {{ $opcion->marca->nombre }} @endif
-                                                — {{ $opcion->botellas_completas }} bot.
-                                            @else
-                                                — Disponible: {{ $formatearCantidad($existenciaDisponible($tipo, $opcion)) }}
-                                            @endif
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <x-searchable-select id="{{ $fila }}-item" wire:key="{{ $fila }}-item-{{ $tipo }}"
+                                    label="Artículo" model="detalles.{{ $indice }}.item_id" :options="$opcionesArticulo"
+                                    :placeholder="$tipo === '' ? 'Selecciona primero el tipo' : 'Selecciona el artículo'"
+                                    :catalog="true" :required="true" :disabled="! isset($catalogos[$tipo])" :input-class="$claseSelector"
+                                    :error-id="$errors->has('detalles.'.$indice.'.item_id') ? $fila.'-item-error' : null" />
                                 @error("detalles.$indice.item_id")
                                     <p id="{{ $fila }}-item-error" class="{{ $claseError }}">{{ $message }}</p>
                                 @enderror
@@ -201,7 +185,7 @@
                             <div class="min-w-0">
                                 <label for="{{ $fila }}-existencia" class="mb-1 block text-sm font-medium">Existencia disponible</label>
                                 <output id="{{ $fila }}-existencia" for="{{ $fila }}-item"
-                                    class="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-sm tabular-nums {{ $articulo ? 'font-medium text-ink' : 'text-muted' }}">
+                                    class="flex min-h-11 items-center gap-2 rounded-full border border-line bg-canvas px-3 py-2 text-sm tabular-nums {{ $articulo ? 'font-medium text-ink' : 'text-muted' }}">
                                     <x-icon name="inventory" class="size-4 text-muted" />
                                     @if ($existencia !== null)
                                         {{ trim($existencia.' '.mb_strtolower(($existencia === '1' ? $unidadSingular : $unidadPlural) ?? '')) }}
@@ -240,7 +224,7 @@
                 <textarea id="salida-observaciones" wire:model="observaciones" rows="2" maxlength="2000"
                     placeholder="Ej. Material entregado para uso del Departamento de Informática."
                     @error('observaciones') aria-invalid="true" aria-describedby="salida-observaciones-error" @enderror
-                    class="{{ $claseControl }} block resize-y"></textarea>
+                    class="{{ $claseControl }} rounded-lg block resize-y"></textarea>
                 @error('observaciones')
                     <p id="salida-observaciones-error" class="{{ $claseError }}">{{ $message }}</p>
                 @enderror
@@ -251,8 +235,8 @@
             <p class="text-xs text-muted"><span aria-hidden="true" class="text-red-700">*</span> Campos obligatorios</p>
             <div class="ml-auto flex w-full flex-wrap gap-2 sm:w-auto">
                 <button type="button" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarSalida"
-                    class="secondary-button grow disabled:opacity-60 sm:grow-0">Cancelar</button>
-                <button type="submit" wire:loading.attr="disabled" wire:target="guardarSalida, agregarDetalle, eliminarDetalle" class="primary-button grow sm:grow-0">
+                    class="secondary-button rounded-full grow disabled:opacity-60 sm:grow-0">Cancelar</button>
+                <button type="submit" wire:loading.attr="disabled" wire:target="guardarSalida, agregarDetalle, eliminarDetalle" class="primary-button rounded-full grow sm:grow-0">
                     <x-icon name="save" class="size-4" />
                     <span wire:loading.remove wire:target="guardarSalida">Registrar salida</span>
                     <span wire:loading wire:target="guardarSalida">Registrando…</span>

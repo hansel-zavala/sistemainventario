@@ -4,9 +4,16 @@
         'herramienta_cantidad' => $herramientasCantidad->keyBy('id'),
         'equipo' => $equipos->keyBy('id'),
     ];
+    $opcionesTipo = [
+        'herramienta_individual' => 'Herramienta individual',
+        'herramienta_cantidad' => 'Herramienta por cantidad',
+        'equipo' => 'Equipo tecnológico',
+    ];
     $formatearCantidad = static fn (float $cantidad): string => rtrim(rtrim(number_format($cantidad, 2, '.', ''), '0'), '.');
     $totalesPorUnidad = [];
-    $claseControl = 'min-h-11 min-w-0 w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted aria-invalid:border-red-600';
+    $clasesCampo = 'min-h-11 min-w-0 w-full border border-slate-300 bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted aria-invalid:border-red-600';
+    $claseControl = $clasesCampo.' rounded-lg';
+    $claseSelector = $clasesCampo.' truncate rounded-full pr-9 pl-4';
     $claseError = 'mt-1 text-sm text-red-700';
 @endphp
 
@@ -23,7 +30,7 @@
                 <p id="prestamo-descripcion" class="mt-1 text-sm text-neutral-600">Registra la entrega temporal de herramientas y equipos.</p>
             </div>
             <button type="button" x-ref="cerrarPrestamo" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarPrestamo"
-                aria-label="Cerrar nuevo préstamo" class="icon-button text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-neutral-700 disabled:opacity-60">
+                aria-label="Cerrar nuevo préstamo" class="icon-button rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-neutral-700 disabled:opacity-60">
                 <x-icon name="close" class="size-4" />
             </button>
         </header>
@@ -41,16 +48,10 @@
                         <label for="prestamo-departamento" class="mb-1 block text-sm font-medium">
                             Departamento destino <span aria-hidden="true" class="text-red-700">*</span>
                         </label>
-                        <select id="prestamo-departamento" wire:model="departamentoDestinoId" required
-                            @error('departamentoDestinoId') aria-invalid="true" aria-describedby="prestamo-departamento-error" @enderror
-                            class="{{ $claseControl }} cursor-pointer invalid:text-muted">
-                            <option value="">Selecciona el departamento</option>
-                            @foreach ($departamentos as $departamento)
-                                <option wire:key="prestamo-departamento-{{ $departamento->id }}" value="{{ $departamento->id }}">
-                                    {{ $departamento->nombre }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <x-searchable-select id="prestamo-departamento" label="Departamento destino" model="departamentoDestinoId"
+                            :options="$departamentos->pluck('nombre', 'id')" placeholder="Selecciona el departamento"
+                            :catalog="true" :required="true" :live="false" :input-class="$claseSelector"
+                            :error-id="$errors->has('departamentoDestinoId') ? 'prestamo-departamento-error' : null" />
                         @error('departamentoDestinoId')
                             <p id="prestamo-departamento-error" class="{{ $claseError }}">{{ $message }}</p>
                         @enderror
@@ -109,6 +110,13 @@
                         $tipo = $activo['tipo'] ?? '';
                         $tipo = is_string($tipo) ? $tipo : '';
                         $opciones = $catalogos[$tipo] ?? collect();
+                        $opcionesActivo = $opciones->map(fn ($opcion) => match ($tipo) {
+                            'equipo' => ($opcion->tipoEquipo?->nombre ?? 'Equipo').' — '
+                                .trim($opcion->marca?->nombre.' '.$opcion->modelo).' — '.$opcion->numero_inventario,
+                            'herramienta_cantidad' => $opcion->nombre.' — Disponible: '
+                                .trim($formatearCantidad($disponiblesCantidad[$opcion->id]).' '.$opcion->unidadMedida?->nombre_plural),
+                            default => $opcion->nombre.' — '.$opcion->codigo_interno,
+                        });
                         $itemId = $activo['item_id'] ?? null;
                         $seleccion = is_int($itemId) || is_string($itemId) ? $opciones->get($itemId) : null;
                         $esPorCantidad = $tipo === 'herramienta_cantidad';
@@ -149,14 +157,10 @@
                                 <label for="{{ $fila }}-tipo" class="mb-1 block text-sm font-medium">
                                     Tipo de activo <span aria-hidden="true" class="text-red-700">*</span>
                                 </label>
-                                <select id="{{ $fila }}-tipo" wire:model.live="activosSeleccionados.{{ $indice }}.tipo" required
-                                    @error("activosSeleccionados.$indice.tipo") aria-invalid="true" aria-describedby="{{ $fila }}-tipo-error" @enderror
-                                    class="{{ $claseControl }} cursor-pointer invalid:text-muted">
-                                    <option value="">Selecciona el tipo</option>
-                                    <option value="herramienta_individual">Herramienta individual</option>
-                                    <option value="herramienta_cantidad">Herramienta por cantidad</option>
-                                    <option value="equipo">Equipo tecnológico</option>
-                                </select>
+                                <x-searchable-select id="{{ $fila }}-tipo" label="Tipo de activo" model="activosSeleccionados.{{ $indice }}.tipo"
+                                    :options="$opcionesTipo" placeholder="Selecciona el tipo"
+                                    :catalog="true" :required="true" :input-class="$claseSelector"
+                                    :error-id="$errors->has('activosSeleccionados.'.$indice.'.tipo') ? $fila.'-tipo-error' : null" />
                                 @error("activosSeleccionados.$indice.tipo")
                                     <p id="{{ $fila }}-tipo-error" class="{{ $claseError }}">{{ $message }}</p>
                                 @enderror
@@ -166,23 +170,11 @@
                                 <label for="{{ $fila }}-item" class="mb-1 block text-sm font-medium">
                                     Activo <span aria-hidden="true" class="text-red-700">*</span>
                                 </label>
-                                <select id="{{ $fila }}-item" wire:key="{{ $fila }}-item-{{ $tipo }}"
-                                    wire:model.live="activosSeleccionados.{{ $indice }}.item_id" required @disabled(! isset($catalogos[$tipo]))
-                                    @error("activosSeleccionados.$indice.item_id") aria-invalid="true" aria-describedby="{{ $fila }}-item-error" @enderror
-                                    class="{{ $claseControl }} cursor-pointer invalid:text-muted">
-                                    <option value="">{{ $tipo === '' ? 'Selecciona primero el tipo' : 'Selecciona el activo' }}</option>
-                                    @foreach ($opciones as $opcion)
-                                        <option wire:key="{{ $fila }}-{{ $tipo }}-{{ $opcion->id }}" value="{{ $opcion->id }}">
-                                            @if ($tipo === 'equipo')
-                                                {{ $opcion->tipoEquipo?->nombre ?? 'Equipo' }} — {{ $opcion->marca?->nombre }} {{ $opcion->modelo }} — {{ $opcion->numero_inventario }}
-                                            @elseif ($esPorCantidad)
-                                                {{ $opcion->nombre }} — Disponible: {{ $formatearCantidad($disponiblesCantidad[$opcion->id]) }} {{ $opcion->unidadMedida?->nombre_plural }}
-                                            @else
-                                                {{ $opcion->nombre }} — {{ $opcion->codigo_interno }}
-                                            @endif
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <x-searchable-select id="{{ $fila }}-item" wire:key="{{ $fila }}-item-{{ $tipo }}"
+                                    label="Activo" model="activosSeleccionados.{{ $indice }}.item_id" :options="$opcionesActivo"
+                                    :placeholder="$tipo === '' ? 'Selecciona primero el tipo' : 'Selecciona el activo'"
+                                    :catalog="true" :required="true" :disabled="! isset($catalogos[$tipo])" :input-class="$claseSelector"
+                                    :error-id="$errors->has('activosSeleccionados.'.$indice.'.item_id') ? $fila.'-item-error' : null" />
                                 @error("activosSeleccionados.$indice.item_id")
                                     <p id="{{ $fila }}-item-error" class="{{ $claseError }}">{{ $message }}</p>
                                 @enderror
