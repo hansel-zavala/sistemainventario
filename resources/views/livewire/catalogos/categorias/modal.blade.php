@@ -1,6 +1,6 @@
 @php
     $editando = $categoriaId !== null;
-    $claseControl = 'min-h-11 w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-invalid:border-red-600';
+    $claseControl = 'min-h-11 w-full rounded-full border border-slate-300 bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-invalid:border-red-600';
     $claseError = 'mt-1 text-sm text-red-700';
 @endphp
 
@@ -46,13 +46,11 @@
                     <label for="categoria-modulo" class="mb-1 block text-sm font-medium">
                         Aplica a <span aria-hidden="true" class="text-red-700">*</span>
                     </label>
-                    <select id="categoria-modulo" wire:model="aplicaA" required
-                        aria-describedby="categoria-modulo-ayuda{{ $errors->has('aplicaA') ? ' categoria-modulo-error' : '' }}"
-                        @error('aplicaA') aria-invalid="true" @enderror class="{{ $claseControl }} cursor-pointer">
-                        <option value="equipo" @selected($aplicaA === 'equipo')>Equipos tecnológicos</option>
-                        <option value="herramienta" @selected($aplicaA === 'herramienta')>Herramientas</option>
-                        <option value="insumo" @selected($aplicaA === 'insumo')>Insumos</option>
-                    </select>
+                    <x-searchable-select id="categoria-modulo" label="Aplica a" model="aplicaA"
+                        :options="['equipo' => 'Equipos tecnológicos', 'herramienta' => 'Herramientas', 'insumo' => 'Insumos']"
+                        :catalog="true" :required="true" :live="false" description-id="categoria-modulo-ayuda"
+                        :error-id="$errors->has('aplicaA') ? 'categoria-modulo-error' : null"
+                        input-class="{{ $claseControl }} truncate pr-9 pl-4" />
                     <p id="categoria-modulo-ayuda" class="mt-1 text-xs text-muted">Elige el módulo donde se podrá seleccionar la categoría.</p>
                     @error('aplicaA')
                         <p id="categoria-modulo-error" class="{{ $claseError }}">{{ $message }}</p>
@@ -92,8 +90,8 @@
             <p class="text-xs text-muted"><span aria-hidden="true" class="text-red-700">*</span> Campos obligatorios</p>
             <div class="ml-auto flex w-full flex-wrap gap-2 sm:w-auto">
                 <button type="button" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarCategoria"
-                    class="secondary-button grow disabled:opacity-60 sm:grow-0">Cancelar</button>
-                <button type="submit" wire:loading.attr="disabled" wire:target="guardarCategoria" class="primary-button grow sm:grow-0">
+                    class="secondary-button rounded-full grow disabled:opacity-60 sm:grow-0">Cancelar</button>
+                <button type="submit" wire:loading.attr="disabled" wire:target="guardarCategoria" class="primary-button rounded-full grow sm:grow-0">
                     <x-icon :name="$editando ? 'save' : 'plus'" class="size-4" />
                     <span wire:loading.remove wire:target="guardarCategoria">{{ $editando ? 'Guardar cambios' : 'Crear categoría' }}</span>
                     <span wire:loading wire:target="guardarCategoria">Guardando…</span>
