@@ -14,7 +14,8 @@
     @if ($borradorGuardadoId !== null)
         <div role="status" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             Se guardó el borrador.
-            <a href="{{ route('taller.ingresos.ver', $borradorGuardadoId) }}" class="font-semibold underline">Abrir borrador</a>
+            <button type="button" wire:click="verIngreso({{ $borradorGuardadoId }})" wire:loading.attr="disabled"
+                wire:target="verIngreso" aria-haspopup="dialog" class="cursor-pointer font-semibold underline disabled:opacity-60">Abrir borrador</button>
         </div>
     @endif
 
@@ -108,18 +109,14 @@
                     </td>
                 @endforeach
                 <td class="px-4 py-3 text-right">
-                    @if ($ingreso->emitido())
-                        <button type="button" id="ver-ingreso-{{ $ingreso->id }}" wire:click="verIngreso({{ $ingreso->id }})"
-                            wire:loading.attr="disabled" wire:target="verIngreso" aria-haspopup="dialog"
-                            title="Ver ingreso" aria-label="Ver ingreso {{ $ingreso->folio }}"
-                            class="icon-button disabled:cursor-not-allowed disabled:opacity-60">
-                            <x-icon name="eye" />
-                        </button>
-                    @else
-                        <a href="{{ route('taller.ingresos.ver', $ingreso) }}" class="whitespace-nowrap font-semibold text-accent hover:underline">
-                            Continuar borrador<span class="sr-only"> {{ $ingreso->id }}</span>
-                        </a>
-                    @endif
+                    @php($emitido = $ingreso->emitido())
+                    <button type="button" id="ver-ingreso-{{ $ingreso->id }}" wire:click="verIngreso({{ $ingreso->id }})"
+                        wire:loading.attr="disabled" wire:target="verIngreso" aria-haspopup="dialog"
+                        title="{{ $emitido ? 'Ver ingreso' : 'Continuar borrador' }}"
+                        aria-label="{{ $emitido ? 'Ver ingreso '.$ingreso->folio : 'Continuar borrador '.$ingreso->id }}"
+                        class="icon-button disabled:cursor-not-allowed disabled:opacity-60">
+                        <x-icon :name="$emitido ? 'eye' : 'edit'" />
+                    </button>
                 </td>
             </tr>
         @empty

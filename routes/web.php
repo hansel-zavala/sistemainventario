@@ -14,6 +14,8 @@ use App\Http\Controllers\PerfilController;
 use App\Http\Controllers\PrestamosExportController;
 use App\Http\Controllers\RecargasExportController;
 use App\Http\Controllers\SalidasExportController;
+use App\Http\Controllers\ServicioTallerDocumentoController;
+use App\Http\Controllers\ServicioTallerExportController;
 use App\Livewire\Administracion\Auditorias\Index as AuditoriasIndex;
 use App\Livewire\Administracion\Usuarios\Index as UsuariosIndex;
 use App\Livewire\Catalogos\Categorias\Index as CategoriasIndex;
@@ -33,6 +35,7 @@ use App\Livewire\Movimientos\Prestamos\Index as PrestamosIndex;
 use App\Livewire\Movimientos\Salidas\Index as SalidasIndex;
 use App\Livewire\Taller\Ingresos\Formulario as IngresoTallerFormulario;
 use App\Livewire\Taller\Ingresos\Index as IngresosTallerIndex;
+use App\Livewire\Taller\Servicio\Index as ServicioTallerIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -216,6 +219,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/{ingreso}', IngresoTallerFormulario::class)->whereNumber('ingreso')->name('ver');
         Route::get('/{ingreso}/imprimir', [IngresoTallerDocumentoController::class, 'imprimir'])->whereNumber('ingreso')->name('imprimir');
         Route::get('/{ingreso}/firmado', [IngresoTallerDocumentoController::class, 'descargar'])->whereNumber('ingreso')->name('firmado');
+    });
+
+    Route::prefix('taller/servicio')->name('taller.servicio.')->middleware('can:acceder-taller')->group(function (): void {
+        Route::get('/', ServicioTallerIndex::class)->name('index');
+        Route::get('/exportar', ServicioTallerExportController::class)->name('exportar');
+        Route::get('/{servicio}/imprimir', ServicioTallerDocumentoController::class)->whereNumber('servicio')->name('imprimir');
     });
 
     Route::post('/logout', [LoginController::class, 'destroy'])

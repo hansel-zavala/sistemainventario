@@ -56,11 +56,11 @@ class IngresosTallerTest extends TestCase
         $this->login($this->usuario('Técnico'));
         $this->get(route('taller.ingresos.index'))->assertOk()->assertSee('Taller')->assertSee('Nuevo ingreso');
         $this->get(route('taller.ingresos.nuevo'))->assertRedirect(route('taller.ingresos.index'));
-        $this->get(route('taller.ingresos.ver', $ingreso))->assertOk()->assertSee($ingreso->folio)
+        $this->get(route('taller.ingresos.index', ['ingreso' => $ingreso->id]))->assertOk()->assertSee($ingreso->folio)
             ->assertSee('Pendiente de firma')->assertDontSee('Etapas del taller');
 
         $this->login($this->usuario('Administrador'));
-        $this->get(route('taller.ingresos.ver', $ingreso))->assertOk();
+        $this->get(route('taller.ingresos.ver', $ingreso))->assertRedirect(route('taller.ingresos.index', ['ingreso' => $ingreso->id]));
     }
 
     public function test_new_intake_modal_saves_a_draft_without_resetting_the_table(): void
@@ -95,14 +95,32 @@ class IngresosTallerTest extends TestCase
         $lista->dispatch('taller-borrador-guardado', ingresoId: $borrador->id)
             ->assertDontSeeHtml('id="titulo-modal-ingreso"')
             ->assertSee('Se guardó el borrador.')
-            ->assertSee('Abrir borrador')
-            ->assertSeeHtml('href="'.route('taller.ingresos.ver', $borrador).'"')
+            ->assertSeeHtmlInOrder(['role="status"', 'wire:click="verIngreso('.$borrador->id.')"', 'Abrir borrador'])
             ->assertDontSee('Continuar borrador')
+            ->call('verIngreso', $borrador->id)->assertNoRedirect()
+            ->assertSeeHtml('id="titulo-modal-ingreso" class="text-lg font-semibold">Continuar borrador</h2>')
+            ->call('cerrarDetalleIngreso')->assertDontSeeHtml('id="titulo-modal-ingreso"')
+            ->assertDispatched('taller-ingreso-modal-cerrado', ingresoId: $borrador->id)
             ->assertSet('filtroEstado', 'firmado')
             ->assertSet('sortColumn', 'folio')
             ->assertSet('sortDirection', 'asc')
             ->call('removeFilter', 'filtroEstado')
-            ->assertSee('Continuar borrador');
+            ->assertSeeHtmlInOrder(['<button type="button" id="ver-ingreso-'.$borrador->id.'"', 'aria-label="Continuar borrador '.$borrador->id.'"', '<svg'])
+            ->assertDontSeeHtml('href="'.route('taller.ingresos.ver', $borrador).'"');
+
+        Livewire::test(Formulario::class, ['ingreso' => $borrador, 'enModal' => true])
+            ->assertSet('datos.entregado_por', 'Ana Flores')
+            ->set('datos.entregado_por', 'Ana Flores Martínez')
+            ->call('guardarBorrador')->assertNoRedirect()->assertHasNoErrors()
+            ->assertDispatchedTo(IngresosIndex::class, 'taller-borrador-guardado', ingresoId: $borrador->id);
+
+        $lista->call('verIngreso', $borrador->id)
+            ->dispatch('taller-borrador-guardado', ingresoId: $borrador->id)
+            ->assertDontSeeHtml('id="titulo-modal-ingreso"')
+            ->assertDispatched('taller-ingreso-modal-cerrado', ingresoId: $borrador->id);
+        Livewire::test(Formulario::class, ['ingreso' => $borrador->refresh(), 'enModal' => true])
+            ->assertSet('datos.entregado_por', 'Ana Flores Martínez');
+        $this->assertDatabaseCount('ingresos_taller', 1);
     }
 
     public function test_list_opens_the_selected_intake_in_a_detail_modal(): void
@@ -238,13 +256,18 @@ class IngresosTallerTest extends TestCase
         $this->assertSame($usuario->id, $ingreso->tecnico_id);
         $this->login($usuario);
         $this->get(route('taller.ingresos.imprimir', $ingreso))->assertNotFound();
+        $urlBorrador = route('taller.ingresos.index', ['borrador' => $ingreso->id]);
+        $this->get(route('taller.ingresos.ver', $ingreso))->assertRedirect($urlBorrador);
+        $this->get($urlBorrador)->assertOk()->assertSeeHtml('id="titulo-modal-ingreso"')->assertSee('Ana Flores');
+        $lista = Livewire::actingAs($usuario)->test(IngresosIndex::class)
+            ->call('verIngreso', $ingreso->id)->assertSeeHtml('id="titulo-modal-ingreso"');
 
         $tipoEquipo = TipoEquipo::factory()->create();
         $marca = Marca::factory()->create();
         $categoria = Categoria::factory()->create(['aplica_a' => 'equipo']);
         $tipoEquipo->categorias()->attach($categoria);
         $marca->categorias()->attach($categoria);
-        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso])
+        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true])
             ->assertSet('datos.entregado_por', 'Ana Flores')
             ->assertSet('modoIdentificacion', 'buscar')
             ->set('modoIdentificacion', 'registrar')
@@ -262,9 +285,13 @@ class IngresosTallerTest extends TestCase
                 'marca' => $marca->nombre,
             ])
             ->call('emitir')->assertHasNoErrors()
-            ->assertRedirect(route('taller.ingresos.ver', $ingreso));
+            ->assertNoRedirect()
+            ->assertDispatchedTo(IngresosIndex::class, 'taller-borrador-emitido', ingresoId: $ingreso->id)
+            ->assertSeeHtml('id="titulo-modal-detalle-ingreso"');
 
         $ingreso->refresh();
+        $lista->dispatch('taller-borrador-emitido', ingresoId: $ingreso->id)
+            ->assertSeeHtml('aria-label="Ver ingreso '.$ingreso->folio.'"');
         $this->assertSame('T-0001', $ingreso->folio);
         $this->assertSame(1, $ingreso->revision);
         $this->assertSame($categoria->nombre, $ingreso->categoria_nombre);
@@ -321,7 +348,7 @@ class IngresosTallerTest extends TestCase
         $this->assertFalse($borrador->emitido());
         $this->assertDatabaseEmpty('equipos');
 
-        Livewire::test(Formulario::class, ['ingreso' => $borrador])
+        Livewire::test(Formulario::class, ['ingreso' => $borrador, 'enModal' => true])
             ->assertSet('datos.alta_inventario', '1')
             ->assertSet('datos.categoria_alta_id', $datos['categoria_alta_id'])
             ->assertSet('datos.numero_serie', $datos['numero_serie'])
@@ -415,13 +442,13 @@ class IngresosTallerTest extends TestCase
             ->call('guardarBorrador')->assertHasNoErrors();
 
         $ingreso = IngresoTaller::query()->sole();
-        Livewire::test(Formulario::class, ['ingreso' => $ingreso])
+        Livewire::test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true])
             ->assertSet('datos.categoria_alta_id', $otraCategoria->id)
             ->assertSet('datos.numero_serie', $datos['numero_serie'])
             ->call('emitir')->assertHasNoErrors();
 
         $otraCategoria->update(['nombre' => 'Categoría renombrada']);
-        Livewire::test(Formulario::class, ['ingreso' => $ingreso->refresh()])
+        Livewire::test(Formulario::class, ['ingreso' => $ingreso->refresh(), 'enModal' => true])
             ->assertSee($ingreso->categoria_nombre)
             ->assertSee($datos['numero_serie'])
             ->assertDontSee('Categoría renombrada');
@@ -549,7 +576,7 @@ class IngresosTallerTest extends TestCase
         $usuario = $this->usuario('Técnico');
         $motivo = str_repeat('Mantenimiento y revisión del sistema. ', 75).'Fin del informe.';
         $ingreso = IngresoTaller::factory()->emitido()->create(['motivo' => $motivo]);
-        $sesionAnterior = Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso]);
+        $sesionAnterior = Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true]);
         $this->login($usuario);
         $this->get(route('taller.ingresos.imprimir', $ingreso))->assertOk()->assertSee($motivo)
             ->assertSee('Departamento de Informática')->assertSee('Firma de quien autoriza');
@@ -610,7 +637,7 @@ class IngresosTallerTest extends TestCase
         $this->get(route('taller.ingresos.firmado', $ingreso))
             ->assertDownload($ingreso->folio.'-firmado.pdf')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->get(route('taller.ingresos.imprimir', $ingreso))->assertOk()->assertSee('Descargar hoja firmada');
-        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso])
+        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true])
             ->call('corregir')->assertStatus(409);
     }
 
@@ -626,7 +653,7 @@ class IngresosTallerTest extends TestCase
             'numero_inventario' => $equipo->numero_inventario,
         ]);
 
-        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $segundo])
+        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $segundo, 'enModal' => true])
             ->assertSee('Historial técnico del equipo')->assertSee($primero->folio)->assertDontSee($directo->folio)
             ->set('buscarVinculo', 'INV-LINK')->assertSee('INV-LINK-002')
             ->call('seleccionarVinculo', $equipo->id)->assertSee('Confirmar vínculo')
@@ -658,11 +685,11 @@ class IngresosTallerTest extends TestCase
         $otraVisita = IngresoTaller::factory()->emitido()->create(['equipo_taller_id' => $anterior->equipo_taller_id]);
         $disco = Storage::fake(RegistrarIngresoTaller::DISCO_FIRMAS);
 
-        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $anterior])
+        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $anterior, 'enModal' => true])
             ->set('archivo', $this->pdf())->set('confirmarFirma', true)->call('adjuntarFirma')->assertHasNoErrors();
         $original = $anterior->refresh()->getAttributes();
 
-        Livewire::test(Formulario::class, ['ingreso' => $anterior])
+        Livewire::test(Formulario::class, ['ingreso' => $anterior, 'enModal' => true])
             ->call('abrirAlta')
             ->assertSet('datosAlta.departamento_id', $datos['departamento_id'])
             ->assertSet('datosAlta.tipo_equipo', $datos['tipo_equipo'])
@@ -671,7 +698,7 @@ class IngresosTallerTest extends TestCase
             ->set('datosAlta.categoria_alta_id', $datos['categoria_alta_id'])
             ->set('datosAlta.numero_inventario', $datos['numero_inventario'])
             ->set('datosAlta.numero_serie', $datos['numero_serie'])
-            ->call('darDeAlta')->assertHasNoErrors()->assertRedirect(route('taller.ingresos.ver', $anterior));
+            ->call('darDeAlta')->assertHasNoErrors()->assertNoRedirect();
 
         $equipo = Equipo::query()->sole();
         $this->assertSame($equipo->id, $anterior->equipoTaller->equipo_id);

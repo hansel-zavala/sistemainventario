@@ -26,60 +26,7 @@
         </div>
     </form>
 @else
-    @if ($enModal)
-        @include('livewire.taller.ingresos.detalle-datos')
-    @else
-        <section aria-labelledby="documento-ingreso" class="rounded-xl border border-line bg-surface p-4 sm:p-6">
-            <h2 id="documento-ingreso" class="text-lg font-semibold text-ink">Hoja de ingreso</h2>
-            <dl class="mt-4 grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2">
-                @foreach ([
-                    'Fecha y hora de ingreso' => $ingreso->fecha_ingreso?->format('d/m/Y H:i'),
-                    'Departamento de procedencia' => $ingreso->departamento_nombre,
-                    'Entregado por' => $ingreso->entregado_por,
-                    'Técnico que recibe' => $ingreso->tecnico_nombre,
-                    'Categoría' => $ingreso->categoria_nombre ?? $ingreso->categoria?->nombre,
-                    'Tipo de equipo' => $ingreso->tipo_equipo,
-                    'Marca' => $ingreso->marca,
-                    'Modelo' => $ingreso->modelo,
-                    'Número de inventario' => $ingreso->numero_inventario,
-                    'Número de serie' => $ingreso->numero_serie,
-                    'Color' => $ingreso->color,
-                    'Condición' => $ingreso->condicion_equipo,
-                    'Estado físico' => $ingreso->estado_fisico,
-                    'Autoriza la revisión' => $ingreso->autorizado_por,
-                    'Permiso para respaldar datos' => $ingreso->autoriza_respaldo ? 'Sí' : 'No',
-                    ...($ingreso->firmado_en ? ['Fecha de firma' => $ingreso->firmado_en->format('d/m/Y H:i')] : []),
-                ] as $label => $value)
-                    <div>
-                        <dt class="font-bold text-ink">{{ $label }}</dt>
-                        <dd class="mt-0.5 wrap-anywhere text-ink">{{ filled($value) ? $value : 'Sin registrar' }}</dd>
-                    </div>
-                @endforeach
-            </dl>
-            <dl class="mt-4 space-y-4 border-t border-neutral-200 pt-4 text-sm">
-                <div>
-                    <dt class="font-bold text-ink">Observaciones del equipo</dt>
-                    <dd class="mt-0.5 wrap-anywhere whitespace-pre-wrap text-ink">{{ filled($ingreso->observaciones) ? $ingreso->observaciones : 'Sin observaciones' }}</dd>
-                </div>
-                <div>
-                    <dt class="font-bold text-ink">Falla reportada o servicio solicitado</dt>
-                    <dd class="mt-0.5 wrap-anywhere whitespace-pre-wrap text-ink">{{ $ingreso->motivo }}</dd>
-                </div>
-            </dl>
-            <div class="mt-5 flex flex-wrap gap-2">
-                <a href="{{ route('taller.ingresos.imprimir', $ingreso) }}" class="primary-button">Imprimir hoja</a>
-                @if ($ingreso->firmado())
-                    <a href="{{ route('taller.ingresos.firmado', $ingreso) }}" class="secondary-button">Descargar hoja firmada</a>
-                @else
-                    <button type="button" wire:click="corregir" wire:loading.attr="disabled" class="secondary-button">Corregir ingreso</button>
-                @endif
-            </div>
-        </section>
-
-        @unless ($ingreso->firmado())
-            @include('livewire.taller.ingresos.firma')
-        @endunless
-    @endif
+    @include('livewire.taller.ingresos.detalle-datos')
 
     @if ($puedeVincular)
         <section aria-labelledby="vincular-equipo" class="rounded-xl border border-line bg-surface p-4 sm:p-6">
@@ -105,22 +52,12 @@
         <p class="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-muted">Vinculado en Inventario al equipo <strong class="text-ink">{{ $equipoVinculado->numero_inventario }}</strong>.</p>
     @endif
 
-    <section aria-labelledby="historial-ingreso" @class([
-        'space-y-2' => $enModal,
-        'rounded-xl border border-line bg-surface p-4 sm:p-6' => ! $enModal,
-    ])>
-        @if ($enModal)
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <h3 id="historial-ingreso" class="flex items-center gap-2 text-sm font-semibold">
-                    <x-icon name="history" class="size-4 text-muted" /> Historial técnico del equipo
-                </h3>
-                <p class="text-xs text-muted">{{ $historial->total() }} {{ $historial->total() === 1 ? 'registro' : 'registros' }}</p>
-            </div>
-        @else
-            <h2 id="historial-ingreso" class="mb-4 text-lg font-semibold text-ink">Historial técnico del equipo</h2>
-        @endif
-
-        @if ($enModal && $historial->isEmpty())
+    <section aria-labelledby="historial-ingreso" class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="historial-ingreso" class="flex items-center gap-2 text-sm font-semibold"><x-icon name="history" class="size-4 text-muted" /> Historial técnico del equipo</h3>
+            <p class="text-xs text-muted">{{ $historial->total() }} {{ $historial->total() === 1 ? 'registro' : 'registros' }}</p>
+        </div>
+        @if ($historial->isEmpty())
             <div class="rounded-xl border border-line px-4 py-6 text-center">
                 <x-icon name="history" class="mx-auto text-muted" />
                 <p class="mt-2 text-sm font-semibold">Sin ingresos anteriores</p>

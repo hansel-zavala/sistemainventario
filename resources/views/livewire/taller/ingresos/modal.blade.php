@@ -1,3 +1,8 @@
+@php
+    $esBorrador = $ingreso !== null;
+    $cerrarModal = $esBorrador ? 'cerrarDetalleIngreso' : 'cerrarNuevoIngreso';
+@endphp
+
 <div>
     <dialog wire:key="modal-nuevo-ingreso" wire:ignore.self x-data x-init="$el.showModal()"
         x-on:cancel.prevent="$refs.cerrarIngreso.click()" aria-labelledby="titulo-modal-ingreso" aria-describedby="descripcion-modal-ingreso"
@@ -5,14 +10,14 @@
         <form wire:submit="emitir" novalidate class="flex max-h-[calc(100dvh-2rem-2px)] flex-col">
             <header class="flex shrink-0 items-start gap-3 border-b border-neutral-200 p-4 sm:px-5">
                 <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
-                    <x-icon name="entry" class="size-4" />
+                    <x-icon :name="$esBorrador ? 'edit' : 'entry'" class="size-4" />
                 </span>
                 <div class="min-w-0 flex-1">
-                    <h2 id="titulo-modal-ingreso" class="text-lg font-semibold">Nuevo ingreso</h2>
+                    <h2 id="titulo-modal-ingreso" class="text-lg font-semibold">{{ $esBorrador ? 'Continuar borrador' : 'Nuevo ingreso' }}</h2>
                     <p id="descripcion-modal-ingreso" class="mt-0.5 text-xs text-neutral-600">Registra la recepción y las condiciones del equipo.</p>
                 </div>
-                <button type="button" x-ref="cerrarIngreso" wire:click="$parent.cerrarNuevoIngreso()"
-                    wire:loading.attr="disabled" wire:target="guardarBorrador, emitir" autofocus aria-label="Cerrar nuevo ingreso"
+                <button type="button" x-ref="cerrarIngreso" wire:click="$parent.{{ $cerrarModal }}()"
+                    wire:loading.attr="disabled" wire:target="guardarBorrador, emitir" autofocus aria-label="{{ $esBorrador ? 'Cerrar borrador' : 'Cerrar nuevo ingreso' }}"
                     class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60">
                     <x-icon name="close" class="size-4" />
                 </button>
@@ -26,7 +31,7 @@
             <footer class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-neutral-200 p-4 sm:px-5">
                 <p class="text-xs text-neutral-600"><span aria-hidden="true" class="text-red-700">*</span> Campos obligatorios para emitir la hoja</p>
                 <div class="ml-auto flex w-full flex-wrap justify-end gap-2 sm:w-auto">
-                    <button type="button" wire:click="$parent.cerrarNuevoIngreso()"
+                    <button type="button" wire:click="$parent.{{ $cerrarModal }}()"
                         wire:loading.attr="disabled" wire:target="guardarBorrador, emitir" class="secondary-button grow rounded-full sm:grow-0">
                         Cancelar
                     </button>

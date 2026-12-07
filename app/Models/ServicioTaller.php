@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\ServicioTallerFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ServicioTaller extends Model
+{
+    /** @use HasFactory<ServicioTallerFactory> */
+    use HasFactory;
+
+    protected $table = 'servicios_taller';
+
+    protected $fillable = [
+        'token', 'ingreso_id', 'registrado_por', 'departamento', 'usuario', 'entrega_en',
+        'tipo_aparato', 'marca', 'modelo', 'numero_inventario', 'numero_serie', 'descripcion_equipo',
+        'falla_reportada', 'accesorios', 'trabajo_realizado', 'tecnico_asignado', 'recibido_por', 'recepcion_en',
+    ];
+
+    protected function casts(): array
+    {
+        return ['entrega_en' => 'immutable_datetime', 'recepcion_en' => 'immutable_datetime'];
+    }
+
+    public function ingreso(): BelongsTo
+    {
+        return $this->belongsTo(IngresoTaller::class);
+    }
+
+    public function folio(): string
+    {
+        return str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
+}

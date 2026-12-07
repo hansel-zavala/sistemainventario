@@ -28,6 +28,7 @@
     if (auth()->user()->can('acceder-taller')) {
         $navigation[] = ['label' => 'Taller', 'icon' => 'tools', 'items' => [
             ['taller.ingresos.index', 'Ingresos', 'entry', 'taller.ingresos.*'],
+            ['taller.servicio.index', 'Servicio', 'audit', 'taller.servicio.*'],
         ]];
     }
 

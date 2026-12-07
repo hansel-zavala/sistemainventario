@@ -1,15 +1,7 @@
-<form wire:submit="adjuntarFirma" aria-labelledby="firma-ingreso" novalidate @class([
-    'rounded-xl border border-line bg-surface',
-    'p-3 sm:p-4' => $enModal,
-    'p-4 sm:p-6' => ! $enModal,
-])>
-    @if ($enModal)
-        <h3 id="firma-ingreso" class="flex items-center gap-2 text-sm font-semibold">
-            <x-icon name="audit" class="size-4 text-muted" /> Adjuntar hoja firmada
-        </h3>
-    @else
-        <h2 id="firma-ingreso" class="text-lg font-semibold text-ink">Adjuntar hoja firmada</h2>
-    @endif
+<form wire:submit="adjuntarFirma" aria-labelledby="firma-ingreso" novalidate class="rounded-xl border border-line bg-surface p-3 sm:p-4">
+    <h3 id="firma-ingreso" class="flex items-center gap-2 text-sm font-semibold">
+        <x-icon name="audit" class="size-4 text-muted" /> Adjuntar hoja firmada
+    </h3>
     <p id="tipos-firma" class="mt-1 text-xs text-muted">Sube una foto JPG o PNG, o un PDF de hasta 10 MB.</p>
     <label for="archivo-firmado" class="mt-3 block text-sm font-medium text-ink">Copia firmada</label>
     <input id="archivo-firmado" type="file" wire:model="archivo" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="tipos-firma error-archivo"

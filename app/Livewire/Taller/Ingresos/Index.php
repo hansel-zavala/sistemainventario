@@ -62,6 +62,11 @@ class Index extends Component
     public function mount(): void
     {
         $this->visibleColumns = array_keys(IngresosTallerTable::COLUMNS);
+
+        $ingresoId = request()->integer('ingreso', request()->integer('borrador'));
+        if ($ingresoId > 0) {
+            $this->verIngreso($ingresoId);
+        }
     }
 
     public function abrirNuevoIngreso(): void
@@ -81,13 +86,28 @@ class Index extends Component
     public function confirmarBorradorGuardado(int $ingresoId): void
     {
         $this->borradorGuardadoId = $ingresoId;
+        if ($this->ingresoDetalle?->id === $ingresoId) {
+            $this->cerrarDetalleIngreso();
+
+            return;
+        }
+
         $this->cerrarNuevoIngreso();
     }
 
     public function verIngreso(int $ingresoId): void
     {
-        $this->ingresoDetalle = IngresoTaller::query()->whereNotNull('folio')->findOrFail($ingresoId);
+        $this->ingresoDetalle = IngresoTaller::query()->findOrFail($ingresoId);
+        $this->borradorGuardadoId = null;
         $this->mostrarNuevoIngreso = false;
+    }
+
+    #[On('taller-borrador-emitido')]
+    public function actualizarBorradorEmitido(int $ingresoId): void
+    {
+        if ($this->ingresoDetalle?->id === $ingresoId) {
+            $this->ingresoDetalle->refresh();
+        }
     }
 
     public function cerrarDetalleIngreso(): void

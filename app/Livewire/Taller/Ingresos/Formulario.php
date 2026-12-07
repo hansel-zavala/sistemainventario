@@ -117,6 +117,12 @@ class Formulario extends Component
         $this->enModal = $enModal;
 
         if ($ingreso?->exists) {
+            if (! $enModal) {
+                $this->redirectRoute('taller.ingresos.index', [($ingreso->emitido() ? 'ingreso' : 'borrador') => $ingreso->id]);
+
+                return;
+            }
+
             $this->cargarIngreso($ingreso);
             if (! $ingreso->emitido() && $ingreso->equipo_id !== null && $ingreso->categoria_nombre === null) {
                 $this->datos = array_replace($this->datos, $registro->datosInventario(Equipo::query()->findOrFail($ingreso->equipo_id)));
@@ -406,8 +412,7 @@ class Formulario extends Component
         }
 
         $vista = match (true) {
-            ! $this->enModal => 'formulario',
-            $ingreso !== null => 'detalle-modal',
+            $ingreso?->emitido() => 'detalle-modal',
             default => 'modal',
         };
 
@@ -501,6 +506,9 @@ class Formulario extends Component
             $this->altaSolicitada() && $ingreso->equipo_id !== null => 'El equipo se registró en Inventario. La hoja de ingreso está lista para imprimir.',
             default => 'La hoja de ingreso está lista para imprimir.',
         });
+        if ($this->enModal && $this->ingresoId !== null && ! $this->corrigiendo) {
+            $this->dispatch('taller-borrador-emitido', ingresoId: $ingreso->id)->to(Index::class);
+        }
         $this->mostrarIngresoGuardado($ingreso->id);
     }
 
