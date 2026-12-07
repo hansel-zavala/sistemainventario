@@ -126,8 +126,7 @@ class IngresosTallerTest extends TestCase
             ->assertDontSee($ingreso->observaciones)
             ->call('verIngreso', $ingreso->id)
             ->assertNoRedirect()
-            ->assertSeeHtml('id="titulo-modal-detalle-ingreso"')
-            ->assertSee('Ingreso '.$ingreso->folio)
+            ->assertSeeHtmlInOrder(['id="titulo-modal-detalle-ingreso"', 'Detalle de ingreso', 'Orden de ingreso', $ingreso->folio])
             ->assertSee($ingreso->numero_serie)
             ->assertSee($ingreso->color)
             ->assertSee($ingreso->observaciones)
@@ -140,7 +139,7 @@ class IngresosTallerTest extends TestCase
             ->assertSet('departamentoId', (string) $ingreso->departamento_id)
             ->assertSet('sortColumn', 'folio')
             ->call('verIngreso', $otro->id)
-            ->assertSee('Ingreso '.$otro->folio)
+            ->assertSeeHtmlInOrder(['id="titulo-modal-detalle-ingreso"', 'Orden de ingreso', $otro->folio])
             ->assertSee($otro->observaciones)
             ->assertDontSee($ingreso->observaciones);
     }
@@ -588,11 +587,19 @@ class IngresosTallerTest extends TestCase
         $this->get(route('taller.ingresos.firmado', $ingreso))->assertNotFound();
 
         Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true])
+            ->assertSeeHtmlInOrder([
+                'Detalle de ingreso', 'Equipo recibido', 'Hoja de ingreso pendiente de firma', 'wire:submit="adjuntarFirma"',
+                'Información de recepción', 'Características del equipo', 'Motivo del ingreso',
+                'Autorizaciones', 'Historial técnico del equipo', 'Imprimir hoja',
+            ])
+            ->assertDontSeeHtml('role="tablist"')
+            ->assertDontSee('Continuar atención')
             ->call('adjuntarFirma')->assertHasErrors(['archivo', 'confirmarFirma'])
             ->set('archivo', UploadedFile::fake()->createWithContent('hoja.txt', 'No es una hoja PDF'))
             ->set('confirmarFirma', true)->call('adjuntarFirma')->assertHasErrors('archivo')
             ->set('archivo', $this->pdf())->call('adjuntarFirma')->assertHasNoErrors()
             ->assertNoRedirect()
+            ->assertSee('Hoja de ingreso firmada')
             ->assertSee('Descargar hoja firmada')
             ->assertDontSee('Adjuntar hoja firmada');
 

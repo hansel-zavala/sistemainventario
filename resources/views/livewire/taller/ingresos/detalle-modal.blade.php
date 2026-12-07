@@ -1,30 +1,84 @@
 <div>
-    <dialog wire:key="modal-detalle-ingreso" wire:ignore.self x-data
+    <dialog wire:key="modal-detalle-ingreso" wire:ignore.self
+        x-data="{
+            estadoCopia: '',
+            async copiarIdentificador(valor, etiqueta) {
+                try {
+                    await navigator.clipboard.writeText(valor)
+                    this.estadoCopia = etiqueta + ' copiado.'
+                } catch {
+                    this.estadoCopia = 'No se pudo copiar el identificador.'
+                }
+            },
+        }"
         x-init="$el.showModal(); $wire.$watch('corrigiendo', () => $nextTick(() => {
             $refs.contenidoDetalle.scrollTop = 0;
             $refs.tituloDetalle.focus();
         }))"
         x-on:cancel.prevent="$refs.cerrarDetalle.click()" aria-labelledby="titulo-modal-detalle-ingreso" aria-describedby="estado-modal-detalle-ingreso"
-        class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-4xl overflow-hidden rounded-2xl border border-neutral-200 bg-white text-neutral-900 shadow-xl backdrop:bg-black/50">
-        <div class="flex max-h-[calc(100dvh-2rem-2px)] flex-col">
-            <header class="flex shrink-0 items-start gap-3 border-b border-neutral-200 p-4 sm:px-5">
-                <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
-                    <x-icon name="eye" class="size-4" />
-                </span>
-                <div class="min-w-0 flex-1">
-                    <h2 id="titulo-modal-detalle-ingreso" x-ref="tituloDetalle" tabindex="-1" class="text-lg font-semibold">Ingreso {{ $ingreso->folio }}</h2>
-                    <p id="estado-modal-detalle-ingreso" class="mt-0.5 text-sm text-neutral-600">{{ $ingreso->estado() }} · Revisión {{ $ingreso->revision }}</p>
+        class="m-auto max-h-none w-fit max-w-[calc(100%-1.5rem)] overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl backdrop:bg-black/50 sm:max-w-[calc(100%-2rem)]">
+        <div @class([
+            'flex max-h-[calc(100dvh-1.5rem-2px)] w-[calc(100vw-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)] sm:w-[calc(100vw-2rem-2px)]',
+            'max-w-4xl' => $editable || $altaAnterior,
+            'max-w-xl' => ! $editable && ! $altaAnterior,
+        ])>
+            <header class="shrink-0 border-b border-line px-4 py-3 sm:px-5 sm:py-4">
+                <div class="flex items-start gap-3">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                        <x-icon name="audit" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <h2 id="titulo-modal-detalle-ingreso" x-ref="tituloDetalle" tabindex="-1" class="text-lg leading-tight font-semibold">
+                            {{ $corrigiendo ? 'Corregir ingreso' : ($editable ? 'Borrador de ingreso' : 'Detalle de ingreso') }}
+                        </h2>
+                        <p class="mt-1 text-sm text-muted">{{ $editable ? 'Completa los datos de recepción del equipo.' : 'Consulta la información y recepción del equipo.' }}</p>
+                    </div>
+                    <button type="button" x-ref="cerrarDetalle" wire:click="$parent.cerrarDetalleIngreso()" autofocus aria-label="Cerrar detalle del ingreso"
+                        wire:loading.attr="disabled" wire:target="emitir, adjuntarFirma, archivo, vincularInventario, darDeAlta"
+                        class="icon-button rounded-full disabled:cursor-not-allowed disabled:opacity-60">
+                        <x-icon name="close" class="size-4" />
+                    </button>
                 </div>
-                <button type="button" x-ref="cerrarDetalle" wire:click="$parent.cerrarDetalleIngreso()" autofocus aria-label="Cerrar detalle del ingreso"
-                    wire:loading.attr="disabled" wire:target="emitir, adjuntarFirma, archivo, vincularInventario, darDeAlta"
-                    class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60">
-                    <x-icon name="close" class="size-4" />
-                </button>
+                <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    @if ($ingreso->emitido())
+                        <p class="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+                            Orden de ingreso <span class="text-sm font-semibold text-ink">{{ $ingreso->folio }}</span>
+                        </p>
+                    @endif
+                    <p id="estado-modal-detalle-ingreso" @class([
+                        'ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold',
+                        'bg-emerald-100 text-emerald-800' => $ingreso->firmado(),
+                        'bg-amber-100 text-amber-900' => $ingreso->emitido() && ! $ingreso->firmado(),
+                        'bg-canvas text-muted' => ! $ingreso->emitido(),
+                    ])>
+                        <x-icon :name="$ingreso->firmado() ? 'check' : ($ingreso->emitido() ? 'clock' : 'edit')" class="size-3.5" />
+                        {{ $ingreso->estado() }}
+                        @if ($corrigiendo) · Revisión {{ $ingreso->revision }} @endif
+                    </p>
+                </div>
             </header>
 
-            <div x-ref="contenidoDetalle" class="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-4 sm:px-5">
+            <div x-ref="contenidoDetalle" class="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:px-5">
                 @include('livewire.taller.ingresos.contenido')
             </div>
+
+            @unless ($editable)
+                <footer class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-surface px-4 py-3 sm:px-5">
+                    @if ($ingreso->firmado())
+                        <a href="{{ route('taller.ingresos.firmado', $ingreso) }}" class="secondary-button rounded-full">
+                            <x-icon name="download" class="size-4" /> Descargar hoja firmada
+                        </a>
+                    @else
+                        <button type="button" wire:click="corregir" wire:loading.attr="disabled" wire:target="corregir, adjuntarFirma, archivo"
+                            class="secondary-button rounded-full">
+                            <x-icon name="edit" class="size-4" /> Corregir ingreso
+                        </button>
+                    @endif
+                    <a href="{{ route('taller.ingresos.imprimir', $ingreso) }}" target="_blank" rel="noopener" class="secondary-button rounded-full">
+                        <x-icon name="printer" class="size-4" /> Imprimir hoja
+                    </a>
+                </footer>
+            @endunless
         </div>
     </dialog>
 
