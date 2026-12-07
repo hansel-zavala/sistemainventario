@@ -20,6 +20,13 @@
 
         $columns = \App\Services\AuditoriasTable::COLUMNS;
         $orders = \App\Services\MovimientosTable::ORDERS;
+        $coloresAccion = static fn (string $accion): array => match ($accion) {
+            'creacion', 'inicio_sesion_exitoso', 'contrasena_restablecida' => ['bg-emerald-100', 'text-emerald-800'],
+            'actualizacion', 'cambio_rol', 'cambio_contrasena' => ['bg-orange-100', 'text-orange-800'],
+            'eliminacion', 'inicio_sesion_fallido', 'bloqueo_login' => ['bg-red-100', 'text-red-800'],
+            'activacion', 'recuperacion_solicitada', 'codigo_recuperacion_verificado' => ['bg-blue-100', 'text-blue-800'],
+            default => ['bg-slate-100', 'text-slate-700'],
+        };
         $selects = [
             'filtroModulo' => ['Módulo', \App\Services\AuditoriasTable::MODULOS],
             'filtroAccion' => ['Acción', \App\Services\AuditoriasTable::ACCIONES],
@@ -80,6 +87,7 @@
                         <tr wire:key="auditoria-{{ $auditoria->id }}" class="hover:bg-gray-50">
                             @php
                                 $values = \App\Services\AuditoriasTable::values($auditoria);
+                                [$fondoAccion, $colorAccion] = $coloresAccion($auditoria->accion);
                             @endphp
                             <td class="whitespace-nowrap px-5 py-4 text-gray-600">{{ $values['fecha'] }}</td>
                             <td class="px-5 py-4 text-gray-600">{{ $values['responsable'] }}</td>
@@ -87,18 +95,7 @@
                             <td class="px-5 py-4 text-gray-600">{{ $values['registro'] }}</td>
 
                             <td class="px-5 py-4">
-                                @php
-                                    $colorAccion = match ($auditoria->accion) {
-                                        'creacion', 'activacion' => 'bg-green-100 text-green-800',
-                                        'desactivacion' => 'bg-red-100 text-red-800',
-                                        'cambio_rol', 'cambio_contrasena', 'contrasena_restablecida' => 'bg-purple-100 text-purple-800',
-                                        'inicio_sesion_fallido', 'bloqueo_login', 'sesion_vencida' => 'bg-red-100 text-red-800',
-                                        'inicio_sesion_exitoso', 'cierre_sesion' => 'bg-cyan-100 text-cyan-800',
-                                        'recuperacion_solicitada', 'codigo_recuperacion_verificado' => 'bg-amber-100 text-amber-800',
-                                        default => 'bg-blue-100 text-blue-800',
-                                    };
-                                @endphp
-                                <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $colorAccion }}">
+                                <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $fondoAccion }} {{ $colorAccion }}">
                                     {{ $values['accion'] }}
                                 </span>
                             </td>
@@ -121,6 +118,6 @@
         </x-slot:pagination>
     </x-data-table>
     @if ($mostrarDetalle && $auditoriaSeleccionada)
-        @include('livewire.administracion.auditorias.modal')
+        @include('livewire.administracion.auditorias.modal', ['coloresActividad' => $coloresAccion($auditoriaSeleccionada->accion)])
     @endif
 </div>

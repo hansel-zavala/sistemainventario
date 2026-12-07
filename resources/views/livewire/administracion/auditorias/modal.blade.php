@@ -1,5 +1,24 @@
 @php
     $detalle = \App\Services\AuditoriasTable::values($auditoriaSeleccionada);
+    [$tituloActividad, $descripcionActividad, $iconoActividad] = match ($auditoriaSeleccionada->accion) {
+        'creacion' => ['Creación de registro', 'Nuevo registro incorporado al sistema.', 'circle-plus'],
+        'actualizacion' => ['Actualización de registro', 'Modificación de información existente.', 'edit'],
+        'eliminacion' => ['Eliminación de registro', 'Eliminación de información.', 'trash'],
+        'inicio_sesion_exitoso' => [$detalle['accion'], 'Acceso autorizado al sistema.', 'entry'],
+        'inicio_sesion_fallido' => [$detalle['accion'], 'Intento de autenticación no exitoso.', 'shield-alert'],
+        'cierre_sesion' => [$detalle['accion'], 'Finalización de la sesión del usuario.', 'exit'],
+        'activacion' => ['Activación de registro', 'Registro habilitado.', 'brand'],
+        'desactivacion' => ['Desactivación de registro', 'Registro deshabilitado.', 'ban'],
+        'cambio_rol' => [$detalle['accion'], 'Se modificó el rol asignado al usuario.', 'users'],
+        'cambio_contrasena' => [$detalle['accion'], 'Se modificó la contraseña del usuario.', 'lock'],
+        'bloqueo_login' => [$detalle['accion'], 'Acceso bloqueado temporalmente por demasiados intentos.', 'lock'],
+        'sesion_vencida' => [$detalle['accion'], 'La sesión alcanzó su tiempo límite.', 'history'],
+        'recuperacion_solicitada' => [$detalle['accion'], 'Se solicitó un código para restablecer la contraseña.', 'lock'],
+        'codigo_recuperacion_verificado' => [$detalle['accion'], 'La verificación permite continuar con el restablecimiento.', 'check'],
+        'contrasena_restablecida' => [$detalle['accion'], 'El usuario recuperó el acceso con una nueva contraseña.', 'shield'],
+        default => [$detalle['accion'], null, 'history'],
+    };
+    [$fondoActividad, $colorActividad] = $coloresActividad;
     $fecha = $auditoriaSeleccionada->created_at;
     $ip = $auditoriaSeleccionada->ip_address;
     $idAuditoria = '#'.$auditoriaSeleccionada->id;
@@ -19,7 +38,7 @@
     ], $campos);
     $textoCopia = implode("\n", [
         'Detalle de auditoría '.$idAuditoria,
-        'Actividad: '.$detalle['accion'],
+        'Actividad: '.$tituloActividad,
         'Fecha: '.$detalle['fecha'],
         'Usuario responsable: '.$detalle['responsable'],
         'Módulo: '.$detalle['modulo'],
@@ -31,11 +50,6 @@
             ...array_map(static fn ($fila) => implode(' | ', $fila), $filas),
         ]),
     ]);
-    $iconoActividad = match ($auditoriaSeleccionada->accion) {
-        'inicio_sesion_exitoso' => 'entry',
-        'cierre_sesion' => 'exit',
-        default => 'history',
-    };
 @endphp
 
 <dialog wire:key="modal-auditoria-{{ $auditoriaSeleccionada->id }}" wire:ignore.self
@@ -75,13 +89,15 @@
 
         <div class="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:space-y-5 sm:px-6 sm:py-5">
             <section aria-labelledby="auditoria-actividad" class="rounded-xl border border-line bg-canvas p-3 sm:px-4">
-                <div class="flex items-center gap-3">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                <div class="flex items-center gap-3 {{ $colorActividad }}">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl {{ $fondoActividad }}">
                         <x-icon :name="$iconoActividad" />
                     </span>
                     <div class="min-w-0">
-                        <h3 id="auditoria-actividad" class="text-xs font-medium text-muted">Actividad registrada</h3>
-                        <p class="mt-0.5 text-base font-semibold wrap-anywhere">{{ $detalle['accion'] }}</p>
+                        <h3 id="auditoria-actividad" class="text-base leading-tight font-semibold wrap-anywhere">{{ $tituloActividad }}</h3>
+                        @if ($descripcionActividad !== null)
+                            <p class="mt-0.5 text-sm text-muted wrap-anywhere">{{ $descripcionActividad }}</p>
+                        @endif
                     </div>
                 </div>
                 <div class="mt-3 flex items-center gap-2 border-t border-line pt-2.5 text-sm text-muted">

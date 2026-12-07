@@ -8,6 +8,7 @@ use App\Models\Equipo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -21,6 +22,35 @@ class AuditoriasTableTest extends TestCase
             glob(database_path('migrations/*.php')),
             fn (string $path): bool => ! str_contains($path, '082647_upgrade_prestamos'),
         ))];
+    }
+
+    #[TestWith([Equipo::class, 'creacion', 'emerald', ['Creación de registro', 'Nuevo registro incorporado al sistema.']])]
+    #[TestWith([Equipo::class, 'actualizacion', 'orange', ['Actualización de registro', 'Modificación de información existente.']])]
+    #[TestWith([Equipo::class, 'eliminacion', 'red', ['Eliminación de registro', 'Eliminación de información.']])]
+    #[TestWith(['autenticacion', 'inicio_sesion_exitoso', 'emerald', ['Inicio de sesión exitoso', 'Acceso autorizado al sistema.']])]
+    #[TestWith(['autenticacion', 'inicio_sesion_fallido', 'red', ['Inicio de sesión fallido', 'Intento de autenticación no exitoso.']])]
+    #[TestWith(['autenticacion', 'cierre_sesion', 'slate', ['Cierre de sesión', 'Finalización de la sesión del usuario.']])]
+    #[TestWith([Equipo::class, 'activacion', 'blue', ['Activación de registro', 'Registro habilitado.']])]
+    #[TestWith([Equipo::class, 'desactivacion', 'slate', ['Desactivación de registro', 'Registro deshabilitado.']])]
+    #[TestWith([Equipo::class, 'evento histórico', 'slate', ['Evento histórico']])]
+    public function test_audit_table_and_details_share_the_action_colors(string $model, string $action, string $color, array $text): void
+    {
+        $admin = User::factory()->create(['activo' => true]);
+        $admin->assignRole(Role::create(['name' => 'Administrador']));
+        $audit = Auditoria::create([
+            'modelo' => $model,
+            'registro_id' => $admin->id,
+            'accion' => $action,
+            'usuario_id' => $admin->id,
+        ]);
+
+        $backgroundClass = "bg-{$color}-100";
+        $textClass = 'text-'.$color.($color === 'slate' ? '-700' : '-800');
+
+        Livewire::actingAs($admin)->test(Index::class)
+            ->assertSeeHtml("{$backgroundClass} {$textClass}")
+            ->call('verDetalle', $audit->id)
+            ->assertSeeHtmlInOrder(['aria-labelledby="auditoria-actividad"', $textClass, $backgroundClass, '<svg', ...$text]);
     }
 
     public function test_admin_can_filter_and_export_all_summary_rows_without_private_details(): void
