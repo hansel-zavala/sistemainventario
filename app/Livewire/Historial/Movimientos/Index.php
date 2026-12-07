@@ -5,9 +5,11 @@ namespace App\Livewire\Historial\Movimientos;
 use App\Services\HistorialMovimientosTable;
 use App\Services\MovimientosTable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -32,6 +34,10 @@ class Index extends Component
 
     public string $orden = MovimientosTable::DEFAULT_ORDER;
 
+    /** @var array{fuente: string, id: int}|null */
+    #[Locked]
+    public ?array $movimientoSeleccionado = null;
+
     public function updating(string $property): void
     {
         if ($property === 'buscar' || in_array($property, self::FILTERS, true)) {
@@ -51,6 +57,18 @@ class Index extends Component
     {
         $this->reset(self::FILTERS);
         $this->resetPage();
+    }
+
+    public function verDetalle(string $fuente, int $id): void
+    {
+        abort_unless(Auth::check(), 403);
+
+        $this->movimientoSeleccionado = ['fuente' => $fuente, 'id' => $id];
+    }
+
+    public function cerrarDetalle(): void
+    {
+        $this->movimientoSeleccionado = null;
     }
 
     public function render(HistorialMovimientosTable $table): View
@@ -78,7 +96,11 @@ class Index extends Component
         }
         $eventosHistorial = $query->paginate(10);
         $usuarios = DB::table('users')->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
+        $detalleMovimiento = $this->movimientoSeleccionado === null ? null : $table->detail(
+            $this->movimientoSeleccionado['fuente'],
+            $this->movimientoSeleccionado['id'],
+        );
 
-        return view('livewire.historial.movimientos.index', compact('eventosHistorial', 'usuarios', 'filters', 'filterErrors'));
+        return view('livewire.historial.movimientos.index', compact('eventosHistorial', 'usuarios', 'filters', 'filterErrors', 'detalleMovimiento'));
     }
 }

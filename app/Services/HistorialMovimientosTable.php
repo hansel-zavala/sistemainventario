@@ -79,6 +79,14 @@ class HistorialMovimientosTable
         return $query;
     }
 
+    public function detail(string $source, int $id): ?stdClass
+    {
+        return $this->query([])
+            ->where('eventos.fuente', $source)
+            ->where('eventos.origen_id', $id)
+            ->first();
+    }
+
     public function exportRows(array $filters, array $columns): LazyCollection
     {
         return $this->query($filters)->lazy(500)->map(function (stdClass $event) use ($columns): array {
@@ -222,6 +230,7 @@ class HistorialMovimientosTable
                 $join->on('t.id', '=', 'd.item_id')
                     ->where('d.tipo_item', '=', 'tinta');
             })
+            ->leftJoin('departamentos as dep', 'dep.id', '=', 'm.departamento_destino_id')
             ->whereIn('m.tipo', [
                 'apertura',
                 'entrada',
@@ -253,7 +262,17 @@ class HistorialMovimientosTable
                 COALESCE(m.observaciones, '') AS detalle,
                 d.id AS origen_id,
                 'inventario' AS fuente,
-                COALESCE(h.codigo_interno, '') AS identificadores
+                COALESCE(h.codigo_interno, '') AS identificadores,
+                NULL AS referencia_id,
+                m.observaciones AS observaciones,
+                dep.nombre AS departamento,
+                m.motivo AS motivo,
+                m.persona_recibe AS receptor,
+                NULL AS fecha_prevista,
+                NULL AS numero_inventario,
+                NULL AS color,
+                NULL AS nivel_anterior,
+                NULL AS nivel_posterior
             ");
     }
 
@@ -307,7 +326,17 @@ class HistorialMovimientosTable
                 {$refillDescription} AS detalle,
                 rd.id AS origen_id,
                 'recargas' AS fuente,
-                {$equipmentIdentifiers} AS identificadores
+                {$equipmentIdentifiers} AS identificadores,
+                r.id AS referencia_id,
+                r.observaciones AS observaciones,
+                NULL AS departamento,
+                NULL AS motivo,
+                NULL AS receptor,
+                NULL AS fecha_prevista,
+                e.numero_inventario AS numero_inventario,
+                t.color AS color,
+                rd.porcentaje_antes AS nivel_anterior,
+                rd.porcentaje_despues AS nivel_posterior
             ");
     }
 
@@ -365,7 +394,17 @@ class HistorialMovimientosTable
                 {$loanDescription} AS detalle,
                 pd.id AS origen_id,
                 'prestamos' AS fuente,
-                {$assetIdentifiers} AS identificadores
+                {$assetIdentifiers} AS identificadores,
+                p.id AS referencia_id,
+                p.observaciones AS observaciones,
+                dep.nombre AS departamento,
+                NULL AS motivo,
+                p.persona_recibe AS receptor,
+                p.fecha_prevista_devolucion AS fecha_prevista,
+                NULL AS numero_inventario,
+                NULL AS color,
+                NULL AS nivel_anterior,
+                NULL AS nivel_posterior
             ");
 
         // 3. Devoluciones parciales y completas.
@@ -418,7 +457,17 @@ class HistorialMovimientosTable
                 {$returnDescription} AS detalle,
                 dv.id AS origen_id,
                 'devoluciones' AS fuente,
-                {$assetIdentifiers} AS identificadores
+                {$assetIdentifiers} AS identificadores,
+                p.id AS referencia_id,
+                dv.observaciones AS observaciones,
+                NULL AS departamento,
+                NULL AS motivo,
+                NULL AS receptor,
+                NULL AS fecha_prevista,
+                NULL AS numero_inventario,
+                NULL AS color,
+                NULL AS nivel_anterior,
+                NULL AS nivel_posterior
             ");
 
         /*
@@ -479,7 +528,17 @@ class HistorialMovimientosTable
                 {$legacyDescription} AS detalle,
                 pd.id AS origen_id,
                 'devoluciones_historicas' AS fuente,
-                {$assetIdentifiers} AS identificadores
+                {$assetIdentifiers} AS identificadores,
+                p.id AS referencia_id,
+                pd.observaciones_devolucion AS observaciones,
+                NULL AS departamento,
+                NULL AS motivo,
+                NULL AS receptor,
+                NULL AS fecha_prevista,
+                NULL AS numero_inventario,
+                NULL AS color,
+                NULL AS nivel_anterior,
+                NULL AS nivel_posterior
             ");
 
         if ($equipoId !== null) {

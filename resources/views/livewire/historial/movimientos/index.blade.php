@@ -26,18 +26,23 @@
             'desde' => $desde !== '' ? 'Desde: '.$desde : null,
             'hasta' => $hasta !== '' ? 'Hasta: '.$hasta : null,
         ]);
-        $badgeClasses = [
-            'apertura' => 'bg-blue-100 text-blue-800',
-            'entrada' => 'bg-green-100 text-green-800',
-            'salida' => 'bg-amber-100 text-amber-800',
-            'prestamo' => 'bg-purple-100 text-purple-800',
-            'devolucion' => 'bg-teal-100 text-teal-800',
-            'recarga' => 'bg-indigo-100 text-indigo-800',
+        $indicadores = [
+            'apertura' => ['titulo' => 'Apertura de inventario', 'icono' => 'inventory', 'fondo' => 'bg-blue-100', 'texto' => 'text-blue-800'],
+            'entrada' => ['titulo' => 'Entrada de inventario', 'icono' => 'box-in', 'fondo' => 'bg-emerald-100', 'texto' => 'text-emerald-800'],
+            'salida' => ['titulo' => 'Salida de inventario', 'icono' => 'box-out', 'fondo' => 'bg-red-100', 'texto' => 'text-red-800'],
+            'prestamo' => ['titulo' => 'Préstamo de artículo', 'icono' => 'loan', 'fondo' => 'bg-purple-100', 'texto' => 'text-purple-800'],
+            'devolucion' => ['titulo' => 'Devolución de artículo', 'icono' => 'return', 'fondo' => 'bg-teal-100', 'texto' => 'text-teal-800'],
+            'recarga' => ['titulo' => 'Recarga de tinta', 'icono' => 'refill', 'fondo' => 'bg-indigo-100', 'texto' => 'text-indigo-800'],
         ];
+        $indicadorGenerico = ['titulo' => 'Movimiento de inventario', 'icono' => 'movements', 'fondo' => 'bg-slate-100', 'texto' => 'text-slate-700'];
     @endphp
 
+    @if ($movimientoSeleccionado && ! $detalleMovimiento)
+        <p role="status" class="mb-4 rounded-lg border border-line bg-surface p-3 text-sm text-muted">Este movimiento ya no está disponible.</p>
+    @endif
+
     <x-data-table id="historial-movimientos" label="Registro de movimientos" :columns="$columns"
-        :show-columns="false" :sortable="false" :show-actions="false"
+        :show-columns="false" :sortable="false" actions-label="Acción"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)"
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar movimientos"
         search-placeholder="Artículo, código, inventario, detalle o responsable...">
@@ -77,10 +82,11 @@
         </x-slot:filterChips>
 
         @forelse ($eventosHistorial as $evento)
+            @php($indicador = $indicadores[$evento->tipo] ?? $indicadorGenerico)
             <tr wire:key="historial-{{ $evento->fuente }}-{{ $evento->origen_id }}" class="hover:bg-gray-50">
                 <td class="whitespace-nowrap px-5 py-4 text-gray-600">{{ \Illuminate\Support\Carbon::parse($evento->fecha)->format('d/m/Y H:i') }}</td>
                 <td class="px-5 py-4">
-                    <span @class(['rounded-full px-3 py-1 text-xs font-semibold', $badgeClasses[$evento->tipo] ?? 'bg-gray-100 text-gray-800'])>
+                    <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $indicador['fondo'] }} {{ $indicador['texto'] }}">
                         {{ \App\Services\HistorialMovimientosTable::TYPES[$evento->tipo] ?? $evento->tipo }}
                     </span>
                 </td>
@@ -104,10 +110,19 @@
                         <div class="mt-2 text-xs text-gray-500">{{ $evento->detalle }}</div>
                     @endif
                 </td>
+                <td class="px-5 py-4 text-right">
+                    <button type="button" id="movimiento-{{ $evento->fuente }}-{{ $evento->origen_id }}"
+                        wire:click="verDetalle('{{ $evento->fuente }}', {{ $evento->origen_id }})" aria-haspopup="dialog"
+                        wire:loading.attr="disabled" wire:target="verDetalle, cerrarDetalle"
+                        aria-label="Ver detalle de {{ $evento->articulo }}"
+                        class="whitespace-nowrap rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+                        Ver detalle
+                    </button>
+                </td>
             </tr>
         @empty
             <tr>
-                <td colspan="{{ count($columns) }}" class="px-6 py-12 text-center text-gray-500">
+                <td colspan="{{ count($columns) + 1 }}" class="px-6 py-12 text-center text-gray-500">
                     {{ $filterErrors->isNotEmpty() ? 'Corrija los filtros para ver los movimientos.' : 'No se encontraron movimientos con los filtros seleccionados.' }}
                 </td>
             </tr>
@@ -117,4 +132,11 @@
             <x-table-pagination :paginator="$eventosHistorial" label="Paginación del historial de movimientos" />
         </x-slot:pagination>
     </x-data-table>
+
+    @if ($detalleMovimiento)
+        @include('livewire.historial.movimientos.modal', [
+            'movimiento' => $detalleMovimiento,
+            'indicador' => $indicadores[$detalleMovimiento->tipo] ?? $indicadorGenerico,
+        ])
+    @endif
 </div>
