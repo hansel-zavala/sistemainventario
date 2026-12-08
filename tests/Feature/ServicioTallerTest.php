@@ -3,8 +3,12 @@
 namespace Tests\Feature;
 
 use App\Livewire\Taller\Servicio\Index;
+use App\Models\Departamento;
+use App\Models\Equipo;
 use App\Models\IngresoTaller;
+use App\Models\Marca;
 use App\Models\ServicioTaller;
+use App\Models\TipoEquipo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
@@ -27,26 +31,36 @@ class ServicioTallerTest extends TestCase
     public function test_emitted_intake_prefills_a_service_and_both_copies_print_the_saved_data(): void
     {
         $tecnico = $this->iniciarSesionTecnico();
+        $tecnicoRecepcion = User::factory()->create(['name' => 'Técnico de recepción', 'activo' => true]);
+        $tecnicoRecepcion->assignRole('Técnico');
         $ingreso = IngresoTaller::factory()->emitido()->create([
             'departamento_nombre' => 'Catastro', 'entregado_por' => 'Ana López', 'marca' => 'Brother',
             'modelo' => 'MFC-L2710DW', 'numero_inventario' => '411010', 'numero_serie' => 'SER-05218',
-            'motivo' => 'La impresora deja franjas.', 'tecnico_nombre' => 'Técnico de recepción',
+            'motivo' => 'La impresora deja franjas.', 'tecnico_id' => $tecnicoRecepcion->id,
         ]);
 
         $this->get(route('taller.servicio.index', ['ingreso' => $ingreso->id]))->assertOk()
             ->assertSee('Datos precargados del ingreso')->assertSee($ingreso->folio);
         Livewire::actingAs($tecnico)->test(Index::class)->call('nuevaHoja')
-            ->set('buscarIngreso', $ingreso->folio)->assertSee($ingreso->folio)
+            ->set('buscarReferencia', $ingreso->folio)->assertSee('Ingreso '.$ingreso->folio)
             ->call('seleccionarIngreso', $ingreso->id)
+            ->assertSeeHtml('id="servicio-marca" type="text" readonly')
+            ->assertSeeHtml('id="servicio-descripcion_equipo" readonly')
+            ->assertDontSee('Agregar marca')->assertDontSee('Agregar tipo de aparato')
             ->assertSet('datos.departamento', 'Catastro')->assertSet('datos.usuario', 'Ana López')
             ->assertSet('datos.modelo', 'MFC-L2710DW')->assertSet('datos.numero_serie', 'SER-05218')
             ->assertSet('datos.falla_reportada', 'La impresora deja franjas.')
-            ->assertSet('datos.tecnico_asignado', 'Técnico de recepción')
+            ->assertSet('tecnicoId', (string) $tecnicoRecepcion->id)
+            ->set('datos.marca', 'Marca alterada')->set('datos.numero_serie', 'Serie alterada')
+            ->assertDontSee('Marca alterada')->assertDontSee('Serie alterada')
             ->set('datos.entrega_en', '2026-12-07T15:30')->set('datos.trabajo_realizado', 'Se limpió el rodillo.')
             ->call('guardar')->assertHasNoErrors()->assertSee('Hoja 000001 registrada.');
 
         $hoja = ServicioTaller::sole();
         $this->assertSame($ingreso->id, $hoja->ingreso_id);
+        $this->assertSame('Técnico de recepción', $hoja->tecnico_asignado);
+        $this->assertSame('Brother', $hoja->marca);
+        $this->assertSame('SER-05218', $hoja->numero_serie);
         $ingreso->update(['marca' => 'Marca corregida después']);
         $response = $this->get(route('taller.servicio.imprimir', $hoja))->assertOk()
             ->assertSeeInOrder(['Copia de Informática', 'Se limpió el rodillo.', 'Copia del departamento de origen', 'Se limpió el rodillo.'])
@@ -58,20 +72,123 @@ class ServicioTallerTest extends TestCase
     public function test_manual_service_uses_its_own_numbering_and_does_not_need_an_intake(): void
     {
         $tecnico = $this->iniciarSesionTecnico();
+        $tecnicoAsignado = User::factory()->create(['name' => 'Ana Ruiz', 'activo' => true]);
+        $tecnicoAsignado->assignRole('Técnico');
+        $tecnicoInactivo = User::factory()->create(['name' => 'Técnico inactivo', 'activo' => false]);
+        $tecnicoInactivo->assignRole('Técnico');
         ServicioTaller::factory()->create();
-        IngresoTaller::factory()->count(3)->emitido()->create();
+        $ingresos = IngresoTaller::factory()->count(3)->emitido()->create(['marca' => 'Marca del ingreso']);
 
         Livewire::actingAs($tecnico)->test(Index::class)->call('nuevaHoja')
             ->call('guardar')->assertHasErrors(['datos.departamento', 'datos.entrega_en', 'datos.trabajo_realizado'])
-            ->set('datos.departamento', 'Tesorería')->set('datos.usuario', 'Luis Soto')
+            ->call('seleccionarIngreso', $ingresos->first()->id)->call('quitarIngreso')
+            ->assertSeeHtml('<select id="servicio-marca"')->assertSeeHtml('<select id="servicio-tipo_aparato"')
+            ->assertSeeHtml('<select id="servicio-departamento"')->assertSeeHtml('<select id="servicio-tecnico_asignado"')
+            ->assertDontSee('Técnico inactivo')
+            ->call('abrirModalCatalogo', 'marca')->set('nuevoNombreCatalogo', 'Marca manual')
+            ->call('guardarCatalogoRapido')->assertSet('datos.marca', 'Marca manual')
+            ->call('abrirModalCatalogo', 'tipo_equipo')->set('nuevoNombreCatalogo', 'Impresora térmica')
+            ->call('guardarCatalogoRapido')->assertSet('datos.tipo_aparato', 'Impresora térmica')
+            ->call('abrirModalCatalogo', 'departamento')->set('nuevoNombreCatalogo', 'Tesorería')->set('nuevaSiglaDepartamento', 'tes')
+            ->call('guardarCatalogoRapido')->assertSet('datos.departamento', 'Tesorería')
+            ->set('datos.usuario', 'Luis Soto')
             ->set('datos.entrega_en', '2026-12-07T09:00')->set('datos.trabajo_realizado', 'Se configuró el correo institucional.')
+            ->set('tecnicoId', (string) $tecnicoInactivo->id)->call('guardar')->assertHasErrors(['tecnicoId' => 'in'])
+            ->set('tecnicoId', (string) $tecnicoAsignado->id)
             ->call('guardar')->assertHasNoErrors()->assertSee('Hoja 000002 registrada.')
             ->set('buscar', '000002')->assertViewHas('servicios', fn ($hojas): bool => $hojas->total() === 1);
 
         $hoja = ServicioTaller::query()->latest('id')->firstOrFail();
         $this->assertNull($hoja->ingreso_id);
+        $this->assertSame('Marca manual', $hoja->marca);
+        $this->assertSame('Impresora térmica', $hoja->tipo_aparato);
+        $this->assertSame('Tesorería', $hoja->departamento);
+        $this->assertSame('Ana Ruiz', $hoja->tecnico_asignado);
+        $this->assertDatabaseHas(Marca::class, ['nombre' => 'Marca manual', 'activo' => true]);
+        $this->assertDatabaseHas(TipoEquipo::class, ['nombre' => 'Impresora térmica', 'activo' => true]);
+        $this->assertDatabaseHas(Departamento::class, ['nombre' => 'Tesorería', 'sigla' => 'TES', 'activo' => true]);
         $this->assertSame('000002', $hoja->folio());
         $this->assertDatabaseCount('ingresos_taller', 3);
+    }
+
+    public function test_inventory_equipment_prefills_a_service_without_an_intake_and_protects_its_data(): void
+    {
+        $tecnico = $this->iniciarSesionTecnico();
+        $departamentoEquipo = Departamento::factory()->create(['nombre' => 'Catastro']);
+        $departamentoEntrega = Departamento::factory()->create(['nombre' => 'Tesorería']);
+        $tipo = TipoEquipo::factory()->create(['nombre' => 'Impresora']);
+        $marca = Marca::factory()->create(['nombre' => 'Epson']);
+        $equipo = Equipo::factory()->for($departamentoEquipo)->for($tipo, 'tipoEquipo')->for($marca)->create([
+            'numero_inventario' => 'INV-421518', 'numero_serie' => 'SER-544', 'modelo' => 'L3250',
+            'color' => 'Negro', 'observaciones' => 'Incluye bandeja adicional.',
+        ]);
+
+        $formulario = Livewire::actingAs($tecnico)->test(Index::class)->call('nuevaHoja')
+            ->set('buscarReferencia', '421518')->assertSee('Inventario INV-421518')
+            ->call('seleccionarEquipoInventario', $equipo->id)
+            ->assertSeeHtml('id="servicio-tipo_aparato" type="text" readonly')
+            ->assertSeeHtml('id="servicio-numero_inventario" type="text" readonly')
+            ->assertSeeHtml('id="servicio-descripcion_equipo" readonly')
+            ->assertSee('Datos precargados del inventario tecnológico')
+            ->assertSet('datos.departamento', 'Catastro')
+            ->assertSet('datos.descripcion_equipo', 'Negro · Incluye bandeja adicional.')
+            ->set('datos.numero_serie', 'ALTERADO')->assertDontSee('ALTERADO')
+            ->set('datos.departamento', $departamentoEntrega->nombre)->set('datos.usuario', 'Ana López')
+            ->set('datos.entrega_en', '2026-12-07T15:30')->set('datos.trabajo_realizado', 'Se limpió el rodillo.')
+            ->call('guardar')->assertHasNoErrors()->assertSee('Hoja 000001 registrada.');
+
+        $this->assertDatabaseHas(ServicioTaller::class, [
+            'ingreso_id' => null, 'departamento' => 'Tesorería', 'tipo_aparato' => 'Impresora', 'marca' => 'Epson',
+            'modelo' => 'L3250', 'numero_inventario' => 'INV-421518', 'numero_serie' => 'SER-544',
+            'descripcion_equipo' => 'Negro · Incluye bandeja adicional.',
+        ]);
+        $this->assertDatabaseCount('ingresos_taller', 0);
+
+        $formulario->call('nuevaHoja')
+            ->call('seleccionarEquipoInventario', $equipo->id)->call('quitarEquipoInventario')
+            ->assertSet('datos.numero_inventario', null)
+            ->assertSeeHtml('<select id="servicio-marca"')
+            ->call('seleccionarEquipoInventario', $equipo->id)
+            ->set('datos.usuario', 'Ana López')->set('datos.entrega_en', '2026-12-07T16:00')
+            ->set('datos.trabajo_realizado', 'Se reemplazó la bandeja.')
+            ->call('guardar')->assertHasNoErrors()->assertSee('Hoja 000002 registrada.');
+        $this->assertDatabaseCount('servicios_taller', 2);
+    }
+
+    public function test_manual_identifiers_are_checked_on_blur_and_again_when_saving(): void
+    {
+        $tecnico = $this->iniciarSesionTecnico();
+        $departamento = Departamento::factory()->create(['nombre' => 'Tesorería']);
+        Equipo::factory()->create(['numero_inventario' => 'INV-100', 'numero_serie' => 'SER-100']);
+        Equipo::factory()->create(['numero_inventario' => 'INV-200', 'numero_serie' => 'SER-200']);
+        $datos = [
+            'departamento' => $departamento->nombre, 'usuario' => 'Luis Soto',
+            'entrega_en' => '2026-12-07T09:00', 'trabajo_realizado' => 'Se configuró el correo.',
+        ];
+
+        Livewire::actingAs($tecnico)->test(Index::class)->call('nuevaHoja')
+            ->set('buscarReferencia', 'INV-300')->assertSee('Puedes capturar los datos del equipo')
+            ->set('datos.numero_inventario', ' inv-100 ')->assertHasErrors('datos.numero_inventario')
+            ->assertSee('Este equipo ya existe. Selecciónalo en la búsqueda con el número de inventario INV-100.')
+            ->set('datos.numero_inventario', 'INV-300')->assertHasNoErrors('datos.numero_inventario')
+            ->set('datos.numero_serie', ' ser-200 ')->assertHasErrors('datos.numero_serie')
+            ->assertSee('Este equipo ya existe. Selecciónalo en la búsqueda con el número de inventario INV-200.')
+            ->set('datos.numero_serie', 'SER-300')->assertHasNoErrors('datos.numero_serie');
+
+        $formulario = Livewire::actingAs($tecnico)->test(Index::class)->call('nuevaHoja')
+            ->set('datos', [...$datos, 'numero_inventario' => ' inv-100 ', 'numero_serie' => 'SER-300'])
+            ->call('guardar')->assertHasErrors('datos.numero_inventario')->assertHasNoErrors('datos.numero_serie')
+            ->set('datos', [...$datos, 'numero_inventario' => 'INV-300', 'numero_serie' => ' ser-200 '])
+            ->call('guardar')->assertHasErrors('datos.numero_serie')->assertHasNoErrors('datos.numero_inventario')
+            ->set('datos', [...$datos, 'numero_inventario' => ' inv-100 ', 'numero_serie' => ' ser-200 '])
+            ->call('guardar')->assertHasErrors(['datos.numero_inventario', 'datos.numero_serie']);
+
+        $this->assertDatabaseCount('servicios_taller', 0);
+
+        $formulario->set('datos', [...$datos, 'numero_inventario' => 'INV-300', 'numero_serie' => 'SER-300'])
+            ->call('guardar')->assertHasNoErrors();
+        $this->assertDatabaseHas(ServicioTaller::class, ['numero_inventario' => 'INV-300', 'numero_serie' => 'SER-300']);
+        $this->assertDatabaseCount('equipos', 2);
     }
 
     public function test_workshop_permission_and_emitted_intake_are_required_for_linking(): void

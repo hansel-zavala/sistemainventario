@@ -1,4 +1,4 @@
-@props(['id', 'tipo', 'categoria', 'opciones', 'vinculable', 'vincularExistente'])
+@props(['id', 'tipo', 'categoria', 'opciones', 'vinculable', 'vincularExistente', 'inputClass' => ''])
 
 <dialog wire:key="{{ $id }}" wire:ignore.self x-data x-init="$el.showModal()" x-on:cancel.prevent="$wire.cerrarModalCatalogo()"
     aria-labelledby="{{ $id }}-titulo"
@@ -22,14 +22,14 @@
             <div>
                 <label for="{{ $id }}-nombre" class="block text-sm font-medium text-ink">Nombre</label>
                 <input id="{{ $id }}-nombre" type="text" wire:model="nuevoNombreCatalogo" required maxlength="{{ $tipo === 'departamento' ? 150 : 100 }}"
-                    @if ($errors->has('nuevoNombreCatalogo')) aria-invalid="true" aria-describedby="{{ $id }}-error-nombre" @endif class="profile-input mt-1" autofocus>
+                    @if ($errors->has('nuevoNombreCatalogo')) aria-invalid="true" aria-describedby="{{ $id }}-error-nombre" @endif class="profile-input mt-1 {{ $inputClass }}" autofocus>
                 @error('nuevoNombreCatalogo') <p id="{{ $id }}-error-nombre" class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
             </div>
             @if ($tipo === 'departamento')
                 <div>
                     <label for="{{ $id }}-sigla" class="block text-sm font-medium text-ink">Sigla (opcional)</label>
                     <input id="{{ $id }}-sigla" type="text" wire:model="nuevaSiglaDepartamento" maxlength="20" placeholder="Ej. RRHH"
-                        @if ($errors->has('nuevaSiglaDepartamento')) aria-invalid="true" aria-describedby="{{ $id }}-error-sigla" @endif class="profile-input mt-1">
+                        @if ($errors->has('nuevaSiglaDepartamento')) aria-invalid="true" aria-describedby="{{ $id }}-error-sigla" @endif class="profile-input mt-1 {{ $inputClass }}">
                     @error('nuevaSiglaDepartamento') <p id="{{ $id }}-error-sigla" class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
                 </div>
             @endif

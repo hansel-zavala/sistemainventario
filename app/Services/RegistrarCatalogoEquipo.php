@@ -105,19 +105,20 @@ class RegistrarCatalogoEquipo
         return $opciones;
     }
 
-    public function crear(string $tipo, string $nombre, string $sigla, mixed $categoriaId, int $usuarioId): Categoria|Departamento|Marca|TipoEquipo
+    public function crear(string $tipo, string $nombre, string $sigla, mixed $categoriaId, int $usuarioId, bool $requiereCategoria = true): Categoria|Departamento|Marca|TipoEquipo
     {
         abort_unless(self::permite($tipo), 422);
         $nombre = trim($nombre);
         $modelo = self::MODELOS[$tipo];
 
+        $vincularCategoria = self::esVinculable($tipo) && ($requiereCategoria || $categoriaId !== null);
         try {
-            return DB::transaction(function () use ($tipo, $nombre, $sigla, $categoriaId, $usuarioId, $modelo): Categoria|Departamento|Marca|TipoEquipo {
-                $categoria = self::esVinculable($tipo) ? $this->exigirCategoria($categoriaId, 'nuevoNombreCatalogo') : null;
+            return DB::transaction(function () use ($tipo, $nombre, $sigla, $categoriaId, $usuarioId, $modelo, $vincularCategoria): Categoria|Departamento|Marca|TipoEquipo {
+                $categoria = $vincularCategoria ? $this->exigirCategoria($categoriaId, 'nuevoNombreCatalogo') : null;
                 $duplicado = $modelo::query()->whereRaw('LOWER(TRIM(nombre)) = ?', [Str::lower($nombre)])
                     ->when($tipo === 'categoria', fn (Builder $query) => $query->where('aplica_a', 'equipo'))->exists();
                 if ($duplicado) {
-                    throw $this->duplicado($tipo);
+                    throw $this->duplicado($tipo, $vincularCategoria);
                 }
 
                 $datos = ['nombre' => $nombre, 'activo' => true];
@@ -138,7 +139,7 @@ class RegistrarCatalogoEquipo
                 return $opcion;
             }, 3);
         } catch (UniqueConstraintViolationException) {
-            throw $this->duplicado($tipo);
+            throw $this->duplicado($tipo, $vincularCategoria);
         }
     }
 
@@ -201,10 +202,10 @@ class RegistrarCatalogoEquipo
         ]);
     }
 
-    private function duplicado(string $tipo): ValidationException
+    private function duplicado(string $tipo, bool $vincularCategoria): ValidationException
     {
         $mensaje = 'Ya existe '.self::ETIQUETAS[$tipo].' con este nombre.';
-        if (self::esVinculable($tipo)) {
+        if ($vincularCategoria) {
             $mensaje .= ' Elija «Vincular existente» para usarlo.';
         }
 

@@ -145,6 +145,11 @@ class RegistrarEquipo
         return $this->buscarIdentificador('numero_inventario', $numero);
     }
 
+    public function buscarNumeroSerie(string $numero): Builder
+    {
+        return $this->buscarIdentificador('numero_serie', $numero);
+    }
+
     /** @param array<string, string> $campos */
     public static function adaptarErrores(ValidationException $exception, array $campos): ValidationException
     {
