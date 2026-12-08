@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class IngresoTaller extends Model
 {
@@ -64,6 +65,11 @@ class IngresoTaller extends Model
     public function categoria(): BelongsTo
     {
         return $this->belongsTo(Categoria::class, 'categoria_alta_id');
+    }
+
+    public function servicio(): HasOne
+    {
+        return $this->hasOne(ServicioTaller::class, 'ingreso_id');
     }
 
     public function emitido(): bool

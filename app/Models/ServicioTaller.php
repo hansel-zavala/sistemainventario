@@ -32,6 +32,11 @@ class ServicioTaller extends Model
 
     public function folio(): string
     {
-        return str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+        return self::formatearFolio($this->id);
+    }
+
+    public static function formatearFolio(int $id): string
+    {
+        return str_pad((string) $id, 6, '0', STR_PAD_LEFT);
     }
 }

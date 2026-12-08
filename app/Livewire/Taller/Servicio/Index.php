@@ -14,6 +14,7 @@ use App\Services\RegistrarEquipo;
 use App\Services\RegistrarIngresoTaller;
 use App\Services\ServiciosTallerTable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -31,7 +32,7 @@ class Index extends Component
 {
     use WithPagination;
 
-    private const FILTERS = ['departamento', 'tecnico', 'desde', 'hasta'];
+    private const FILTERS = ['departamento', 'tecnico', 'estado', 'desde', 'hasta'];
 
     private const IDENTIFICADORES_EQUIPO = ['numero_inventario', 'numero_serie'];
 
@@ -48,6 +49,8 @@ class Index extends Component
     public string $departamento = '';
 
     public string $tecnico = '';
+
+    public string $estado = '';
 
     public string $desde = '';
 
@@ -88,6 +91,9 @@ class Index extends Component
     #[Locked]
     public ?ServicioTaller $servicioGuardado = null;
 
+    #[Locked]
+    public bool $servicioYaExistia = false;
+
     protected RegistrarEquipo $registroEquipos;
 
     public function boot(RegistrarEquipo $registroEquipos): void
@@ -101,8 +107,7 @@ class Index extends Component
         $this->visibleColumns = array_keys(ServiciosTallerTable::COLUMNS);
         $ingresoId = request()->integer('ingreso');
         if ($ingresoId > 0) {
-            $this->nuevaHoja();
-            $this->seleccionarIngreso($ingresoId);
+            $this->crearDesdeIngreso($ingresoId);
         }
     }
 
@@ -180,9 +185,15 @@ class Index extends Component
     public function nuevaHoja(): void
     {
         $this->cerrarHoja();
-        $this->servicioGuardado = null;
+        $this->reset('servicioGuardado', 'servicioYaExistia');
         $this->token = (string) Str::uuid();
         $this->tecnicoId = (string) Auth::id();
+    }
+
+    public function crearDesdeIngreso(int $ingresoId): void
+    {
+        $this->nuevaHoja();
+        $this->seleccionarIngreso($ingresoId);
     }
 
     public function cerrarHoja(): void
@@ -223,6 +234,13 @@ class Index extends Component
         abort_if($this->token === null || $this->tieneReferencia(), 409);
 
         $ingreso = IngresoTaller::query()->whereNotNull('folio')->findOrFail($ingresoId);
+        $servicio = $ingreso->servicio()->first();
+        if ($servicio !== null) {
+            $this->mostrarHoja($servicio, yaExistia: true);
+
+            return;
+        }
+
         $this->ingreso = $ingreso;
         $this->cerrarModalCatalogo();
         $this->buscarReferencia = '';
@@ -291,6 +309,13 @@ class Index extends Component
     public function guardar(): void
     {
         abort_if($this->token === null, 409);
+        $servicioExistente = $this->ingreso?->servicio()->first();
+        if ($servicioExistente !== null) {
+            $this->mostrarHoja($servicioExistente, yaExistia: $servicioExistente->token !== $this->token);
+
+            return;
+        }
+
         $this->datos = array_replace($this->datos, $this->equipoVinculado());
         $opciones = $this->opcionesFormulario();
 
@@ -340,12 +365,31 @@ class Index extends Component
             'max' => 'Usa hasta :max caracteres.',
         ]);
 
-        $this->servicioGuardado = ServicioTaller::query()->createOrFirst(['token' => $this->token], [
-            ...$validado['datos'],
-            'tecnico_asignado' => $opciones['tecnico_asignado'][$validado['tecnicoId']],
-            'ingreso_id' => $this->ingreso?->id,
-            'registrado_por' => Auth::id(),
-        ]);
+        try {
+            $servicio = ServicioTaller::query()->createOrFirst(['token' => $this->token], [
+                ...$validado['datos'],
+                'tecnico_asignado' => $opciones['tecnico_asignado'][$validado['tecnicoId']],
+                'ingreso_id' => $this->ingreso?->id,
+                'registrado_por' => Auth::id(),
+            ]);
+        } catch (UniqueConstraintViolationException $exception) {
+            $servicioExistente = $this->ingreso?->servicio()->useWritePdo()->first();
+            if ($servicioExistente === null) {
+                throw $exception;
+            }
+
+            $this->mostrarHoja($servicioExistente, yaExistia: true);
+
+            return;
+        }
+
+        $this->mostrarHoja($servicio);
+    }
+
+    private function mostrarHoja(ServicioTaller $servicio, bool $yaExistia = false): void
+    {
+        $this->servicioGuardado = $servicio;
+        $this->servicioYaExistia = $yaExistia;
         $this->cerrarHoja();
         $this->resetPage();
     }
@@ -360,16 +404,13 @@ class Index extends Component
         if ($filterErrors->isNotEmpty()) {
             $query->whereRaw('1 = 0');
         }
-        $servicios = $query->with('ingreso:id,folio')->paginate(12);
-        $opciones = [];
-        foreach (['departamento' => 'departamento', 'tecnico' => 'tecnico_asignado'] as $filter => $column) {
-            $opciones[$filter] = ServicioTaller::query()->distinct()->orderBy($column)->pluck($column, $column)->all();
-        }
+        $servicios = $query->paginate(12);
+        $opciones = $table->opcionesFiltros();
 
         $referencia = trim($this->buscarReferencia);
         $busquedaActiva = $this->token !== null && ! $this->tieneReferencia() && $referencia !== '';
         $ingresosEncontrados = $busquedaActiva
-            ? IngresoTaller::query()->whereNotNull('folio')->whereLike('folio', '%'.mb_substr($referencia, 0, 100).'%')
+            ? IngresoTaller::query()->whereNotNull('folio')->doesntHave('servicio')->whereLike('folio', '%'.mb_substr($referencia, 0, 100).'%')
                 ->latest('id')->limit(8)->get(['id', 'folio', 'departamento_nombre', 'tipo_equipo'])
             : collect();
         $equiposEncontrados = $busquedaActiva

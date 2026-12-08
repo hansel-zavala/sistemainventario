@@ -10,8 +10,19 @@
     </header>
 
     @if ($servicioGuardado)
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            <p role="status" class="flex items-center gap-2"><x-icon name="check" class="size-4" /> Hoja {{ $servicioGuardado->folio() }} registrada.</p>
+        <div @class([
+            'flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm',
+            'border-emerald-200 bg-emerald-50 text-emerald-900' => ! $servicioYaExistia,
+            'border-amber-200 bg-amber-50 text-amber-900' => $servicioYaExistia,
+        ])>
+            <p role="status" class="flex items-center gap-2">
+                <x-icon :name="$servicioYaExistia ? 'info' : 'check'" class="size-4" />
+                @if ($servicioYaExistia)
+                    Este ingreso ya tiene una hoja de servicio. Hoja {{ $servicioGuardado->folio() }}.
+                @else
+                    Hoja {{ $servicioGuardado->folio() }} registrada.
+                @endif
+            </p>
             <a href="{{ route('taller.servicio.imprimir', $servicioGuardado) }}" class="secondary-button rounded-full">
                 <x-icon name="printer" class="size-4" /> Ver e imprimir copias
             </a>
@@ -20,14 +31,14 @@
 
     @php
         $columns = \App\Services\ServiciosTallerTable::COLUMNS;
-        $filterLabels = ['departamento' => $columns['departamento'], 'tecnico' => $columns['tecnico'], 'desde' => 'Desde', 'hasta' => 'Hasta'];
+        $filterLabels = ['departamento' => $columns['departamento'], 'tecnico' => $columns['tecnico'], 'estado' => $columns['estado'], 'desde' => 'Desde', 'hasta' => 'Hasta'];
         $activeFilters = array_filter($filters, static fn (string $value): bool => $value !== '');
     @endphp
 
-    <x-data-table id="servicios-taller" label="Hojas de servicio" :columns="$columns"
+    <x-data-table id="servicios-taller" label="Seguimiento de servicios" :columns="$columns"
         :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)" :export-disabled="$filterErrors->isNotEmpty()"
-        default-order-label="hojas más recientes" search-label="Buscar hojas de servicio" search-placeholder="Folio, departamento, usuario o inventario...">
+        default-order-label="registros más recientes" search-label="Buscar servicios" search-placeholder="Folio, departamento, usuario o inventario...">
         <x-slot:filters>
             @foreach ($opciones as $field => $options)
                 <x-searchable-select wire:key="servicios-taller-filter-{{ $field }}" id="servicios-taller-filter-{{ $field }}"
@@ -46,56 +57,82 @@
             @if ($filterErrors->isNotEmpty())
                 <span class="text-red-700">{{ $filterErrors->first() }}</span>
             @else
-                Mostrando {{ $servicios->count() }} de {{ $servicios->total() }} hojas encontradas
+                Mostrando {{ $servicios->count() }} de {{ $servicios->total() }} registros
             @endif
         </x-slot:summary>
 
         <x-slot:filterChips>
             @foreach ($activeFilters as $field => $value)
+                @php
+                    $filterValue = $opciones[$field][$value] ?? $value;
+                @endphp
                 <button type="button" wire:key="servicios-taller-chip-{{ $field }}" wire:click="removeFilter('{{ $field }}')"
-                    wire:loading.attr="disabled" aria-label="Quitar filtro {{ $filterLabels[$field] }}: {{ $value }}"
+                    wire:loading.attr="disabled" aria-label="Quitar filtro {{ $filterLabels[$field] }}: {{ $filterValue }}"
                     class="inline-flex min-h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-canvas px-2.5 py-1 text-left text-sm text-ink hover:bg-accent-soft disabled:opacity-50">
-                    <span class="min-w-0 wrap-break-word">{{ $filterLabels[$field] }}: {{ $value }}</span>
+                    <span class="min-w-0 wrap-break-word">{{ $filterLabels[$field] }}: {{ $filterValue }}</span>
                     <x-icon name="close" class="size-3.5" />
                 </button>
             @endforeach
         </x-slot:filterChips>
 
         @forelse ($servicios as $servicio)
-            @php($values = \App\Services\ServiciosTallerTable::values($servicio))
-            <tr wire:key="servicio-{{ $servicio->id }}" class="hover:bg-canvas/60 focus-within:bg-canvas/60">
+            @php
+                $values = \App\Services\ServiciosTallerTable::values($servicio);
+                $pendiente = $servicio->estado === 'pendiente';
+                $rowKey = $servicio->ingreso_id !== null ? 'ingreso-'.$servicio->ingreso_id : 'hoja-'.$servicio->servicio_id;
+            @endphp
+            <tr wire:key="servicio-{{ $rowKey }}" class="hover:bg-canvas/60 focus-within:bg-canvas/60">
                 @foreach ($visibleColumns as $column)
-                    <td wire:key="servicio-{{ $servicio->id }}-{{ $column }}" @class([
+                    <td wire:key="servicio-{{ $rowKey }}-{{ $column }}" @class([
                         'px-4 py-3 text-sm text-ink', 'font-semibold tabular-nums' => $column === 'folio',
                         'whitespace-nowrap tabular-nums' => $column === 'entrega',
                     ])>
-                        {{ $values[$column] }}
-                        @if ($column === 'folio' && $servicio->ingreso)
-                            <span class="mt-1 block text-xs font-normal text-muted">Ingreso {{ $servicio->ingreso->folio }}</span>
+                        @if ($column === 'estado')
+                            <span @class([
+                                'inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
+                                'bg-amber-100 text-amber-900' => $pendiente,
+                                'bg-emerald-100 text-emerald-900' => ! $pendiente,
+                            ])>
+                                <x-icon :name="$pendiente ? 'clock' : 'check'" class="size-3.5" />
+                                {{ $values[$column] }}
+                            </span>
+                        @else
+                            {{ $values[$column] === '' ? '—' : $values[$column] }}
+                            @if ($column === 'folio' && ! $pendiente && $servicio->folio_ingreso !== null)
+                                <span class="mt-1 block text-xs font-normal text-muted">Ingreso {{ $servicio->folio_ingreso }}</span>
+                            @endif
                         @endif
                     </td>
                 @endforeach
                 <td class="px-4 py-3 text-right">
-                    <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="icon-button rounded-full" aria-label="Ver e imprimir hoja {{ $servicio->folio() }}" title="Ver e imprimir hoja">
-                        <x-icon name="printer" />
-                    </a>
+                    @if ($pendiente)
+                        <button type="button" wire:click="crearDesdeIngreso({{ $servicio->ingreso_id }})" wire:loading.attr="disabled"
+                            aria-haspopup="dialog" aria-label="Crear hoja de servicio para {{ $servicio->folio_ingreso }}"
+                            class="secondary-button rounded-full whitespace-nowrap">
+                            <x-icon name="plus" class="size-4" /> Crear hoja de servicio
+                        </button>
+                    @else
+                        <a href="{{ route('taller.servicio.imprimir', $servicio->servicio_id) }}" class="icon-button rounded-full" aria-label="Ver e imprimir hoja {{ $values['folio'] }}" title="Ver e imprimir hoja">
+                            <x-icon name="printer" />
+                        </a>
+                    @endif
                 </td>
             </tr>
         @empty
             <tr>
                 <td colspan="{{ count($visibleColumns) + 1 }}" class="px-4 py-10 text-center text-sm text-muted">
                     @if ($filterErrors->isNotEmpty())
-                        Corrija los filtros para ver las hojas de servicio.
+                        Corrija los filtros para ver los servicios.
                     @elseif ($activeFilters !== [] || filled(trim($buscar)))
-                        No se encontraron hojas de servicio con estos filtros.
+                        No se encontraron servicios con estos filtros.
                     @else
-                        Todavía no hay hojas de servicio.
+                        Todavía no hay servicios registrados ni ingresos pendientes.
                     @endif
                 </td>
             </tr>
         @endforelse
         <x-slot:pagination>
-            <x-table-pagination :paginator="$servicios" label="Paginación de hojas de servicio" />
+            <x-table-pagination :paginator="$servicios" label="Paginación de servicios" />
         </x-slot:pagination>
     </x-data-table>
 

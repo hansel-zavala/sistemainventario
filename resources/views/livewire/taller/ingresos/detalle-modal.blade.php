@@ -77,9 +77,15 @@
                     <a href="{{ route('taller.ingresos.imprimir', $ingreso) }}" target="_blank" rel="noopener" class="secondary-button rounded-full">
                         <x-icon name="printer" class="size-4" /> Imprimir hoja
                     </a>
-                    <a href="{{ route('taller.servicio.index', ['ingreso' => $ingreso->id]) }}" class="primary-button rounded-full">
-                        <x-icon name="audit" class="size-4" /> Crear hoja de servicio
-                    </a>
+                    @if ($servicioDelIngreso)
+                        <a href="{{ route('taller.servicio.imprimir', $servicioDelIngreso) }}" class="primary-button rounded-full">
+                            <x-icon name="printer" class="size-4" /> Ver e imprimir hoja de servicio
+                        </a>
+                    @else
+                        <a href="{{ route('taller.servicio.index', ['ingreso' => $ingreso->id]) }}" class="primary-button rounded-full">
+                            <x-icon name="audit" class="size-4" /> Crear hoja de servicio
+                        </a>
+                    @endif
                 </footer>
             @endunless
         </div>

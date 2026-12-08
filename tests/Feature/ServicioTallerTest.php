@@ -10,6 +10,7 @@ use App\Models\Marca;
 use App\Models\ServicioTaller;
 use App\Models\TipoEquipo;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -204,6 +205,72 @@ class ServicioTallerTest extends TestCase
         $this->get(route('taller.servicio.index', ['ingreso' => $borrador->id]))->assertNotFound();
     }
 
+    public function test_an_emitted_intake_becomes_completed_and_another_form_opens_the_existing_sheet(): void
+    {
+        $tecnico = $this->iniciarSesionTecnico();
+        $ingreso = IngresoTaller::factory()->emitido()->create(['entregado_por' => 'Ana López']);
+        IngresoTaller::factory()->create(['entregado_por' => 'Persona en borrador']);
+        $folio = $ingreso->folio;
+
+        $primeraHoja = Livewire::actingAs($tecnico)->test(Index::class)
+            ->assertSee('Estado del servicio')->assertSee('Ingreso '.$folio)->assertDontSee('Persona en borrador')
+            ->assertSeeHtml('aria-label="Crear hoja de servicio para '.$folio.'"')
+            ->assertViewHas('servicios', fn ($filas): bool => $filas->total() === 1 && $filas->first()->estado === 'pendiente')
+            ->set('buscar', $folio)->call('crearDesdeIngreso', $ingreso->id)
+            ->assertSet('datos.usuario', 'Ana López');
+
+        $segundaHoja = Livewire::actingAs($tecnico)->test(Index::class)->call('nuevaHoja')
+            ->set('buscarReferencia', $folio)->call('seleccionarIngreso', $ingreso->id);
+
+        $primeraHoja->set('datos.entrega_en', '2026-12-08T15:30')->set('datos.trabajo_realizado', 'Se revisó el equipo.')
+            ->call('guardar')->assertHasNoErrors()->assertSee('Hoja 000001 registrada.')
+            ->assertSeeHtml('aria-label="Ver e imprimir hoja 000001"')
+            ->assertViewHas('servicios', fn ($filas): bool => $filas->total() === 1 && $filas->first()->estado === 'completado');
+
+        $hoja = ServicioTaller::sole();
+        $segundaHoja->call('guardar')->assertSet('token', null)
+            ->assertSee('Este ingreso ya tiene una hoja de servicio.')->assertSee('Ver e imprimir copias')
+            ->assertSee(route('taller.servicio.imprimir', $hoja))
+            ->call('nuevaHoja')->set('buscarReferencia', $folio)
+            ->assertDontSeeHtml('wire:click="seleccionarIngreso('.$ingreso->id.')"');
+
+        $this->get(route('taller.servicio.index', ['ingreso' => $ingreso->id]))
+            ->assertOk()->assertSee('Este ingreso ya tiene una hoja de servicio.');
+        $this->get(route('taller.ingresos.index', ['ingreso' => $ingreso->id]))
+            ->assertOk()->assertSee('Ver e imprimir hoja de servicio')->assertSee(route('taller.servicio.imprimir', $hoja));
+        $this->assertDatabaseCount('servicios_taller', 1);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        ServicioTaller::factory()->create(['ingreso_id' => $ingreso->id]);
+    }
+
+    public function test_status_filters_and_exports_include_pending_intakes_and_independent_sheets(): void
+    {
+        $tecnico = $this->iniciarSesionTecnico();
+        $ingreso = IngresoTaller::factory()->emitido()->create(['departamento_nombre' => 'Archivo']);
+        $hoja = ServicioTaller::factory()->create(['departamento' => 'Catastro']);
+
+        Livewire::actingAs($tecnico)->test(Index::class)
+            ->call('sortBy', 'estado')
+            ->assertViewHas('servicios', fn ($filas): bool => $filas->pluck('estado')->all() === ['completado', 'pendiente'])
+            ->call('sortBy', 'estado')
+            ->assertViewHas('servicios', fn ($filas): bool => $filas->pluck('estado')->all() === ['pendiente', 'completado'])
+            ->set('estado', 'pendiente')->set('departamento', 'Archivo')
+            ->assertSee('Quitar filtro Estado del servicio: Pendiente de servicio')
+            ->assertViewHas('servicios', fn ($filas): bool => $filas->total() === 1 && $filas->first()->folio_ingreso === $ingreso->folio)
+            ->call('removeFilter', 'departamento')->set('estado', 'completado')
+            ->assertViewHas('servicios', fn ($filas): bool => $filas->total() === 1 && $filas->first()->servicio_id === $hoja->id);
+
+        $parametros = ['columns' => ['folio', 'estado'], 'sortColumn' => 'estado', 'sortDirection' => 'desc'];
+        $this->get(route('taller.servicio.exportar', [...$parametros, 'format' => 'print']))->assertOk()
+            ->assertSeeInOrder(['Ingreso '.$ingreso->folio, 'Pendiente de servicio', $hoja->folio(), 'Completado']);
+        $csv = $this->get(route('taller.servicio.exportar', [...$parametros, 'estado' => 'pendiente', 'format' => 'csv']))
+            ->assertDownload()->streamedContent();
+        $this->assertStringContainsString('Ingreso '.$ingreso->folio, $csv);
+        $this->assertStringContainsString('Pendiente de servicio', $csv);
+        $this->assertStringNotContainsString('Completado', $csv);
+    }
+
     public function test_toolbar_filters_sorts_and_exports_all_matching_service_sheets(): void
     {
         $tecnico = $this->iniciarSesionTecnico();
@@ -219,7 +286,7 @@ class ServicioTallerTest extends TestCase
             ->assertSee('Filtros')->assertSee('Columnas')->assertSee('Exportar')->assertSee('Ordenar por Usuario')
             ->set('buscar', 'Persona')->set('departamento', 'Catastro')->set('tecnico', 'Ana Ruiz')
             ->set('desde', '2026-12-07')->set('hasta', '2026-12-07')
-            ->call('sortBy', 'usuario')->assertSee('Mostrando 12 de 13 hojas encontradas')
+            ->call('sortBy', 'usuario')->assertSee('Mostrando 12 de 13 registros')
             ->assertSee('Persona 01')->assertDontSee('Persona 13')
             ->call('sortBy', 'usuario')->assertSee('Persona 13')->assertDontSee('Persona 01')
             ->call('setVisibleColumns', ['folio', 'usuario'])->assertSet('visibleColumns', ['folio', 'usuario'])

@@ -399,6 +399,7 @@ class Formulario extends Component
             ->with(['tipoEquipo:id,nombre', 'marca:id,nombre'])->limit(8)->get() : collect();
         $equipoVinculo = $puedeVincular && $this->equipoVinculoId !== null ? Equipo::query()->find($this->equipoVinculoId) : null;
         $equipoVinculado = $ingreso?->equipoTaller?->equipo;
+        $servicioDelIngreso = ! $editable ? $ingreso->servicio()->first(['id']) : null;
         $historial = null;
 
         if (! $editable) {
@@ -419,7 +420,7 @@ class Formulario extends Component
         return view('livewire.taller.ingresos.'.$vista, compact(
             'ingreso', 'editable', 'busquedaPendiente', 'departamentos', 'opcionesCatalogo', 'resultadosEquipo', 'puedeVincular', 'resultadosVinculo',
             'equipoVinculo', 'equipoVinculado', 'historial', 'altaEnIngreso', 'altaAnterior', 'categoriasAlta', 'opcionesAlta',
-            'catalogoVinculable', 'categoriaCatalogo', 'opcionesCatalogoExistente',
+            'catalogoVinculable', 'categoriaCatalogo', 'opcionesCatalogoExistente', 'servicioDelIngreso',
         ));
     }
 
