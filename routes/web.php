@@ -4,6 +4,8 @@ use App\Http\Controllers\AuditoriasExportController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\DevolucionesExportController;
+use App\Http\Controllers\DiagnosticosTallerExportController;
+use App\Http\Controllers\DiagnosticoTallerDocumentoController;
 use App\Http\Controllers\EntradasExportController;
 use App\Http\Controllers\EquiposExportController;
 use App\Http\Controllers\HistorialMovimientosExportController;
@@ -33,6 +35,7 @@ use App\Livewire\Movimientos\Devoluciones\Index as DevolucionesIndex;
 use App\Livewire\Movimientos\Entradas\Index as EntradasIndex;
 use App\Livewire\Movimientos\Prestamos\Index as PrestamosIndex;
 use App\Livewire\Movimientos\Salidas\Index as SalidasIndex;
+use App\Livewire\Taller\Diagnostico\Index as DiagnosticoTallerIndex;
 use App\Livewire\Taller\Ingresos\Formulario as IngresoTallerFormulario;
 use App\Livewire\Taller\Ingresos\Index as IngresosTallerIndex;
 use App\Livewire\Taller\Servicio\Index as ServicioTallerIndex;
@@ -225,6 +228,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/', ServicioTallerIndex::class)->name('index');
         Route::get('/exportar', ServicioTallerExportController::class)->name('exportar');
         Route::get('/{servicio}/imprimir', ServicioTallerDocumentoController::class)->whereNumber('servicio')->name('imprimir');
+    });
+
+    Route::prefix('taller/diagnostico')->name('taller.diagnostico.')->middleware('can:acceder-taller')->group(function (): void {
+        Route::get('/', DiagnosticoTallerIndex::class)->name('index');
+        Route::get('/exportar', DiagnosticosTallerExportController::class)->name('exportar');
+        Route::get('/{servicio}/imprimir', DiagnosticoTallerDocumentoController::class)->whereNumber('servicio')->name('imprimir');
     });
 
     Route::post('/logout', [LoginController::class, 'destroy'])

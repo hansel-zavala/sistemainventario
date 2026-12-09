@@ -64,6 +64,10 @@ Before relying on a package's API, confirm its installed version:
 
 - This project contains committed, area-grouped rules in `.ai/rules` when that directory exists, including path-scoped framework guidelines under `.ai/rules/boost`. Before you enter plan mode or create/edit any file, you MUST first: open @.ai/rules/index.md (it maps file globs to rule files), read every rule file whose globs cover the path(s) in scope, and run `grep -rin 'keyword' .ai/rules` to catch what a path match alone misses. Do not write code until you have read and are following every matching rule. If `.ai/rules` does not exist, continue without it.
 
+## UI and Design System
+
+- Before creating or modifying any user interface (Blade views, Livewire components, layouts, modals, tables, forms, or CSS/Tailwind styles), read and follow `@DESIGN.md`.
+
 ## Movement Filters and PHP Diagnostics
 
 - When using Livewire movement filter properties as array keys inside a Blade `@php` block, verify their types in the backing component and add matching `@var` annotations. For string properties, use `/** @var string $orden */`, `/** @var string $tipoArticulo */`, `/** @var string $destino */`, or `/** @var string $filtroEstado */` as applicable.

@@ -1,0 +1,251 @@
+<?php
+
+namespace App\Livewire\Taller\Diagnostico;
+
+use App\Models\DiagnosticoTaller;
+use App\Models\ServicioTaller;
+use App\Models\User;
+use App\Services\DiagnosticosTallerTable;
+use App\Services\RegistrarEquipo;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+#[Layout('components.layouts.app')]
+class Index extends Component
+{
+    use WithPagination;
+
+    private const TECNICO_DE_LA_HOJA = 'hoja';
+
+    public string $buscar = '';
+
+    public string $tipoEquipo = '';
+
+    public string $departamento = '';
+
+    public string $tecnico = '';
+
+    public string $estado = '';
+
+    public string $desde = '';
+
+    public string $hasta = '';
+
+    /** @var list<string> */
+    #[Locked]
+    public array $visibleColumns = [];
+
+    #[Locked]
+    public string $sortColumn = '';
+
+    #[Locked]
+    public string $sortDirection = '';
+
+    #[Locked]
+    public ?ServicioTaller $servicio = null;
+
+    /** @var array<string, string|null> */
+    #[Locked]
+    public array $equipo = [];
+
+    #[Locked]
+    public ?int $servicioGuardadoId = null;
+
+    public string $fecha = '';
+
+    public string $tecnicoId = '';
+
+    public string $descripcionFallo = '';
+
+    public function boot(): void
+    {
+        Gate::authorize('acceder-taller');
+    }
+
+    public function mount(): void
+    {
+        $this->visibleColumns = array_keys(DiagnosticosTallerTable::COLUMNS);
+    }
+
+    public function updating(string $property): void
+    {
+        if ($property === 'buscar' || in_array($property, DiagnosticosTallerTable::FILTERS, true)) {
+            $this->resetPage();
+        }
+    }
+
+    public function removeFilter(string $filter): void
+    {
+        abort_unless(in_array($filter, DiagnosticosTallerTable::FILTERS, true), 422);
+
+        $this->reset($filter);
+        $this->resetPage();
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset(DiagnosticosTallerTable::FILTERS);
+        $this->resetPage();
+    }
+
+    /** @param array<array-key, mixed> $columns */
+    public function setVisibleColumns(array $columns): void
+    {
+        $validColumns = array_values(array_intersect(array_keys(DiagnosticosTallerTable::COLUMNS), array_filter($columns, 'is_string')));
+        if ($validColumns !== []) {
+            $this->visibleColumns = $validColumns;
+        }
+    }
+
+    public function toggleColumn(string $column): void
+    {
+        abort_unless(isset(DiagnosticosTallerTable::COLUMNS[$column]), 422);
+
+        $this->setVisibleColumns(in_array($column, $this->visibleColumns, true)
+            ? array_diff($this->visibleColumns, [$column])
+            : [...$this->visibleColumns, $column]);
+    }
+
+    public function sortBy(string $columna): void
+    {
+        abort_unless(isset(DiagnosticosTallerTable::COLUMNS[$columna]), 422);
+
+        if ($this->sortColumn !== $columna) {
+            $this->sortColumn = $columna;
+            $this->sortDirection = 'asc';
+        } elseif ($this->sortDirection === 'asc') {
+            $this->sortDirection = 'desc';
+        } else {
+            $this->reset('sortColumn', 'sortDirection');
+        }
+
+        $this->resetPage();
+    }
+
+    public function abrirDiagnostico(int $servicioId, RegistrarEquipo $registro): void
+    {
+        $this->cerrarDiagnostico();
+        $servicio = ServicioTaller::query()->withExists('diagnostico')->findOrFail($servicioId);
+
+        if ($servicio->diagnostico_exists) {
+            $this->mostrarResultado($servicioId, creado: false);
+
+            return;
+        }
+
+        $this->servicio = $servicio;
+        $this->equipo = [
+            ...$servicio->only(['tipo_aparato', 'marca', 'modelo', 'numero_serie', 'numero_inventario']),
+            'color' => $this->colorDelEquipo($servicio, $registro),
+        ];
+        $this->fecha = today()->toDateString();
+        $this->tecnicoId = self::TECNICO_DE_LA_HOJA;
+    }
+
+    public function cerrarDiagnostico(): void
+    {
+        $this->reset('servicio', 'equipo', 'fecha', 'tecnicoId', 'descripcionFallo');
+        $this->resetValidation();
+    }
+
+    public function guardar(): void
+    {
+        abort_if($this->servicio === null, 409);
+        $servicio = $this->servicio;
+        $tecnicos = $this->tecnicos($servicio);
+        $this->descripcionFallo = trim($this->descripcionFallo);
+
+        $datos = $this->validate([
+            'fecha' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
+            'tecnicoId' => ['required', Rule::in(array_keys($tecnicos))],
+            'descripcionFallo' => ['required', 'string', 'max:3000'],
+        ], [
+            'required' => 'Completa este campo.',
+            'date_format' => 'Indica una fecha válida.',
+            'fecha.after_or_equal' => 'Indica una fecha válida.',
+            'tecnicoId.in' => 'Selecciona un técnico disponible.',
+            'max' => 'Usa hasta :max caracteres.',
+        ]);
+
+        $diagnostico = $servicio->diagnostico()->createOrFirst(['servicio_id' => $servicio->id], [
+            ...$this->equipo,
+            'registrado_por' => Auth::id(),
+            'fecha' => $datos['fecha'],
+            'departamento' => $servicio->departamento,
+            'descripcion_fallo' => $datos['descripcionFallo'],
+            'tecnico_asignado' => $tecnicos[$datos['tecnicoId']],
+        ]);
+
+        $this->mostrarResultado($servicio->id, $diagnostico->wasRecentlyCreated);
+    }
+
+    public function render(DiagnosticosTallerTable $table): View
+    {
+        $filters = $this->only(DiagnosticosTallerTable::FILTERS);
+        $filterErrors = Validator::make($filters, DiagnosticosTallerTable::filterRules($filters), DiagnosticosTallerTable::FILTER_MESSAGES)->errors();
+        $query = $table->query($filterErrors->isEmpty() ? [
+            ...$filters,
+            'buscar' => $this->buscar,
+            'sortColumn' => $this->sortColumn,
+            'sortDirection' => $this->sortDirection,
+        ] : []);
+        if ($filterErrors->isNotEmpty()) {
+            $query->whereRaw('1 = 0');
+        }
+
+        return view('livewire.taller.diagnostico.index', [
+            'servicios' => $query->paginate(12),
+            'columnas' => DiagnosticosTallerTable::COLUMNS,
+            'filters' => $filters,
+            'filterErrors' => $filterErrors,
+            'filterOptions' => $table->filterOptions(),
+            'equipoPrecargado' => $this->servicio === null ? [] : (new DiagnosticoTaller($this->equipo))->datosEquipo(),
+            'tecnicos' => $this->servicio === null ? [] : $this->tecnicos($this->servicio),
+        ]);
+    }
+
+    private function mostrarResultado(int $servicioId, bool $creado): void
+    {
+        $this->cerrarDiagnostico();
+        $this->servicioGuardadoId = $servicioId;
+        session()->flash('mensaje', $creado ? 'Diagnóstico registrado.' : 'Esta hoja de servicio ya tiene un diagnóstico.');
+    }
+
+    /** @return array<array-key, string> */
+    private function tecnicos(ServicioTaller $servicio): array
+    {
+        return [self::TECNICO_DE_LA_HOJA => $servicio->tecnico_asignado] + User::disponiblesParaTaller()
+            ->where('name', '<>', $servicio->tecnico_asignado)
+            ->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
+    }
+
+    private function colorDelEquipo(ServicioTaller $servicio, RegistrarEquipo $registro): ?string
+    {
+        $colorIngreso = $servicio->ingreso()->value('color');
+        if (filled($colorIngreso)) {
+            return $colorIngreso;
+        }
+
+        $inventario = $servicio->numero_inventario;
+        $serie = $servicio->numero_serie;
+        if (blank($inventario) && blank($serie)) {
+            return null;
+        }
+
+        $coincidencia = filled($inventario) ? $registro->buscarNumeroInventario($inventario) : $registro->buscarNumeroSerie($serie);
+        if (filled($inventario) && filled($serie)) {
+            $coincidencia->whereIn('id', $registro->buscarNumeroSerie($serie)->select('id'));
+        }
+
+        $colores = $coincidencia->limit(2)->pluck('color');
+
+        return $colores->count() === 1 ? $colores->first() : null;
+    }
+}

@@ -6,6 +6,7 @@ use Database\Factories\ServicioTallerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ServicioTaller extends Model
 {
@@ -28,6 +29,12 @@ class ServicioTaller extends Model
     public function ingreso(): BelongsTo
     {
         return $this->belongsTo(IngresoTaller::class);
+    }
+
+    /** @return HasOne<DiagnosticoTaller, $this> */
+    public function diagnostico(): HasOne
+    {
+        return $this->hasOne(DiagnosticoTaller::class, 'servicio_id');
     }
 
     public function folio(): string

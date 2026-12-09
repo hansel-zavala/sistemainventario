@@ -76,20 +76,20 @@
                 </div>
             @endif
             @if ($showColumns)
-                <div class="relative" @click.outside="if (menu === 'columns') menu = ''">
+                <div class="sm:relative" @click.outside="if (menu === 'columns') menu = ''">
                     <button type="button" class="secondary-button" @click="menu = menu === 'columns' ? '' : 'columns'"
                         :aria-expanded="menu === 'columns'" aria-controls="{{ $id }}-columns">
                         <x-icon name="columns" /> Columnas
                     </button>
                     <div id="{{ $id }}-columns" x-show="menu === 'columns'" style="display:none"
-                        class="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-line bg-surface py-2 shadow-lg">
+                        class="absolute inset-x-4 top-full z-20 mt-2 max-h-[50dvh] overflow-y-auto rounded-lg border border-line bg-surface py-2 shadow-lg sm:left-auto sm:right-0 sm:w-60">
                         <p class="border-b border-line px-4 pb-2 text-sm font-semibold">Mostrar columnas</p>
                         @foreach ($columns as $column => $label)
                             <label wire:key="{{ $id }}-column-option-{{ $column }}" class="flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-canvas">
                                 <input type="checkbox" wire:click="toggleColumn({{ \Illuminate\Support\Js::from($column) }})"
                                     @checked(in_array($column, $visibleColumns, true))
                                     @disabled(count($visibleColumns) === 1 && in_array($column, $visibleColumns, true))
-                                    wire:loading.attr="disabled" class="size-4 accent-blue-600">
+                                    wire:loading.attr="disabled" class="size-4 accent-accent">
                                 {{ $label }}
                             </label>
                         @endforeach
@@ -98,13 +98,13 @@
                 </div>
             @endif
             @isset($export)
-                <div class="relative" @click.outside="if (menu === 'export') menu = ''">
+                <div class="sm:relative" @click.outside="if (menu === 'export') menu = ''">
                     <button type="button" class="secondary-button disabled:cursor-not-allowed disabled:opacity-50" @disabled($exportDisabled) @click="menu = menu === 'export' ? '' : 'export'"
                         :aria-expanded="menu === 'export'" aria-controls="{{ $id }}-export">
                         <x-icon name="download" /> Exportar
                     </button>
                     <div id="{{ $id }}-export" x-show="menu === 'export' && ! @js($exportDisabled)" style="display:none"
-                        class="absolute right-0 z-20 mt-2 w-72 max-w-[calc(100vw-3rem)] rounded-lg border border-line bg-surface p-4 shadow-lg">
+                        class="absolute inset-x-4 top-full z-20 mt-2 rounded-lg border border-line bg-surface p-4 shadow-lg sm:left-auto sm:right-0 sm:w-72">
                         {{ $export }}
                     </div>
                 </div>

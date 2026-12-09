@@ -463,8 +463,7 @@ class Index extends Component
     /** @return Builder<User> */
     private function tecnicosDisponibles(): Builder
     {
-        return User::query()->where('activo', true)
-            ->whereHas('roles', fn (Builder $query) => $query->whereIn('name', ['Administrador', 'Técnico']));
+        return User::disponiblesParaTaller();
     }
 
     /** @return array<string, array<array-key, string>> */
