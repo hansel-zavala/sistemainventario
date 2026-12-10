@@ -6,19 +6,19 @@
 <div>
     <dialog wire:key="modal-nuevo-ingreso" wire:ignore.self x-data x-init="$el.showModal()"
         x-on:cancel.prevent="$refs.cerrarIngreso.click()" aria-labelledby="titulo-modal-ingreso" aria-describedby="descripcion-modal-ingreso"
-        class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-4xl overflow-hidden rounded-2xl border border-neutral-200 bg-white text-neutral-900 shadow-xl backdrop:bg-black/50">
+        class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl backdrop:bg-overlay">
         <form wire:submit="emitir" novalidate class="flex max-h-[calc(100dvh-2rem-2px)] flex-col">
-            <header class="flex shrink-0 items-start gap-3 border-b border-neutral-200 p-4 sm:px-5">
-                <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
+            <header class="flex shrink-0 items-start gap-3 border-b border-line p-4 sm:px-5">
+                <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-canvas">
                     <x-icon :name="$esBorrador ? 'edit' : 'entry'" class="size-4" />
                 </span>
                 <div class="min-w-0 flex-1">
                     <h2 id="titulo-modal-ingreso" class="text-lg font-semibold">{{ $esBorrador ? 'Continuar borrador' : 'Nuevo ingreso' }}</h2>
-                    <p id="descripcion-modal-ingreso" class="mt-0.5 text-xs text-neutral-600">Registra la recepción y las condiciones del equipo.</p>
+                    <p id="descripcion-modal-ingreso" class="mt-0.5 text-xs text-muted">Registra la recepción y las condiciones del equipo.</p>
                 </div>
                 <button type="button" x-ref="cerrarIngreso" wire:click="$parent.{{ $cerrarModal }}()"
                     wire:loading.attr="disabled" wire:target="guardarBorrador, emitir" autofocus aria-label="{{ $esBorrador ? 'Cerrar borrador' : 'Cerrar nuevo ingreso' }}"
-                    class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60">
+                    class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-60">
                     <x-icon name="close" class="size-4" />
                 </button>
             </header>
@@ -28,8 +28,8 @@
                 @include('livewire.taller.ingresos.campos')
             </div>
 
-            <footer class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-neutral-200 p-4 sm:px-5">
-                <p class="text-xs text-neutral-600"><span aria-hidden="true" class="text-red-700">*</span> Campos obligatorios para emitir la hoja</p>
+            <footer class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line p-4 sm:px-5">
+                <p class="text-xs text-muted"><span aria-hidden="true" class="text-red-700">*</span> Campos obligatorios para emitir la hoja</p>
                 <div class="ml-auto flex w-full flex-wrap justify-end gap-2 sm:w-auto">
                     <button type="button" wire:click="$parent.{{ $cerrarModal }}()"
                         wire:loading.attr="disabled" wire:target="guardarBorrador, emitir" class="secondary-button grow rounded-full sm:grow-0">

@@ -16,7 +16,7 @@
             $refs.tituloDetalle.focus();
         }))"
         x-on:cancel.prevent="$refs.cerrarDetalle.click()" aria-labelledby="titulo-modal-detalle-ingreso" aria-describedby="estado-modal-detalle-ingreso"
-        class="m-auto max-h-none w-fit max-w-[calc(100%-1.5rem)] overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl backdrop:bg-black/50 sm:max-w-[calc(100%-2rem)]">
+        class="m-auto max-h-none w-fit max-w-[calc(100%-1.5rem)] overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl backdrop:bg-overlay sm:max-w-[calc(100%-2rem)]">
         <div @class([
             'flex max-h-[calc(100dvh-1.5rem-2px)] w-[calc(100vw-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)] sm:w-[calc(100vw-2rem-2px)]',
             'max-w-4xl' => $editable || $altaAnterior,
@@ -24,7 +24,7 @@
         ])>
             <header class="shrink-0 border-b border-line px-4 py-3 sm:px-5 sm:py-4">
                 <div class="flex items-start gap-3">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink">
                         <x-icon name="audit" />
                     </span>
                     <div class="min-w-0 flex-1">

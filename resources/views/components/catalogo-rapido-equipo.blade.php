@@ -2,7 +2,7 @@
 
 <dialog wire:key="{{ $id }}" wire:ignore.self x-data x-init="$el.showModal()" x-on:cancel.prevent="$wire.cerrarModalCatalogo()"
     aria-labelledby="{{ $id }}-titulo"
-    class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl bg-surface p-6 shadow-xl backdrop:bg-black/50">
+    class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl bg-surface p-6 shadow-xl backdrop:bg-overlay">
     <div class="mb-4 flex items-center justify-between gap-3">
         <h2 id="{{ $id }}-titulo" class="text-lg font-bold text-ink">{{ match ($tipo) {
             'categoria' => 'Nueva categoría',

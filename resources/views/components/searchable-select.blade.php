@@ -35,12 +35,12 @@
             value="{{ $allLabel }}" placeholder="{{ $placeholder }}" :value="inputValue" :placeholder="selectedLabel || @js($placeholder)"
             @focus="focused = true" @blur="focused = false" @click="openMenu()"
             @input="search($event.target.value)" @keydown="handleKeydown($event)"
-            class="{{ $inputClass ?? 'min-h-11 w-full truncate rounded-full border border-line bg-surface py-2 pr-11 pl-4 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent' }}">
+            class="{{ $inputClass ?? 'min-h-11 w-full truncate rounded-full border border-line bg-surface py-2 pr-11 pl-4 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus' }}">
         <button type="button" tabindex="-1" aria-label="Mostrar opciones de {{ $label }}" @disabled($disabled)
             aria-controls="{{ $id }}-options" :aria-expanded="open"
             @mousedown.prevent @click="toggleMenu()"
             @class([
-                'absolute inset-y-0 right-0 flex cursor-pointer items-center justify-center rounded-full text-neutral-500 disabled:cursor-not-allowed',
+                'absolute inset-y-0 right-0 flex cursor-pointer items-center justify-center rounded-full text-muted disabled:cursor-not-allowed',
                 'w-11 hover:text-ink' => ! $catalog,
                 'w-9' => $catalog,
             ])>
@@ -56,7 +56,7 @@
         x-anchor.bottom-start.fixed.offset.4="$refs.control"
         :style="{ '--control-width': controlWidth + 'px' }"
         @class([
-            'fixed inset-auto z-40 m-0 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-2 text-sm text-neutral-900 shadow-lg',
+            'fixed inset-auto z-40 m-0 overflow-y-auto rounded-2xl border border-line bg-surface p-2 text-sm text-ink shadow-lg',
             'max-h-[min(16rem,40dvh)] w-[min(max(var(--control-width),13rem),calc(100vw-1rem))]' => ! $catalog,
             'max-h-[min(16rem,45dvh)] w-(--control-width)' => $catalog,
         ])>
@@ -64,9 +64,9 @@
             <template x-for="(option, index) in matches" :key="option.value">
                 <li :id="optionId(option)" role="option" :aria-selected="option.value === selectedValue"
                     @mousedown.prevent @click="choose(option)"
-                    :class="index === activeIndex || option.value === selectedValue ? 'bg-neutral-100' : ''"
+                    :class="index === activeIndex || option.value === selectedValue ? 'bg-accent-soft text-accent-ink' : ''"
                     @class([
-                        'flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-lg py-1 hover:bg-neutral-100',
+                        'flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-lg py-1 hover:bg-canvas',
                         'px-3' => ! $catalog,
                         'px-7' => $catalog,
                     ])>

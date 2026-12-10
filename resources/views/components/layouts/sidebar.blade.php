@@ -56,7 +56,7 @@
 
     <div class="sidebar-account flex shrink-0 items-center gap-1 border-t border-line bg-canvas p-4">
         <a href="{{ route('perfil.show') }}" data-tooltip="Ver perfil" aria-label="Ver perfil" title="Ver perfil" @if(request()->routeIs('perfil.*')) aria-current="page" @endif class="sidebar-profile flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg p-1 hover:bg-accent-soft aria-[current=page]:bg-accent-soft">
-            <span aria-hidden="true" class="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+            <span aria-hidden="true" class="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent-ink">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
             <div class="sidebar-label min-w-0">
                 <p class="truncate text-sm font-semibold" title="{{ auth()->user()->name }}">{{ auth()->user()->name }}</p>
                 <p class="truncate text-xs text-muted">{{ auth()->user()->getRoleNames()->implode(', ') ?: 'Sin rol asignado' }}</p>

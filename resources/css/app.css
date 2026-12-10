@@ -17,6 +17,18 @@
     --color-line: var(--app-line);
     --color-accent: var(--app-accent);
     --color-accent-soft: var(--app-accent-soft);
+    --color-accent-ink: var(--app-accent-ink);
+    --color-accent-hover: var(--app-accent-hover);
+    --color-on-accent: var(--app-on-accent);
+    --color-focus: var(--app-focus);
+    --color-field: var(--app-input);
+    --color-field-border: var(--app-input-border);
+    --color-field-disabled: var(--app-input-disabled);
+    --color-table-heading: var(--app-table-heading);
+    --color-table-hover: var(--app-table-hover);
+    --color-overlay: var(--app-overlay);
+    --color-neutral-state: var(--app-neutral-state);
+    --color-neutral-state-ink: var(--app-neutral-state-ink);
 }
 
 :root {
@@ -27,6 +39,18 @@
     --app-line: #e1e7ef;
     --app-accent: #175cba;
     --app-accent-soft: #eaf2ff;
+    --app-accent-ink: var(--app-accent);
+    --app-accent-hover: #144d9a;
+    --app-on-accent: #ffffff;
+    --app-focus: var(--app-accent);
+    --app-input: var(--app-canvas);
+    --app-input-border: var(--app-line);
+    --app-input-disabled: var(--app-canvas);
+    --app-table-heading: var(--app-canvas);
+    --app-table-hover: var(--app-canvas);
+    --app-overlay: rgb(0 0 0 / 0.5);
+    --app-neutral-state: var(--color-gray-100);
+    --app-neutral-state-ink: var(--color-gray-700);
 }
 
 @layer components {
@@ -38,13 +62,13 @@
         font-family: 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
     }
 
-    .app-shell :where(a, button, input, summary):focus-visible {
-        outline: 2px solid var(--app-accent);
+    .app-shell :where(a, button, input, select, textarea, summary):focus-visible {
+        outline: 2px solid var(--app-focus);
         outline-offset: 3px;
     }
 
     .icon-button {
-        @apply inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-accent;
+        @apply inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-accent-ink;
     }
 
     .nav-link {
@@ -52,11 +76,11 @@
     }
 
     .nav-link[aria-current='page'] {
-        @apply bg-accent text-white hover:bg-accent hover:text-white;
+        @apply bg-accent text-on-accent hover:bg-accent-hover hover:text-on-accent;
     }
 
     .nav-group-active {
-        @apply text-accent;
+        @apply text-accent-ink;
     }
 
     .nav-chevron {
@@ -87,7 +111,11 @@
     }
 
     .profile-input {
-        @apply min-h-12 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink;
+        @apply min-h-12 w-full rounded-lg border border-field-border bg-field px-4 py-3 text-sm text-ink;
+
+        &[readonly], &:disabled {
+            @apply bg-field-disabled;
+        }
     }
 
     .inventory-catalog-select {
@@ -101,7 +129,7 @@
         }
 
         .inventory-catalog-select::picker(select) {
-            @apply overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-2 text-sm text-neutral-900 shadow-lg;
+            @apply overflow-y-auto rounded-2xl border border-line bg-surface p-2 text-sm text-ink shadow-lg;
             inline-size: anchor-size(inline);
             max-block-size: min(16rem, 45dvh);
             margin-block: 0.25rem;
@@ -118,7 +146,7 @@
         }
 
         .inventory-catalog-select > option:is(:hover, :focus-visible, :checked) {
-            @apply bg-neutral-100;
+            @apply bg-accent-soft;
         }
 
         .inventory-catalog-select > option::checkmark {
@@ -128,7 +156,7 @@
     }
 
     .primary-button {
-        @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60;
+        @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .secondary-button {
@@ -184,7 +212,7 @@
         border: 1px solid var(--app-line);
         border-radius: 0.75rem;
         background: var(--app-surface);
-        box-shadow: 0 12px 35px #24374620;
+        box-shadow: 0 12px 35px color-mix(in srgb, var(--app-overlay) 30%, transparent);
     }
 
     [data-sidebar-compact='true'] .nav-flyout-heading {

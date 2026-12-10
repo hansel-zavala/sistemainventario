@@ -10,10 +10,10 @@
 
 <dialog wire:key="modal-servicio-{{ $token }}" wire:ignore.self x-data x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarServicio.click()" aria-labelledby="titulo-servicio"
-    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl backdrop:bg-black/50 sm:w-[calc(100%-2rem)]">
+    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl backdrop:bg-overlay sm:w-[calc(100%-2rem)]">
     <form wire:submit="guardar" novalidate class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
         <header class="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
-            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><x-icon name="audit" /></span>
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink"><x-icon name="audit" /></span>
             <div class="min-w-0 grow">
                 <h2 id="titulo-servicio" class="text-lg font-semibold">Nueva hoja de servicio</h2>
                 <p class="text-xs text-muted">Registra la atención técnica y los trabajos realizados al equipo.</p>
@@ -26,13 +26,13 @@
             <section aria-labelledby="origen-servicio" class="rounded-xl border border-line bg-canvas/60 p-3 sm:p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 id="origen-servicio" class="flex items-center gap-2 text-sm font-semibold">
-                        <x-icon name="audit" class="size-4 text-accent" /> Ingreso o equipo relacionado <span class="text-xs font-normal text-muted">Opcional</span>
+                        <x-icon name="audit" class="size-4 text-accent-ink" /> Ingreso o equipo relacionado <span class="text-xs font-normal text-muted">Opcional</span>
                     </h3>
                     @if ($equipoSoloLectura)<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Vinculado</span>@endif
                 </div>
                 @if ($equipoSoloLectura)
                     <div class="mt-3 flex items-center gap-3 rounded-lg bg-surface p-3">
-                        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+                        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-ink">
                             <x-icon :name="$ingreso ? 'audit' : 'monitor'" class="size-4" />
                         </span>
                         <div class="min-w-0 text-sm wrap-anywhere">
@@ -58,7 +58,7 @@
                                 <li wire:key="resultado-servicio-ingreso-{{ $resultado->id }}">
                                     <button type="button" wire:click="seleccionarIngreso({{ $resultado->id }})" wire:loading.attr="disabled"
                                         class="w-full cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 text-left text-sm wrap-anywhere hover:bg-accent-soft">
-                                        <span class="font-semibold text-accent">Ingreso {{ $resultado->folio }}</span> · {{ $resultado->tipo_equipo }} · {{ $resultado->departamento_nombre }}
+                                        <span class="font-semibold text-accent-ink">Ingreso {{ $resultado->folio }}</span> · {{ $resultado->tipo_equipo }} · {{ $resultado->departamento_nombre }}
                                     </button>
                                 </li>
                             @endforeach
@@ -66,7 +66,7 @@
                                 <li wire:key="resultado-servicio-equipo-{{ $equipoEncontrado->id }}">
                                     <button type="button" wire:click="seleccionarEquipoInventario({{ $equipoEncontrado->id }})" wire:loading.attr="disabled"
                                         class="w-full cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 text-left text-sm wrap-anywhere hover:bg-accent-soft">
-                                        <span class="font-semibold text-accent">Inventario {{ $equipoEncontrado->numero_inventario }}</span>
+                                        <span class="font-semibold text-accent-ink">Inventario {{ $equipoEncontrado->numero_inventario }}</span>
                                         · {{ $equipoEncontrado->tipoEquipo->nombre }} · {{ $equipoEncontrado->marca->nombre }} {{ $equipoEncontrado->modelo }}
                                         · {{ $equipoEncontrado->departamento->nombre }}
                                     </button>
@@ -88,7 +88,7 @@
                 @php($soloLectura = $seccion === 'equipo' && $equipoSoloLectura)
                 <section wire:key="seccion-servicio-{{ $seccion }}-{{ $soloLectura ? 'vinculada' : 'editable' }}" aria-labelledby="titulo-servicio-{{ $seccion }}" class="space-y-2">
                     <div class="flex items-center gap-2.5">
-                        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><x-icon :name="$icono" class="size-4" /></span>
+                        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-ink"><x-icon :name="$icono" class="size-4" /></span>
                         <div class="min-w-0 grow">
                             <h3 id="titulo-servicio-{{ $seccion }}" class="text-sm font-semibold">{{ $titulo }}</h3>
                             <p class="text-xs text-muted">{{ $descripcion }}</p>
@@ -114,11 +114,11 @@
                                         <x-icon name="lock" class="pointer-events-none absolute top-3.5 right-3 size-3.5 text-muted" />
                                         @if ($tipo === 'textarea')
                                             <textarea id="servicio-{{ $campo }}" readonly rows="2" aria-describedby="servicio-equipo-protegido"
-                                                class="profile-input cursor-default border-slate-200 bg-slate-100 pr-9 text-slate-700">{{ filled($equipoVinculado[$campo]) ? $equipoVinculado[$campo] : 'No registrado' }}</textarea>
+                                                class="profile-input cursor-default border-line bg-canvas pr-9 text-ink">{{ filled($equipoVinculado[$campo]) ? $equipoVinculado[$campo] : 'No registrado' }}</textarea>
                                         @else
                                             <input id="servicio-{{ $campo }}" type="text" readonly aria-describedby="servicio-equipo-protegido"
                                                 value="{{ filled($equipoVinculado[$campo]) ? $equipoVinculado[$campo] : 'No registrado' }}"
-                                                class="profile-input cursor-default rounded-full border-slate-200 bg-slate-100 pr-9 text-slate-700">
+                                                class="profile-input cursor-default rounded-full border-line bg-canvas pr-9 text-ink">
                                         @endif
                                     </div>
                                 @elseif ($tipo === 'select')

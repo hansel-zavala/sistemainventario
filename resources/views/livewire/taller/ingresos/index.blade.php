@@ -78,7 +78,7 @@
         </x-slot:filterChips>
 
         @forelse ($ingresos as $ingreso)
-            <tr wire:key="ingresos-taller-row-{{ $ingreso->id }}" class="hover:bg-canvas/60 focus-within:bg-canvas/60">
+            <tr wire:key="ingresos-taller-row-{{ $ingreso->id }}" class="hover:bg-table-hover focus-within:bg-table-hover">
                 @foreach ($visibleColumns as $column)
                     <td wire:key="ingresos-taller-cell-{{ $ingreso->id }}-{{ $column }}" class="px-4 py-3 text-sm text-ink">
                         @switch($column)

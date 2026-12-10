@@ -1,8 +1,8 @@
 <dialog wire:key="formulario-diagnostico-{{ $servicio->id }}" wire:ignore.self x-data x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarDiagnostico.click()" aria-labelledby="titulo-diagnostico"
-    class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[43rem] overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl backdrop:bg-black/50 sm:px-5">
+    class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[43rem] overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl backdrop:bg-overlay sm:px-5">
     <header class="flex items-center gap-3 border-b border-line pb-4">
-        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><x-icon name="search" /></span>
+        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink"><x-icon name="search" /></span>
         <div class="min-w-0 grow">
             <h2 id="titulo-diagnostico" class="text-lg font-semibold">Nuevo diagnóstico técnico</h2>
             <p class="mt-0.5 text-xs text-muted">Hoja de servicio {{ $servicio->folio() }} · {{ $servicio->departamento }}</p>

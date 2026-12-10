@@ -3,11 +3,11 @@
     <div class="mb-6 flex items-center justify-between">
 
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-ink">
                 Marcas
             </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-muted">
                 Administración de marcas utilizadas en el inventario.
             </p>
         </div>
@@ -15,7 +15,7 @@
         <button
             type="button"
             wire:click="crearMarca"
-            class="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
         >
             + Nueva marca
         </button>
@@ -75,7 +75,7 @@
         </x-slot:filterChips>
 
         @forelse ($marcas as $marca)
-            <tr wire:key="marcas-row-{{ $marca->id }}" class="hover:bg-canvas/60">
+            <tr wire:key="marcas-row-{{ $marca->id }}" class="hover:bg-table-hover">
                 @foreach (\App\Services\MarcasTable::values($marca) as $column => $value)
                     @continue(! in_array($column, $visibleColumns, true))
                     <td wire:key="marcas-cell-{{ $marca->id }}-{{ $column }}" class="px-4 py-3 text-ink">
@@ -90,7 +90,7 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     <div class="flex justify-end gap-1">
-                        <button type="button" wire:click="editarMarca({{ $marca->id }})" class="icon-button text-blue-600"
+                        <button type="button" wire:click="editarMarca({{ $marca->id }})" class="icon-button text-accent-ink"
                             title="Editar marca" aria-label="Editar marca {{ $marca->nombre }}"><x-icon name="edit" /></button>
                         <button type="button" wire:click="cambiarEstado({{ $marca->id }})" wire:loading.attr="disabled"
                             wire:confirm="¿Desea {{ $marca->activo ? 'desactivar' : 'activar' }} la marca {{ $marca->nombre }}?"

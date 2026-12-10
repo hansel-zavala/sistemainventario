@@ -5,11 +5,11 @@
 
         <div>
 
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-ink">
                 Salidas de inventario
             </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-muted">
                 Registro de artículos que salen del inventario.
             </p>
 
@@ -19,7 +19,7 @@
         <button
             type="button"
             wire:click="nuevaSalida"
-            class="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
         >
             + Nueva salida
         </button>

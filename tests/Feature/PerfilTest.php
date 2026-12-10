@@ -36,6 +36,7 @@ class PerfilTest extends TestCase
     }
 
     #[TestWith(['GET', 'perfil.show'])]
+    #[TestWith(['GET', 'perfil.apariencia'])]
     #[TestWith(['GET', 'administracion.configuracion'])]
     #[TestWith(['PATCH', 'perfil.update'])]
     #[TestWith(['PUT', 'perfil.password.update'])]
@@ -67,7 +68,12 @@ class PerfilTest extends TestCase
 
         $response = $this->get(route('perfil.show'))->assertOk()
             ->assertSee('Buscar módulo')->assertSee('Recargas de tinta')->assertSee('Cerrar sesión')
-            ->assertSee('Las notificaciones estarán disponibles próximamente.');
+            ->assertSee('Las notificaciones estarán disponibles próximamente.')
+            ->assertSee(route('perfil.apariencia'))
+            ->assertSee('data-appearance-user="'.$usuario->id.'"', false);
+
+        $this->get(route('perfil.apariencia'))->assertOk()
+            ->assertSeeInOrder(['Modo de apariencia', 'Paleta de colores', 'Restablecer apariencia']);
 
         if ($canAdminister) {
             $response->assertSee(route('administracion.usuarios'))->assertSee(route('administracion.auditorias'));

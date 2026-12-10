@@ -1,29 +1,15 @@
-<x-layouts.app title="Configuración">
-    @php
-        $modes = [
-            'light' => ['Claro', 'sun'],
-            'dark' => ['Oscuro', 'moon'],
-            'system' => ['Sistema', 'monitor'],
-        ];
-        $palettes = [
-            'azul-institucional' => ['Azul institucional', 'El azul de la identidad institucional.'],
-            'azul-petroleo' => ['Azul petróleo', 'Azul profundo con un matiz gris.'],
-            'verde-esmeralda' => ['Verde esmeralda', 'Verde frío con superficies claras y suaves.'],
-            'indigo-profundo' => ['Índigo profundo', 'Azul violáceo con acentos definidos.'],
-            'gris-grafito' => ['Gris grafito', 'Tonos neutros de gris y carbón.'],
-            'verde-oliva' => ['Verde oliva', 'Verde apagado con matices naturales.'],
-            'violeta-elegante' => ['Violeta elegante', 'Violeta intenso sobre tonos lavanda.'],
-            'terracota-suave' => ['Terracota suave', 'Tonos cálidos de arcilla y crema.'],
-            'turquesa-oscuro' => ['Turquesa oscuro', 'Turquesa profundo con matices verdes.'],
-        ];
-    @endphp
+@php
+    $personal = $personal ?? false;
+    $title = $personal ? 'Apariencia' : 'Configuración';
+    $appearance = config('appearance');
+@endphp
 
-    <div data-appearance-settings data-user-id="{{ auth()->id() }}" data-theme="light" data-palette="azul-institucional"
+<x-layouts.app :title="$title">
+    <div data-appearance-settings
         class="appearance-settings mx-auto flex max-w-6xl flex-col gap-4 rounded-2xl border border-line bg-canvas p-3 text-ink sm:gap-5 sm:p-5">
-        @include('administracion.configuracion.appearance-script')
 
         <header class="appearance-header relative isolate overflow-hidden rounded-2xl border border-line p-5 shadow-sm sm:p-6">
-            <div aria-hidden="true" class="pointer-events-none absolute -top-28 -right-12 -z-10 hidden size-72 text-accent opacity-[0.12] sm:block">
+            <div aria-hidden="true" class="pointer-events-none absolute -top-28 -right-12 -z-10 hidden size-72 text-accent-ink opacity-[0.12] sm:block">
                 <div class="absolute inset-0 rounded-full border border-current"></div>
                 <div class="absolute inset-6 rounded-full border border-current"></div>
                 <div class="absolute inset-12 rounded-full border border-current"></div>
@@ -35,8 +21,8 @@
                     <x-icon name="settings" class="size-6 sm:size-7" />
                 </span>
                 <div class="min-w-0">
-                    <p class="appearance-emphasis text-xs font-semibold uppercase tracking-wider">Administración y personalización</p>
-                    <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Configuración</h1>
+                    <p class="appearance-emphasis text-xs font-semibold uppercase tracking-wider">{{ $personal ? 'Mi perfil' : 'Administración y personalización' }}</p>
+                    <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{{ $title }}</h1>
                     <p class="appearance-header-description mt-1 text-sm">Administra las preferencias visuales de tu cuenta.</p>
                 </div>
             </div>
@@ -68,9 +54,9 @@
                     <p id="appearance-mode-help" class="mt-1 mb-3 text-sm text-muted">El modo Sistema sigue la apariencia de tu dispositivo.</p>
 
                     <div class="appearance-options">
-                        @foreach ($modes as $mode => [$label, $icon])
+                        @foreach ($appearance['modes'] as $mode => [$label, $icon])
                             <label class="appearance-option flex min-w-0 cursor-pointer flex-col gap-2.5 rounded-xl border border-line bg-surface p-2.5 motion-safe:transition-[border-color]">
-                                <input type="radio" name="appearance-mode" value="{{ $mode }}" data-appearance-preference="mode" class="sr-only" @checked($mode === 'system')>
+                                <input type="radio" name="appearance-mode" value="{{ $mode }}" data-appearance-preference="mode" class="sr-only" @checked($mode === $appearance['defaults']['mode'])>
                                 @include('administracion.configuracion.mode-preview', ['mode' => $mode])
                                 <span class="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
                                     <x-icon :name="$icon" class="size-4" />
@@ -87,14 +73,14 @@
                 <fieldset aria-describedby="appearance-palette-help" class="mt-5 min-w-0 border-t border-line pt-4">
                     <legend class="sr-only">Paleta de colores</legend>
                     <h3 aria-hidden="true" class="text-base font-semibold">Paleta de colores</h3>
-                    <p id="appearance-palette-help" class="mt-1 mb-3 text-sm text-muted">Elige los colores de la vista previa.</p>
+                    <p id="appearance-palette-help" class="mt-1 mb-3 text-sm text-muted">Elige los colores de la interfaz.</p>
 
                     <div class="appearance-options">
-                        @foreach ($palettes as $palette => [$label, $description])
+                        @foreach ($appearance['palettes'] as $palette => [$label, $description])
                             <label class="appearance-option flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl border border-line bg-surface p-2.5 motion-safe:transition-[border-color]">
                                 <input type="radio" name="appearance-palette" value="{{ $palette }}" data-appearance-preference="palette"
                                     aria-labelledby="appearance-palette-{{ $palette }}" aria-describedby="appearance-description-{{ $palette }}"
-                                    class="sr-only" @checked($palette === 'azul-institucional')>
+                                    class="sr-only" @checked($palette === $appearance['defaults']['palette'])>
                                 <span data-appearance-swatches data-palette="{{ $palette }}" aria-hidden="true" class="appearance-swatches grid grid-cols-4 gap-1">
                                     <span class="appearance-swatch-background h-5 rounded-md"></span>
                                     <span class="appearance-swatch-surface h-5 rounded-md"></span>

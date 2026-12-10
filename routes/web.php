@@ -94,6 +94,9 @@ Route::middleware('auth')->group(function () {
         ->defaults('module', 'unidades-medida')->name('catalogos.unidades-medida.exportar');
 
     Route::get('/mi-perfil', [PerfilController::class, 'show'])->name('perfil.show');
+    Route::get('/mi-perfil/apariencia', function () {
+        return view('administracion.configuracion.index', ['personal' => true]);
+    })->name('perfil.apariencia');
     Route::patch('/mi-perfil', [PerfilController::class, 'update'])->name('perfil.update');
     Route::put('/mi-perfil/contrasena', [PerfilController::class, 'updatePassword'])
         ->middleware('throttle:profile-password')->name('perfil.password.update');

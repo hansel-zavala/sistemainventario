@@ -2,10 +2,10 @@
 <div>
     {{-- Encabezado --}}
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">
+        <h1 class="text-2xl font-bold text-ink">
             Devoluciones de activos
         </h1>
-        <p class="mt-1 text-sm text-gray-500">
+        <p class="mt-1 text-sm text-muted">
             Controle devoluciones parciales y completas.
         </p>
     </div>
@@ -110,14 +110,14 @@
 
     {{-- Modal de devolución --}}
     @if ($mostrarModal && $prestamoSeleccionado)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-black/50 px-4 py-8">
-            <div class="mx-auto w-full max-w-4xl rounded-xl bg-white p-6 shadow-xl">
+        <div class="fixed inset-0 z-50 overflow-y-auto bg-overlay px-4 py-8">
+            <div class="mx-auto w-full max-w-4xl rounded-xl bg-surface p-6 shadow-xl">
                 <div class="mb-5 flex items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-xl font-bold text-gray-800">
+                        <h2 class="text-xl font-bold text-ink">
                             Registrar devolución
                         </h2>
-                        <p class="mt-1 text-sm text-gray-500">
+                        <p class="mt-1 text-sm text-muted">
                             Préstamo #{{ $prestamoSeleccionado->id }}
                             — {{ $prestamoSeleccionado->persona_recibe }}
                         </p>
@@ -126,7 +126,7 @@
                     <button
                         type="button"
                         wire:click="cerrarModal"
-                        class="text-2xl text-gray-400 hover:text-gray-600"
+                        class="text-2xl text-muted hover:text-muted"
                     >
                         ×
                     </button>
@@ -163,21 +163,21 @@
 
                         <div
                             wire:key="detalle-devolucion-{{ $detalle->id }}"
-                            class="rounded-xl border border-gray-200 p-4"
+                            class="rounded-xl border border-line p-4"
                         >
                             <label class="flex items-start gap-3">
                                 <input
                                     type="checkbox"
                                     wire:model.live="seleccionados.{{ $detalle->id }}"
-                                    class="mt-1 rounded border-gray-300"
+                                    class="mt-1 rounded border-field-border"
                                 >
 
                                 <span class="flex-1">
-                                    <span class="block font-semibold text-gray-800">
+                                    <span class="block font-semibold text-ink">
                                         {{ $nombreActivo }}
                                     </span>
 
-                                    <span class="mt-1 block text-sm text-gray-500">
+                                    <span class="mt-1 block text-sm text-muted">
                                         Pendiente de devolución:
                                         {{ number_format($detalle->cantidad_pendiente, 2) }}
                                     </span>
@@ -187,7 +187,7 @@
                             @if ($seleccionados[$detalle->id] ?? false)
                                 <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                                     <div>
-                                        <label class="mb-1 block text-sm font-medium text-gray-700">
+                                        <label class="mb-1 block text-sm font-medium text-ink">
                                             Cantidad que devuelve *
                                         </label>
 
@@ -198,14 +198,14 @@
                                                 max="{{ $detalle->cantidad_pendiente }}"
                                                 step="{{ $permiteDecimales ? '0.01' : '1' }}"
                                                 wire:model="cantidades.{{ $detalle->id }}"
-                                                class="w-full rounded-lg border border-gray-300 px-4 py-2"
+                                                class="w-full rounded-lg border border-field-border px-4 py-2"
                                             >
                                         @else
                                             <input
                                                 type="number"
                                                 value="1"
                                                 readonly
-                                                class="w-full rounded-lg border border-gray-200 bg-gray-100 px-4 py-2"
+                                                class="w-full rounded-lg border border-line bg-canvas px-4 py-2"
                                             >
                                         @endif
 
@@ -217,7 +217,7 @@
                                     </div>
 
                                     <div>
-                                        <label class="mb-1 block text-sm font-medium text-gray-700">
+                                        <label class="mb-1 block text-sm font-medium text-ink">
                                             Observaciones
                                         </label>
 
@@ -225,7 +225,7 @@
                                             wire:model="observacionesDetalle.{{ $detalle->id }}"
                                             rows="2"
                                             placeholder="Estado en que se recibe..."
-                                            class="w-full rounded-lg border border-gray-300 px-4 py-2"
+                                            class="w-full rounded-lg border border-field-border px-4 py-2"
                                         ></textarea>
 
                                         @error("observacionesDetalle.$detalle->id")
@@ -239,11 +239,11 @@
                         </div>
                     @endforeach
 
-                    <div class="flex justify-end gap-3 border-t border-gray-100 pt-5">
+                    <div class="flex justify-end gap-3 border-t border-line pt-5">
                         <button
                             type="button"
                             wire:click="cerrarModal"
-                            class="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+                            class="rounded-lg border border-field-border px-4 py-2 text-ink hover:bg-canvas"
                         >
                             Cancelar
                         </button>
@@ -252,7 +252,7 @@
                             type="submit"
                             wire:loading.attr="disabled"
                             wire:target="guardarDevolucion"
-                            class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                            class="rounded-lg bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                         >
                             Confirmar devolución
                         </button>

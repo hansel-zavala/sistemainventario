@@ -63,7 +63,7 @@
             <div class="mt-2 flex flex-wrap justify-end gap-2">
                 @if ($puedeRegistrar)
                     <button type="button" wire:click="abrirDevolucion({{ $prestamo->id }})"
-                        class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-ink px-3 text-sm font-medium text-white hover:brightness-90">
+                        class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-ink px-3 text-sm font-medium text-surface hover:brightness-90">
                         <x-icon name="plus" class="size-4" />
                         Registrar devolución
                     </button>

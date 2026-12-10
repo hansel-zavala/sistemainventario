@@ -7,33 +7,33 @@
     ]);
     $coloresSeleccionados = 0;
     $nivelesValidos = 0;
-    $claseControl = 'min-h-11 w-full rounded-full border border-slate-300 bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-invalid:border-red-600';
+    $claseControl = 'min-h-11 w-full rounded-full border border-field-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-red-600';
     $claseSelector = $claseControl.' truncate pr-9 pl-4';
     $claseError = 'mt-1 text-sm text-red-700';
 @endphp
 
 <dialog wire:key="modal-nueva-recarga" wire:ignore.self x-data x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarRecarga.click()" aria-labelledby="recarga-titulo" aria-describedby="recarga-descripcion"
-    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-[44rem] overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-black/50 sm:w-[calc(100%-2rem)]">
+    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-[44rem] overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-overlay sm:w-[calc(100%-2rem)]">
     <form wire:submit="guardarRecarga" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
-        <header class="flex shrink-0 items-start gap-3 border-b border-neutral-200 bg-surface px-4 py-4 text-neutral-900 sm:gap-4 sm:px-6 sm:py-5">
-            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-neutral-100 text-neutral-700">
+        <header class="flex shrink-0 items-start gap-3 border-b border-line bg-surface px-4 py-4 text-ink sm:gap-4 sm:px-6 sm:py-5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-ink">
                 <x-icon name="refill" />
             </span>
             <div class="min-w-0 flex-1">
                 <h2 id="recarga-titulo" class="text-lg leading-tight font-semibold sm:text-xl">Nueva recarga de tinta</h2>
-                <p id="recarga-descripcion" class="mt-1 text-sm text-neutral-600">Registra los colores recargados en una impresora.</p>
+                <p id="recarga-descripcion" class="mt-1 text-sm text-muted">Registra los colores recargados en una impresora.</p>
             </div>
             <button type="button" x-ref="cerrarRecarga" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarRecarga"
-                aria-label="Cerrar nueva recarga" class="icon-button rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-neutral-700 disabled:opacity-60">
+                aria-label="Cerrar nueva recarga" class="icon-button rounded-full text-muted hover:bg-canvas hover:text-ink focus-visible:outline-focus disabled:opacity-60">
                 <x-icon name="close" class="size-4" />
             </button>
         </header>
 
-        <div class="min-h-0 divide-y divide-neutral-200 overflow-y-auto overscroll-contain">
+        <div class="min-h-0 divide-y divide-line overflow-y-auto overscroll-contain">
             <section aria-labelledby="recarga-impresora-titulo" class="space-y-3 px-4 py-4 sm:px-6">
                 <h3 id="recarga-impresora-titulo" class="flex items-center gap-2 text-base font-semibold">
-                    <x-icon name="devices" class="size-4 text-neutral-600" /> Datos de la impresora
+                    <x-icon name="devices" class="size-4 text-muted" /> Datos de la impresora
                 </h3>
                 <div>
                     <label for="recarga-impresora" class="mb-1 block text-sm font-medium">
@@ -53,7 +53,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <h3 id="recarga-tintas-titulo" class="text-base font-semibold">Tintas utilizadas</h3>
                     <button type="button" wire:click="agregarDetalle" wire:loading.attr="disabled" wire:target="agregarDetalle, eliminarDetalle, guardarRecarga"
-                        class="secondary-button rounded-full border-accent/25 text-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60">
+                        class="secondary-button rounded-full border-accent/25 text-accent-ink hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60">
                         <x-icon name="plus" class="size-4" /> Agregar color
                     </button>
                 </div>
@@ -88,7 +88,7 @@
                     <div wire:key="{{ $fila }}" role="group" aria-labelledby="{{ $fila }}-titulo" class="overflow-hidden rounded-xl border border-line">
                         <div class="flex min-h-11 items-center justify-between gap-2 border-b border-line bg-canvas px-3 sm:px-4">
                             <h4 id="{{ $fila }}-titulo" class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 py-2 text-sm font-semibold">
-                                <x-icon name="drop" class="size-4 text-accent" /> Color {{ $loop->iteration }}
+                                <x-icon name="drop" class="size-4 text-accent-ink" /> Color {{ $loop->iteration }}
                                 @if ($color)
                                     <span class="inline-flex min-w-0 items-center gap-1.5 font-normal text-muted wrap-anywhere">
                                         <span class="size-2 shrink-0 rounded-full {{ $claseColor }}" aria-hidden="true"></span>{{ $color }}

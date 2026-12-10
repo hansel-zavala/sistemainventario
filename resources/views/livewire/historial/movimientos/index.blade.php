@@ -1,7 +1,7 @@
 <div>
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">Historial de movimientos</h1>
-        <p class="mt-1 text-sm text-gray-500">Consulta centralizada de los movimientos realizados en el Departamento de Informática.</p>
+        <h1 class="text-2xl font-bold text-ink">Historial de movimientos</h1>
+        <p class="mt-1 text-sm text-muted">Consulta centralizada de los movimientos realizados en el Departamento de Informática.</p>
     </div>
 
     @php
@@ -34,7 +34,7 @@
             'devolucion' => ['titulo' => 'Devolución de artículo', 'icono' => 'return', 'fondo' => 'bg-teal-100', 'texto' => 'text-teal-800'],
             'recarga' => ['titulo' => 'Recarga de tinta', 'icono' => 'refill', 'fondo' => 'bg-indigo-100', 'texto' => 'text-indigo-800'],
         ];
-        $indicadorGenerico = ['titulo' => 'Movimiento de inventario', 'icono' => 'movements', 'fondo' => 'bg-slate-100', 'texto' => 'text-slate-700'];
+        $indicadorGenerico = ['titulo' => 'Movimiento de inventario', 'icono' => 'movements', 'fondo' => 'bg-neutral-state', 'texto' => 'text-neutral-state-ink'];
     @endphp
 
     @if ($movimientoSeleccionado && ! $detalleMovimiento)
@@ -83,31 +83,31 @@
 
         @forelse ($eventosHistorial as $evento)
             @php($indicador = $indicadores[$evento->tipo] ?? $indicadorGenerico)
-            <tr wire:key="historial-{{ $evento->fuente }}-{{ $evento->origen_id }}" class="hover:bg-gray-50">
-                <td class="whitespace-nowrap px-5 py-4 text-gray-600">{{ \Illuminate\Support\Carbon::parse($evento->fecha)->format('d/m/Y H:i') }}</td>
+            <tr wire:key="historial-{{ $evento->fuente }}-{{ $evento->origen_id }}" class="hover:bg-table-hover">
+                <td class="whitespace-nowrap px-5 py-4 text-muted">{{ \Illuminate\Support\Carbon::parse($evento->fecha)->format('d/m/Y H:i') }}</td>
                 <td class="px-5 py-4">
                     <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $indicador['fondo'] }} {{ $indicador['texto'] }}">
                         {{ \App\Services\HistorialMovimientosTable::TYPES[$evento->tipo] ?? $evento->tipo }}
                     </span>
                 </td>
                 <td class="px-5 py-4">
-                    <div class="font-medium text-gray-800">{{ $evento->articulo }}</div>
-                    <div class="mt-1 text-xs text-gray-500">{{ \App\Services\HistorialMovimientosTable::ITEMS[$evento->tipo_item] ?? 'Artículo' }}</div>
+                    <div class="font-medium text-ink">{{ $evento->articulo }}</div>
+                    <div class="mt-1 text-xs text-muted">{{ \App\Services\HistorialMovimientosTable::ITEMS[$evento->tipo_item] ?? 'Artículo' }}</div>
                 </td>
                 <td class="px-5 py-4">
-                    <div class="font-semibold text-gray-800">{{ number_format((float) $evento->cantidad, 2, '.', '') }}</div>
-                    <div class="text-xs text-gray-500">{{ $evento->unidad }}</div>
+                    <div class="font-semibold text-ink">{{ number_format((float) $evento->cantidad, 2, '.', '') }}</div>
+                    <div class="text-xs text-muted">{{ $evento->unidad }}</div>
                 </td>
-                <td class="px-5 py-4 text-gray-600">{{ $evento->responsable ?? 'Usuario no disponible' }}</td>
+                <td class="px-5 py-4 text-muted">{{ $evento->responsable ?? 'Usuario no disponible' }}</td>
                 <td class="min-w-64 px-5 py-4">
                     @if ($evento->anterior !== null && $evento->posterior !== null)
-                        <div class="text-xs text-gray-600">Existencia anterior: {{ number_format((float) $evento->anterior, 2, '.', '') }}</div>
-                        <div class="mt-1 text-xs text-gray-600">Existencia posterior: {{ number_format((float) $evento->posterior, 2, '.', '') }}</div>
+                        <div class="text-xs text-muted">Existencia anterior: {{ number_format((float) $evento->anterior, 2, '.', '') }}</div>
+                        <div class="mt-1 text-xs text-muted">Existencia posterior: {{ number_format((float) $evento->posterior, 2, '.', '') }}</div>
                     @else
-                        <div class="text-xs text-gray-400">Sin saldo de inventario registrado en esta operación.</div>
+                        <div class="text-xs text-muted">Sin saldo de inventario registrado en esta operación.</div>
                     @endif
                     @if ($evento->detalle !== '')
-                        <div class="mt-2 text-xs text-gray-500">{{ $evento->detalle }}</div>
+                        <div class="mt-2 text-xs text-muted">{{ $evento->detalle }}</div>
                     @endif
                 </td>
                 <td class="px-5 py-4 text-right">
@@ -115,14 +115,14 @@
                         wire:click="verDetalle('{{ $evento->fuente }}', {{ $evento->origen_id }})" aria-haspopup="dialog"
                         wire:loading.attr="disabled" wire:target="verDetalle, cerrarDetalle"
                         aria-label="Ver detalle de {{ $evento->articulo }}"
-                        class="whitespace-nowrap rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+                        class="whitespace-nowrap rounded-lg border border-field-border px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">
                         Ver detalle
                     </button>
                 </td>
             </tr>
         @empty
             <tr>
-                <td colspan="{{ count($columns) + 1 }}" class="px-6 py-12 text-center text-gray-500">
+                <td colspan="{{ count($columns) + 1 }}" class="px-6 py-12 text-center text-muted">
                     {{ $filterErrors->isNotEmpty() ? 'Corrija los filtros para ver los movimientos.' : 'No se encontraron movimientos con los filtros seleccionados.' }}
                 </td>
             </tr>

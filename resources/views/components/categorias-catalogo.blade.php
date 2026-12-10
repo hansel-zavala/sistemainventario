@@ -19,7 +19,7 @@
         }"
         aria-describedby="categorias-catalogo-ayuda{{ $errors->hasAny(['categoriaIds', 'categoriaIds.*']) ? ' categorias-catalogo-error' : '' }}"
     @endif>
-    <legend @class(['flex items-center gap-2 text-base font-semibold' => $buscable, 'mb-1 text-sm font-medium text-gray-700' => ! $buscable])>
+    <legend @class(['flex items-center gap-2 text-base font-semibold' => $buscable, 'mb-1 text-sm font-medium text-ink' => ! $buscable])>
         @if ($buscable) <x-icon name="tag" class="size-4 text-muted" /> @endif
         Categorías vinculadas
     </legend>
@@ -27,7 +27,7 @@
     @if ($buscable)
         <div class="my-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <p id="categorias-catalogo-ayuda" class="text-sm text-muted">{{ $descripcion }}</p>
-            <span x-cloak aria-live="polite" class="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent"
+            <span x-cloak aria-live="polite" class="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent-ink"
                 x-text="$wire.categoriaIds.length === 1 ? '1 seleccionada' : $wire.categoriaIds.length + ' seleccionadas'"></span>
         </div>
     @endif
@@ -43,12 +43,12 @@
                         <div class="relative min-w-0 flex-1">
                             <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" />
                             <input type="search" x-model="busqueda" aria-label="Buscar categoría" placeholder="Buscar categoría…"
-                                class="min-h-11 w-full rounded-full border border-line bg-canvas py-2 pr-4 pl-10 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                                class="min-h-11 w-full rounded-full border border-line bg-canvas py-2 pr-4 pl-10 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                         </div>
                         @if ($mostrarTipo)
                             <button type="button" x-ref="botonFiltro" popovertarget="categorias-catalogo-filtro"
                                 aria-controls="categorias-catalogo-filtro" aria-expanded="false" x-bind:aria-expanded="filtroAbierto"
-                                x-bind:class="modulo ? 'border-accent/25 bg-accent-soft text-accent' : ''"
+                                x-bind:class="modulo ? 'border-accent/25 bg-accent-soft text-accent-ink' : ''"
                                 class="secondary-button shrink-0 rounded-full px-3">
                                 Filtro <x-icon name="chevron" class="size-3.5" x-bind:class="filtroAbierto ? '-rotate-90' : 'rotate-90'" />
                             </button>
@@ -64,7 +64,7 @@
                                     <button type="button" wire:key="categorias-filtro-modulo-{{ $valor }}"
                                         x-on:click="modulo = @js($valor); $refs.panelFiltro.hidePopover(); $refs.botonFiltro.focus({ preventScroll: true })"
                                         x-bind:aria-pressed="modulo === @js($valor)"
-                                        class="group flex min-h-10 min-w-0 cursor-pointer items-center justify-between gap-1 rounded-full px-2 text-left text-xs text-ink hover:bg-canvas aria-pressed:bg-accent-soft aria-pressed:font-medium aria-pressed:text-accent sm:px-3 sm:text-sm">
+                                        class="group flex min-h-10 min-w-0 cursor-pointer items-center justify-between gap-1 rounded-full px-2 text-left text-xs text-ink hover:bg-canvas aria-pressed:bg-accent-soft aria-pressed:font-medium aria-pressed:text-accent-ink sm:px-3 sm:text-sm">
                                         {{ $etiqueta }} <x-icon name="check" class="invisible size-3.5 group-aria-pressed:visible" />
                                     </button>
                                 @endforeach
@@ -76,7 +76,7 @@
 
             <div @class([
                 'max-h-40 overflow-y-auto p-2',
-                'space-y-1 rounded-lg border border-gray-300' => ! $buscable,
+                'space-y-1 rounded-lg border border-field-border' => ! $buscable,
                 'overscroll-contain' => $buscable,
             ])>
                 @foreach ($categorias as $categoria)
@@ -85,12 +85,12 @@
                         @class([
                             'flex items-center gap-2 px-2 text-sm',
                             'min-h-10 cursor-pointer rounded-lg text-ink hover:bg-canvas' => $buscable,
-                            'min-h-8 text-gray-700' => ! $buscable,
+                            'min-h-8 text-ink' => ! $buscable,
                         ])>
                         <input type="checkbox" wire:model="categoriaIds" value="{{ $categoria->id }}"
-                            @class(['peer sr-only' => $buscable, 'rounded border-gray-300' => ! $buscable])>
+                            @class(['peer sr-only' => $buscable, 'rounded border-field-border' => ! $buscable])>
                         @if ($buscable)
-                            <span aria-hidden="true" class="grid size-5 shrink-0 place-items-center rounded-full border border-slate-500 bg-surface text-transparent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+                            <span aria-hidden="true" class="grid size-5 shrink-0 place-items-center rounded-full border border-field-border bg-surface text-transparent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
                                 <x-icon name="check" class="size-3.5" />
                             </span>
                         @endif
@@ -100,7 +100,7 @@
                                 ({{ \App\Services\CategoriasTable::TYPES[$categoria->aplica_a] }})
                             @endif
                             @unless ($categoria->activo)
-                                <span class="text-gray-600">· Inactiva</span>
+                                <span class="text-muted">· Inactiva</span>
                             @endunless
                         </span>
                         @if ($mostrarTipo && $buscable)
@@ -118,7 +118,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-1 border-t border-line px-2 py-1">
                     <button type="button" x-on:click="seleccionarResultados()" x-bind:disabled="resultados.length === 0"
                         @unless ($mostrarTipo) x-text="busqueda.trim() ? 'Seleccionar resultados' : 'Seleccionar todas'" @endunless
-                        class="min-h-10 cursor-pointer rounded-full px-3 text-xs font-medium text-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60">{{ $mostrarTipo ? 'Seleccionar visibles' : 'Seleccionar todas' }}</button>
+                        class="min-h-10 cursor-pointer rounded-full px-3 text-xs font-medium text-accent-ink hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60">{{ $mostrarTipo ? 'Seleccionar visibles' : 'Seleccionar todas' }}</button>
                     <button type="button" x-on:click="$wire.categoriaIds = []" x-bind:disabled="$wire.categoriaIds.length === 0"
                         class="min-h-10 cursor-pointer rounded-full px-3 text-xs font-medium text-muted hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60">Limpiar selección</button>
                 </div>

@@ -8,7 +8,7 @@
                     <button type="button" wire:click="{{ $accion }}({{ $resultado->id }})" wire:loading.attr="disabled"
                         class="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-accent-soft">
                         <span><strong>{{ $resultado->numero_inventario }}</strong> <span class="text-muted">{{ $resultado->tipoEquipo->nombre }} {{ $resultado->marca->nombre }} {{ $resultado->modelo }}</span></span>
-                        <span class="shrink-0 font-medium text-accent">Seleccionar</span>
+                        <span class="shrink-0 font-medium text-accent-ink">Seleccionar</span>
                     </button>
                 </li>
             @endforeach

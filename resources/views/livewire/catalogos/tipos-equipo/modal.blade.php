@@ -4,25 +4,25 @@
 
 <dialog wire:key="modal-tipo-equipo" wire:ignore.self x-data x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarTipoEquipo.click()" aria-labelledby="tipo-equipo-titulo" aria-describedby="tipo-equipo-descripcion"
-    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-lg overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-black/50 sm:w-[calc(100%-2rem)]">
+    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-lg overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-overlay sm:w-[calc(100%-2rem)]">
     <form wire:submit="guardarTipoEquipo" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
-        <header class="flex shrink-0 items-start gap-3 border-b border-neutral-200 bg-surface px-4 py-4 text-neutral-900 sm:gap-4 sm:px-6 sm:py-5">
-            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-neutral-100 text-neutral-700">
+        <header class="flex shrink-0 items-start gap-3 border-b border-line bg-surface px-4 py-4 text-ink sm:gap-4 sm:px-6 sm:py-5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-ink">
                 <x-icon name="monitor" />
             </span>
             <div class="min-w-0 flex-1">
                 <h2 id="tipo-equipo-titulo" class="text-lg leading-tight font-semibold sm:text-xl">{{ $editando ? 'Editar tipo de equipo' : 'Nuevo tipo de equipo' }}</h2>
-                <p id="tipo-equipo-descripcion" class="mt-1 text-sm text-neutral-600">
+                <p id="tipo-equipo-descripcion" class="mt-1 text-sm text-muted">
                     {{ $editando ? 'Actualiza el nombre, las categorías o el estado del tipo.' : 'Define un tipo de equipo y las categorías a las que pertenece.' }}
                 </p>
             </div>
             <button type="button" x-ref="cerrarTipoEquipo" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarTipoEquipo"
-                aria-label="Cerrar formulario de tipo de equipo" class="icon-button rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-neutral-700 disabled:opacity-60">
+                aria-label="Cerrar formulario de tipo de equipo" class="icon-button rounded-full text-muted hover:bg-canvas hover:text-ink focus-visible:outline-focus disabled:opacity-60">
                 <x-icon name="close" class="size-4" />
             </button>
         </header>
 
-        <div class="min-h-0 divide-y divide-neutral-200 overflow-y-auto overscroll-contain">
+        <div class="min-h-0 divide-y divide-line overflow-y-auto overscroll-contain">
             <section aria-labelledby="tipo-equipo-informacion" class="space-y-3 px-4 py-4 sm:px-6">
                 <h3 id="tipo-equipo-informacion" class="flex items-center gap-2 text-base font-semibold">
                     <x-icon name="audit" class="size-4 text-muted" /> Información del tipo de equipo
@@ -34,7 +34,7 @@
                     </label>
                     <input id="tipo-equipo-nombre" type="text" wire:model="nombre" required maxlength="100" placeholder="Ej. Impresora"
                         @error('nombre') aria-invalid="true" aria-describedby="tipo-equipo-nombre-error" @enderror
-                        class="min-h-11 w-full rounded-full border border-slate-300 bg-surface px-4 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-invalid:border-red-600">
+                        class="min-h-11 w-full rounded-full border border-field-border bg-surface px-4 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-red-600">
                     @error('nombre')
                         <p id="tipo-equipo-nombre-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>
                     @enderror
@@ -58,12 +58,12 @@
                     <span class="min-w-0 flex-1">
                         <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span id="tipo-equipo-activo-etiqueta" class="text-sm font-semibold">Tipo de equipo activo</span>
-                            <span aria-hidden="true" class="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium text-neutral-700 group-has-checked:hidden">Inactivo</span>
+                            <span aria-hidden="true" class="rounded-full bg-neutral-state px-2 py-0.5 text-xs font-medium text-neutral-state-ink group-has-checked:hidden">Inactivo</span>
                             <span aria-hidden="true" class="hidden rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 group-has-checked:inline-block">Activo</span>
                         </span>
                         <span id="tipo-equipo-activo-ayuda" class="mt-1 block text-xs text-muted">Habilita este tipo para nuevos registros de equipos.</span>
                     </span>
-                    <span aria-hidden="true" class="grid size-5 shrink-0 place-items-center rounded-full border border-slate-500 bg-surface text-white peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+                    <span aria-hidden="true" class="grid size-5 shrink-0 place-items-center rounded-full border border-field-border bg-surface text-on-accent peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
                         <x-icon name="check" class="invisible size-3.5 group-has-checked:visible" />
                     </span>
                 </label>

@@ -30,7 +30,7 @@ document.querySelectorAll('[data-auth-actions]').forEach((container) => {
     const showRequirement = (element, state, message) => {
         element.classList.toggle('text-emerald-700', state === 'valid');
         element.classList.toggle('text-red-700', state === 'invalid');
-        element.classList.toggle('text-[#526871]', state === 'pending');
+        element.classList.toggle(element.closest('.app-shell') ? 'text-muted' : 'text-[#526871]', state === 'pending');
         const icon = element.querySelector('[data-requirement-icon]');
         const label = element.querySelector('[data-requirement-label]');
         const symbol = state === 'valid' ? '✓' : state === 'invalid' ? '✕' : '○';

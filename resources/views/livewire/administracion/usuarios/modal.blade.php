@@ -1,6 +1,6 @@
 @php
     $editando = $usuarioId !== null;
-    $claseControl = 'min-h-11 w-full rounded-full border border-slate-300 bg-surface px-4 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-invalid:border-red-600';
+    $claseControl = 'min-h-11 w-full rounded-full border border-field-border bg-surface px-4 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-red-600';
     $claseError = 'mt-1 text-sm text-red-700';
     $roles = [
         'Administrador' => ['shield', 'Gestiona usuarios, configuraciones y operaciones del sistema.'],
@@ -10,25 +10,25 @@
 
 <dialog wire:key="modal-usuario" wire:ignore.self x-data x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarUsuario.click()" aria-labelledby="usuario-titulo" aria-describedby="usuario-descripcion"
-    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-black/50 sm:w-[calc(100%-2rem)]">
+    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-overlay sm:w-[calc(100%-2rem)]">
     <form wire:submit="guardarUsuario" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
-        <header class="flex shrink-0 items-start gap-3 border-b border-neutral-200 bg-surface px-4 py-4 text-neutral-900 sm:gap-4 sm:px-6 sm:py-5">
-            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-neutral-100 text-neutral-700">
+        <header class="flex shrink-0 items-start gap-3 border-b border-line bg-surface px-4 py-4 text-ink sm:gap-4 sm:px-6 sm:py-5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-ink">
                 <x-icon name="users" />
             </span>
             <div class="min-w-0 flex-1">
                 <h2 id="usuario-titulo" class="text-lg leading-tight font-semibold sm:text-xl">{{ $editando ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
-                <p id="usuario-descripcion" class="mt-1 text-sm text-neutral-600">
+                <p id="usuario-descripcion" class="mt-1 text-sm text-muted">
                     {{ $editando ? 'Actualiza los datos y permisos de la cuenta.' : 'Registra un usuario y configura su acceso al sistema.' }}
                 </p>
             </div>
             <button type="button" x-ref="cerrarUsuario" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarUsuario"
-                aria-label="Cerrar formulario de usuario" class="icon-button rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-neutral-700 disabled:opacity-60">
+                aria-label="Cerrar formulario de usuario" class="icon-button rounded-full text-muted hover:bg-canvas hover:text-ink focus-visible:outline-focus disabled:opacity-60">
                 <x-icon name="close" class="size-4" />
             </button>
         </header>
 
-        <div class="min-h-0 divide-y divide-neutral-200 overflow-y-auto overscroll-contain">
+        <div class="min-h-0 divide-y divide-line overflow-y-auto overscroll-contain">
             <section aria-labelledby="usuario-informacion" class="space-y-3 px-4 py-4 sm:px-6">
                 <h3 id="usuario-informacion" class="flex items-center gap-2 text-base font-semibold">
                     <x-icon name="user" class="size-4 text-muted" /> Información personal
@@ -79,7 +79,7 @@
                                 @error($campo) aria-invalid="true" @enderror class="{{ $claseControl }} pr-14">
                             <button type="button" x-on:click="visible = !visible" x-bind:aria-pressed="visible.toString()" aria-pressed="false"
                                 aria-label="{{ $campo === 'password' ? 'Mostrar contraseña' : 'Mostrar confirmación de contraseña' }}" aria-controls="usuario-{{ $campo }}"
-                                class="icon-button absolute inset-y-0 right-0 rounded-full aria-pressed:bg-accent-soft aria-pressed:text-accent">
+                                class="icon-button absolute inset-y-0 right-0 rounded-full aria-pressed:bg-accent-soft aria-pressed:text-accent-ink">
                                 <x-icon name="eye" class="size-4" />
                                 <span x-show="visible" style="display: none" aria-hidden="true" class="absolute h-px w-5 rotate-45 bg-current"></span>
                             </button>
@@ -106,18 +106,18 @@
                     <div class="grid gap-2">
                         @foreach ($roles as $rolDisponible => [$icono, $descripcion])
                             <label wire:key="usuario-rol-{{ $loop->index }}"
-                                class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line px-3 py-2.5 hover:bg-canvas has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+                                class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line px-3 py-2.5 hover:bg-canvas has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
                                 <input type="radio" name="usuario-rol" wire:model="rolUsuario" value="{{ $rolDisponible }}" required @checked($rolUsuario === $rolDisponible)
                                     aria-labelledby="usuario-rol-{{ $loop->index }}" aria-describedby="usuario-rol-ayuda-{{ $loop->index }}"
                                     @error('rolUsuario') aria-invalid="true" @enderror class="peer sr-only">
-                                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-canvas text-muted peer-checked:bg-surface peer-checked:text-accent">
+                                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-canvas text-muted peer-checked:bg-surface peer-checked:text-accent-ink">
                                     <x-icon :name="$icono" class="size-4" />
                                 </span>
                                 <span class="min-w-0 flex-1">
                                     <span id="usuario-rol-{{ $loop->index }}" class="block text-sm font-semibold">{{ $rolDisponible }}</span>
                                     <span id="usuario-rol-ayuda-{{ $loop->index }}" class="mt-0.5 block text-xs text-muted">{{ $descripcion }}</span>
                                 </span>
-                                <span aria-hidden="true" class="grid size-5 shrink-0 place-items-center rounded-full border border-slate-500 bg-surface text-transparent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-white">
+                                <span aria-hidden="true" class="grid size-5 shrink-0 place-items-center rounded-full border border-field-border bg-surface text-transparent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent">
                                     <x-icon name="check" class="size-3.5" />
                                 </span>
                             </label>
@@ -137,7 +137,7 @@
                             <span id="usuario-activo-etiqueta" class="block text-sm font-semibold">Usuario activo</span>
                             <span id="usuario-activo-ayuda" class="mt-0.5 block text-xs text-muted">Permite iniciar sesión y acceder al sistema.</span>
                         </span>
-                        <span aria-hidden="true" class="relative h-6 w-11 shrink-0 rounded-full bg-slate-500 peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-white peer-checked:after:translate-x-5"></span>
+                        <span aria-hidden="true" class="relative h-6 w-11 shrink-0 rounded-full bg-slate-500 peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-surface peer-checked:after:translate-x-5"></span>
                     </label>
                     @error('activoUsuario')
                         <p id="usuario-activo-error" class="{{ $claseError }}">{{ $message }}</p>
@@ -159,7 +159,7 @@
                             <p x-text="$wire.email.trim() || 'Correo electrónico pendiente'" class="text-xs wrap-anywhere text-muted"></p>
                         </div>
                         <span class="rounded-full px-2 py-0.5 text-xs font-medium"
-                            x-bind:class="$wire.activoUsuario ? 'bg-green-100 text-green-800' : 'bg-neutral-200 text-neutral-700'"
+                            x-bind:class="$wire.activoUsuario ? 'bg-green-100 text-green-800' : 'bg-neutral-state text-neutral-state-ink'"
                             x-text="$wire.activoUsuario ? 'Activo' : 'Inactivo'"></span>
                     </div>
                     <dl class="flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-xs">

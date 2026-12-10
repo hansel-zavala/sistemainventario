@@ -1,6 +1,6 @@
 <section aria-labelledby="recepcion-ingreso">
     <div class="flex items-start gap-2">
-        <x-icon name="audit" class="mt-1 size-4 shrink-0 text-neutral-700" />
+        <x-icon name="audit" class="mt-1 size-4 shrink-0 text-ink" />
         <div>
             <h2 id="recepcion-ingreso" class="font-semibold text-ink">1. Datos de recepción</h2>
             <p class="text-sm text-muted">Información de la entrega del equipo</p>
@@ -41,9 +41,9 @@
     </div>
 </section>
 
-<section aria-labelledby="equipo-ingreso" class="border-t border-neutral-200 pt-4">
+<section aria-labelledby="equipo-ingreso" class="border-t border-line pt-4">
     <div class="flex items-start gap-2">
-        <x-icon name="monitor" class="mt-1 size-4 shrink-0 text-neutral-700" />
+        <x-icon name="monitor" class="mt-1 size-4 shrink-0 text-ink" />
         <div>
             <h2 id="equipo-ingreso" class="font-semibold text-ink">2. Identificación del equipo</h2>
             @if ($equipoId === null && $equipoTallerId === null)
@@ -56,16 +56,16 @@
         <fieldset class="mt-4 grid gap-2 sm:grid-cols-2">
             <legend class="sr-only">Método de identificación</legend>
             @foreach (['buscar' => 'Buscar equipo del inventario', 'registrar' => 'Registrar un equipo nuevo'] as $modo => $etiqueta)
-                <label wire:key="modo-identificacion-{{ $modo }}" class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-ink has-checked:border-neutral-400 has-checked:bg-neutral-100">
-                    <input type="radio" name="modo_identificacion" value="{{ $modo }}" wire:model.live="modoIdentificacion" @checked($modoIdentificacion === $modo) class="size-4 shrink-0 accent-neutral-700">
+                <label wire:key="modo-identificacion-{{ $modo }}" class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink has-checked:border-field-border has-checked:bg-canvas">
+                    <input type="radio" name="modo_identificacion" value="{{ $modo }}" wire:model.live="modoIdentificacion" @checked($modoIdentificacion === $modo) class="size-4 shrink-0 accent-accent">
                     {{ $etiqueta }}
                 </label>
             @endforeach
         </fieldset>
     @else
-        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-neutral-100 px-3 py-2 text-sm text-ink">
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas px-3 py-2 text-sm text-ink">
             <p class="flex items-center gap-2 font-medium">
-                <x-icon name="check" class="size-4 text-neutral-700" />
+                <x-icon name="check" class="size-4 text-ink" />
                 {{ $equipoId !== null ? 'Equipo seleccionado de Inventario' : 'Equipo registrado en Taller' }}
             </p>
             <button type="button" wire:click="capturarOtroEquipo" wire:loading.attr="disabled" class="secondary-button">Elegir otro equipo</button>
@@ -187,9 +187,9 @@
     @endif
 </section>
 
-<section aria-labelledby="estado-ingreso" class="border-t border-neutral-200 pt-4">
+<section aria-labelledby="estado-ingreso" class="border-t border-line pt-4">
     <div class="flex items-start gap-2">
-        <x-icon name="tools" class="mt-1 size-4 shrink-0 text-neutral-700" />
+        <x-icon name="tools" class="mt-1 size-4 shrink-0 text-ink" />
         <div>
             <h2 id="estado-ingreso" class="font-semibold text-ink">3. Estado físico y motivo</h2>
             <p class="text-sm text-muted">Documenta las condiciones al momento de la recepción</p>
@@ -223,9 +223,9 @@
     </div>
 </section>
 
-<section aria-labelledby="autorizacion-ingreso" class="border-t border-neutral-200 pt-4">
+<section aria-labelledby="autorizacion-ingreso" class="border-t border-line pt-4">
     <div class="flex items-start gap-2">
-        <x-icon name="edit" class="mt-1 size-4 shrink-0 text-neutral-700" />
+        <x-icon name="edit" class="mt-1 size-4 shrink-0 text-ink" />
         <div>
             <h2 id="autorizacion-ingreso" class="font-semibold text-ink">4. Autorización y firma</h2>
             <p class="text-sm text-muted">Consentimiento para la revisión técnica</p>

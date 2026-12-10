@@ -3,11 +3,11 @@
     <div class="mb-6 flex items-center justify-between">
 
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-ink">
                 Herramientas
             </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-muted">
                 Registro y control de herramientas del Departamento de Informática.
             </p>
         </div>
@@ -15,7 +15,7 @@
         <button
             type="button"
             wire:click="crearHerramienta"
-            class="cursor-pointer rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="cursor-pointer rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
         >
             + Nueva herramienta
         </button>
@@ -94,7 +94,7 @@
         @forelse ($herramientas as $herramienta)
 
             <tr wire:key="herramientas-row-{{ $herramienta->id }}" wire:click="verHerramienta({{ $herramienta->id }})"
-                class="cursor-pointer hover:bg-canvas/60 focus-within:bg-canvas/60">
+                class="cursor-pointer hover:bg-table-hover focus-within:bg-table-hover">
 
                 @if (in_array('nombre', $visibleColumns, true))
                 <td wire:key="herramientas-cell-{{ $herramienta->id }}-nombre" class="px-5 py-4">
@@ -116,14 +116,14 @@
 
 
                 @if (in_array('categoria', $visibleColumns, true))
-                <td wire:key="herramientas-cell-{{ $herramienta->id }}-categoria" class="px-5 py-4 text-gray-600">
+                <td wire:key="herramientas-cell-{{ $herramienta->id }}-categoria" class="px-5 py-4 text-muted">
                     {{ $herramienta->categoria->nombre }}
                 </td>
                 @endif
 
 
                 @if (in_array('tipo_control', $visibleColumns, true))
-                <td wire:key="herramientas-cell-{{ $herramienta->id }}-tipo_control" class="px-5 py-4 text-gray-600">
+                <td wire:key="herramientas-cell-{{ $herramienta->id }}-tipo_control" class="px-5 py-4 text-muted">
 
                     {{ $herramienta->tipo_control === 'individual'
                         ? 'Individual'
@@ -135,7 +135,7 @@
 
 
                 @if (in_array('codigo_interno', $visibleColumns, true))
-                <td wire:key="herramientas-cell-{{ $herramienta->id }}-codigo_interno" class="px-5 py-4 text-gray-600">
+                <td wire:key="herramientas-cell-{{ $herramienta->id }}-codigo_interno" class="px-5 py-4 text-muted">
                     {{ $herramienta->codigo_interno ?? '—' }}
                 </td>
                 @endif
@@ -157,7 +157,7 @@
                         class="{{ $herramienta->tipo_control === 'cantidad'
                             && $cantidad <= (float) $herramienta->stock_minimo
                                 ? 'font-semibold text-red-600'
-                                : 'text-gray-700'
+                                : 'text-ink'
                         }}"
                     >
                         {{ rtrim(rtrim(number_format($cantidad, 2, '.', ''), '0'), '.') }}
@@ -185,7 +185,7 @@
 
                     @if (! $herramienta->activo)
 
-                        <span class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">
+                        <span class="inline-flex rounded-full bg-neutral-state px-3 py-1 text-xs font-semibold text-neutral-state-ink">
                             Inactiva
                         </span>
 
@@ -238,7 +238,7 @@
 
                             @else
 
-                                <div class="text-xs text-gray-500">
+                                <div class="text-xs text-muted">
                                     Sin préstamos pendientes
                                 </div>
 
@@ -279,7 +279,7 @@
                     <div class="flex justify-end gap-1">
                         <button type="button" id="ver-herramienta-{{ $herramienta->id }}" wire:click.stop="verHerramienta({{ $herramienta->id }})"
                             aria-haspopup="dialog" class="icon-button" title="Ver herramienta" aria-label="Ver herramienta {{ $herramienta->nombre }}"><x-icon name="eye" /></button>
-                        <button type="button" wire:click.stop="editarHerramienta({{ $herramienta->id }})" class="icon-button text-blue-600"
+                        <button type="button" wire:click.stop="editarHerramienta({{ $herramienta->id }})" class="icon-button text-accent-ink"
                             title="Editar herramienta" aria-label="Editar herramienta {{ $herramienta->nombre }}"><x-icon name="edit" /></button>
                         <button type="button" wire:click.stop="cambiarEstado({{ $herramienta->id }})" wire:loading.attr="disabled"
                             wire:confirm="¿Desea {{ $herramienta->activo ? 'desactivar' : 'activar' }} la herramienta {{ $herramienta->nombre }}?"
@@ -298,7 +298,7 @@
 
                 <td
                     colspan="{{ count($visibleColumns) + 1 }}"
-                    class="px-6 py-12 text-center text-gray-500"
+                    class="px-6 py-12 text-center text-muted"
                 >
                     No se encontraron herramientas registradas.
                 </td>

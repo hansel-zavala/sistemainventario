@@ -4,11 +4,11 @@
     <div class="mb-6 flex items-center justify-between">
 
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-ink">
                 Categorías
             </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-muted">
                 Administración de categorías del inventario.
             </p>
         </div>
@@ -16,7 +16,7 @@
         <button
             type="button"
             wire:click="crearCategoria"
-            class="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
         >
             + Nueva categoría
         </button>
@@ -85,7 +85,7 @@
         </x-slot:filterChips>
 
         @forelse ($categorias as $categoria)
-            <tr wire:key="categorias-row-{{ $categoria->id }}" class="hover:bg-canvas/60">
+            <tr wire:key="categorias-row-{{ $categoria->id }}" class="hover:bg-table-hover">
                 @foreach (\App\Services\CategoriasTable::values($categoria) as $column => $value)
                     @continue(! in_array($column, $visibleColumns, true))
                     <td wire:key="categorias-cell-{{ $categoria->id }}-{{ $column }}" class="px-4 py-3 text-ink">
@@ -100,7 +100,7 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     <div class="flex justify-end gap-1">
-                        <button type="button" wire:click="editarCategoria({{ $categoria->id }})" class="icon-button text-blue-600"
+                        <button type="button" wire:click="editarCategoria({{ $categoria->id }})" class="icon-button text-accent-ink"
                             title="Editar categoría" aria-label="Editar categoría {{ $categoria->nombre }}"><x-icon name="edit" /></button>
                         <button type="button" wire:click="cambiarEstado({{ $categoria->id }})" wire:loading.attr="disabled"
                             wire:confirm="¿Desea {{ $categoria->activo ? 'desactivar' : 'activar' }} la categoría {{ $categoria->nombre }}?"

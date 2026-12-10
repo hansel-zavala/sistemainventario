@@ -3,11 +3,11 @@
     <div class="mb-6 flex items-center justify-between">
 
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-ink">
                 Tinta
             </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-muted">
                 Control de botellas de tinta disponibles para impresoras.
             </p>
         </div>
@@ -16,7 +16,7 @@
         <button
             type="button"
             wire:click="crearTinta"
-            class="cursor-pointer rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+            class="cursor-pointer rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover">
             + Nueva tinta
         </button>
 
@@ -86,7 +86,7 @@
 
         @forelse ($tintas as $tinta)
             <tr wire:key="tintas-row-{{ $tinta->id }}" wire:click="verTinta({{ $tinta->id }})"
-                class="cursor-pointer hover:bg-canvas/60 focus-within:bg-canvas/60">
+                class="cursor-pointer hover:bg-table-hover focus-within:bg-table-hover">
                 @foreach (\App\Services\TintasTable::COLUMNS as $column => $label)
                     @if (in_array($column, $visibleColumns, true))
                         <td wire:key="tintas-cell-{{ $tinta->id }}-{{ $column }}" class="px-4 py-3 text-ink">
@@ -135,7 +135,7 @@
                         <button type="button" id="ver-tinta-{{ $tinta->id }}" wire:click.stop="verTinta({{ $tinta->id }})"
                             class="icon-button text-indigo-600" aria-haspopup="dialog" title="Ver tinta"
                             aria-label="Ver tinta {{ $tinta->nombre }}"><x-icon name="eye" /></button>
-                        <button type="button" wire:click.stop="editarTinta({{ $tinta->id }})" class="icon-button text-blue-600"
+                        <button type="button" wire:click.stop="editarTinta({{ $tinta->id }})" class="icon-button text-accent-ink"
                             title="Editar tinta" aria-label="Editar tinta {{ $tinta->nombre }}"><x-icon name="edit" /></button>
                         <button type="button" wire:click.stop="cambiarEstado({{ $tinta->id }})" wire:loading.attr="disabled"
                             wire:confirm="¿Desea {{ $tinta->activo ? 'desactivar' : 'activar' }} la tinta {{ $tinta->nombre }}?"

@@ -1,7 +1,7 @@
 @props(['categoria', 'opciones', 'vincularExistente', 'placeholder' => 'Seleccione una opción de equipos existente'])
 
 <div class="space-y-3">
-    <p class="text-sm text-gray-700">
+    <p class="text-sm text-ink">
         @if ($categoria)
             Categoría: <strong>{{ $categoria->nombre }}</strong>
         @else
@@ -14,7 +14,7 @@
             type="button"
             wire:click="$set('vincularExistente', true)"
             aria-pressed="{{ $vincularExistente ? 'true' : 'false' }}"
-            class="cursor-pointer min-h-10 rounded-full border border-gray-300 px-3 text-sm text-gray-700 aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-800"
+            class="cursor-pointer min-h-10 rounded-full border border-field-border px-3 text-sm text-ink aria-pressed:border-focus aria-pressed:bg-accent-soft aria-pressed:text-accent-ink"
         >
             Vincular existente
         </button>
@@ -22,7 +22,7 @@
             type="button"
             wire:click="$set('vincularExistente', false)"
             aria-pressed="{{ $vincularExistente ? 'false' : 'true' }}"
-            class="cursor-pointer min-h-10 rounded-full border border-gray-300 px-3 text-sm text-gray-700 aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-800"
+            class="cursor-pointer min-h-10 rounded-full border border-field-border px-3 text-sm text-ink aria-pressed:border-focus aria-pressed:bg-accent-soft aria-pressed:text-accent-ink"
         >
             Crear nuevo
         </button>
@@ -30,14 +30,14 @@
 
     @if ($vincularExistente)
         <div wire:key="catalogo-rapido-opciones-{{ $categoria?->id }}">
-            <label for="catalogo-existente" class="mb-1 block text-sm font-medium text-gray-700">
+            <label for="catalogo-existente" class="mb-1 block text-sm font-medium text-ink">
                 Opción del catálogo
             </label>
             <select
                 id="catalogo-existente"
                 wire:model="catalogoExistenteId"
                 @disabled($opciones->isEmpty())
-                class="cursor-pointer w-full rounded-full border border-gray-300 px-4 py-2 disabled:bg-gray-100"
+                class="cursor-pointer w-full rounded-full border border-field-border px-4 py-2 disabled:bg-field-disabled"
             >
                 <option value="">{{ $placeholder }}</option>
                 @foreach ($opciones as $opcion)
@@ -47,7 +47,7 @@
                 @endforeach
             </select>
             @if ($categoria && $opciones->isEmpty())
-                <p class="mt-1 text-sm text-gray-600">No hay opciones activas. Puede crear una nueva.</p>
+                <p class="mt-1 text-sm text-muted">No hay opciones activas. Puede crear una nueva.</p>
             @endif
             @error('catalogoExistenteId')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>

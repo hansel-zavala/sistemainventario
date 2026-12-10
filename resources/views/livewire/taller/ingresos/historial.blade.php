@@ -5,7 +5,7 @@
         @foreach ($historial as $visita)
             <li wire:key="equipo-taller-ingreso-{{ $visita->id }}" class="px-4 py-3">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <a href="{{ route('taller.ingresos.ver', $visita) }}" class="font-semibold text-accent hover:underline">{{ $visita->folio }} <span class="sr-only">Ver ingreso</span></a>
+                    <a href="{{ route('taller.ingresos.ver', $visita) }}" class="font-semibold text-accent-ink hover:underline">{{ $visita->folio }} <span class="sr-only">Ver ingreso</span></a>
                     <time datetime="{{ $visita->fecha_ingreso->toIso8601String() }}" class="text-xs text-muted">{{ $visita->fecha_ingreso->format('d/m/Y H:i') }}</time>
                 </div>
                 <p class="mt-1 text-sm wrap-anywhere text-ink">{{ \Illuminate\Support\Str::limit($visita->motivo, 150) }}</p>

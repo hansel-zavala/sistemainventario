@@ -81,7 +81,7 @@
                 $pendiente = $servicio->estado === 'pendiente';
                 $rowKey = $servicio->ingreso_id !== null ? 'ingreso-'.$servicio->ingreso_id : 'hoja-'.$servicio->servicio_id;
             @endphp
-            <tr wire:key="servicio-{{ $rowKey }}" class="hover:bg-canvas/60 focus-within:bg-canvas/60">
+            <tr wire:key="servicio-{{ $rowKey }}" class="hover:bg-table-hover focus-within:bg-table-hover">
                 @foreach ($visibleColumns as $column)
                     <td wire:key="servicio-{{ $rowKey }}-{{ $column }}" @class([
                         'px-4 py-3 text-sm text-ink', 'font-semibold tabular-nums' => $column === 'folio',

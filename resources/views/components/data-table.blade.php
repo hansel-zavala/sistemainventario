@@ -48,7 +48,7 @@
                 <x-icon name="search" class="pointer-events-none absolute top-3 left-3 text-muted" />
                 <input id="{{ $id }}-search" type="search" maxlength="200" wire:model.live.debounce.300ms="buscar"
                     placeholder="{{ $searchPlaceholder }}"
-                    class="min-h-11 w-full rounded-lg border border-line bg-canvas pr-3 pl-10 text-sm">
+                    class="min-h-11 w-full rounded-lg border border-field-border bg-field pr-3 pl-10 text-sm">
             </div>
         @endif
         <div class="flex flex-wrap gap-2">
@@ -61,7 +61,7 @@
                         aria-label="{{ $activeFilterCount ? 'Filtros, '.$activeFilterCount.($activeFilterCount === 1 ? ' activo' : ' activos') : 'Filtros' }}">
                         <x-icon name="columns" /> Filtros
                         @if ($activeFilterCount)
-                            <span aria-hidden="true" class="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{{ $activeFilterCount }}</span>
+                            <span aria-hidden="true" class="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-ink">{{ $activeFilterCount }}</span>
                         @endif
                     </button>
                     <div id="{{ $id }}-filters" x-show="menu === 'filters'" style="display: none"
@@ -126,17 +126,17 @@
     @else
     <div class="overflow-x-auto">
         <table class="w-full text-sm">
-            <thead class="border-y border-line bg-canvas text-ink">
+            <thead class="border-y border-line bg-table-heading text-ink">
                 <tr>
                     @foreach ($columns as $column => $label)
                         @if (in_array($column, $visibleColumns, true))
                             <th wire:key="{{ $id }}-heading-{{ $column }}" scope="col" class="px-4 py-2 text-left font-semibold"
                                 aria-sort="{{ $sortable && $sortColumn === $column ? ($sortDirection === 'asc' ? 'ascending' : 'descending') : 'none' }}">
                                 @if ($sortable)
-                                    <button type="button" wire:click="sortBy({{ \Illuminate\Support\Js::from($column) }})" class="inline-flex min-h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded hover:text-accent"
+                                    <button type="button" wire:click="sortBy({{ \Illuminate\Support\Js::from($column) }})" class="inline-flex min-h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded hover:text-accent-ink"
                                         aria-label="Ordenar por {{ $label }}: {{ $sortColumn !== $column ? 'ascendente' : ($sortDirection === 'asc' ? 'descendente' : $defaultOrderLabel) }}">
                                         {{ $label }}
-                                        <x-icon :name="$sortColumn === $column ? ($sortDirection === 'asc' ? 'arrow-up' : 'arrow-down') : 'sort'" class="size-4 {{ $sortColumn === $column ? 'text-accent' : 'text-gray-400' }}" />
+                                        <x-icon :name="$sortColumn === $column ? ($sortDirection === 'asc' ? 'arrow-up' : 'arrow-down') : 'sort'" class="size-4 {{ $sortColumn === $column ? 'text-accent-ink' : 'text-muted' }}" />
                                     </button>
                                 @else
                                     {{ $label }}

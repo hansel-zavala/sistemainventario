@@ -3,11 +3,11 @@
     <div class="mb-6 flex items-center justify-between">
 
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-ink">
                 Equipos tecnológicos
             </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-muted">
                 Registro y control de los equipos tecnológicos.
             </p>
         </div>
@@ -15,7 +15,7 @@
         <button
             type="button"
             wire:click="crearEquipo"
-            class="cursor-pointer rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="cursor-pointer rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
         >
             + Nuevo equipo
         </button>
@@ -104,7 +104,7 @@
         <!-- Datos de los equipos -->
         @forelse ($equipos as $equipo)
             <tr wire:key="equipment-{{ $equipo->id }}" wire:click="verEquipo({{ $equipo->id }})"
-                class="cursor-pointer hover:bg-canvas/60 focus-within:bg-canvas/60">
+                class="cursor-pointer hover:bg-table-hover focus-within:bg-table-hover">
                 @foreach (\App\Services\EquiposTable::COLUMNS as $column => $label)
                     @if (in_array($column, $visibleColumns, true))
                         <td wire:key="cell-{{ $equipo->id }}-{{ $column }}" class="px-4 py-3 text-ink">
@@ -117,7 +117,7 @@
                                     <div class="mt-0.5 text-xs text-muted">{{ $equipo->modelo }}</div>
                                 @endif
                             @elseif ($column === 'disponibilidad')
-                                <span @class(['inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold', 'bg-gray-100 text-gray-600' => !$equipo->activo, 'bg-amber-100 text-amber-800' => $equipo->activo && $equipo->esta_prestado, 'bg-green-100 text-green-800' => $equipo->activo && !$equipo->esta_prestado])>
+                                <span @class(['inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold', 'bg-neutral-state text-neutral-state-ink' => !$equipo->activo, 'bg-amber-100 text-amber-800' => $equipo->activo && $equipo->esta_prestado, 'bg-green-100 text-green-800' => $equipo->activo && !$equipo->esta_prestado])>
                                     {{ \App\Services\EquiposTable::status($equipo) }}
                                 </span>
                             @else
@@ -132,7 +132,7 @@
                     <div class="flex justify-end gap-1">
                         <button type="button" id="ver-equipo-{{ $equipo->id }}" wire:click.stop="verEquipo({{ $equipo->id }})"
                             aria-haspopup="dialog" class="icon-button" title="Ver equipo" aria-label="Ver equipo {{ $equipo->numero_inventario }}"><x-icon name="eye" /></button>
-                        <button type="button" wire:click.stop="editarEquipo({{ $equipo->id }})" class="icon-button text-blue-600"
+                        <button type="button" wire:click.stop="editarEquipo({{ $equipo->id }})" class="icon-button text-accent-ink"
                             title="Editar equipo" aria-label="Editar equipo {{ $equipo->numero_inventario }}"><x-icon name="edit" /></button>
                         <button type="button" wire:click.stop="cambiarEstado({{ $equipo->id }})" wire:loading.attr="disabled"
                             wire:confirm="¿Desea {{ $equipo->activo ? 'desactivar' : 'reactivar' }} el equipo {{ $equipo->numero_inventario }}?"
@@ -164,7 +164,7 @@
         <!-- Definicion de variables del modal -->
         @php
             $esRegistro = $equipoId === null;
-            $claseControl = 'w-full border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-900 placeholder:text-neutral-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-neutral-100 disabled:text-neutral-500 aria-invalid:border-red-600';
+            $claseControl = 'w-full border border-field-border bg-surface px-4 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-field-disabled disabled:text-muted aria-invalid:border-red-600';
             $claseError = 'mt-1 text-sm text-red-700';
             $camposCatalogo = [
                 ['categoriaId', 'Categoría', $categorias, 'categoria', 'Nueva categoría'],
@@ -178,9 +178,9 @@
         <dialog wire:key="modal-equipo" wire:ignore.self x-data x-init="$el.showModal()"
             x-on:cancel.prevent="$wire.cerrarModal()"
             aria-labelledby="titulo-modal-equipo" aria-describedby="descripcion-modal-equipo"
-            class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[43rem] overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-4 text-neutral-900 shadow-xl backdrop:bg-black/50 sm:px-5">
-            <header class="flex items-start gap-3 border-b border-neutral-200 pb-4">
-                <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
+            class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[43rem] overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl backdrop:bg-overlay sm:px-5">
+            <header class="flex items-start gap-3 border-b border-line pb-4">
+                <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-canvas">
                     <x-icon name="monitor" class="size-4" />
                 </span>
 
@@ -188,13 +188,13 @@
                     <h2 id="titulo-modal-equipo" class="text-lg font-semibold">
                         {{ $esRegistro ? 'Nuevo equipo' : 'Editar equipo' }}
                     </h2>
-                    <p id="descripcion-modal-equipo" class="mt-0.5 text-xs text-neutral-600">
+                    <p id="descripcion-modal-equipo" class="mt-0.5 text-xs text-muted">
                         {{ $esRegistro ? 'Registra la información del equipo en el inventario.' : 'Actualiza la información del equipo en el inventario.' }}
                     </p>
                 </div>
 
                 <button type="button" wire:click="cerrarModal" autofocus aria-label="Cerrar"
-                    class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900">
+                    class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink">
                     <x-icon name="close" class="size-4" />
                 </button>
             </header>
@@ -205,10 +205,10 @@
                 </p>
             @endif
 
-            <form wire:submit="guardarEquipo" class="divide-y divide-neutral-200">
+            <form wire:submit="guardarEquipo" class="divide-y divide-line">
                 <section aria-labelledby="informacion-general-equipo" class="py-5">
                     <h3 id="informacion-general-equipo" class="mb-4 flex items-center gap-2 text-sm font-semibold">
-                        <x-icon name="audit" class="size-4 text-neutral-600" />
+                        <x-icon name="audit" class="size-4 text-muted" />
                         Información general
                     </h3>
 
@@ -239,13 +239,13 @@
 
                                     <button type="button" wire:click="abrirModalCatalogo('{{ $catalogo }}')"
                                         aria-label="{{ $accionCatalogo }}" title="{{ $accionCatalogo }}" @disabled($inhabilitado)
-                                        class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-neutral-300 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50">
+                                        class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-field-border text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-50">
                                         <x-icon name="plus" class="size-4" />
                                     </button>
                                 </div>
 
                                 @if ($dependeDeCategoria && $categoriaDisponible && $opciones->isEmpty())
-                                    <p role="status" class="mt-1 text-xs text-neutral-600">
+                                    <p role="status" class="mt-1 text-xs text-muted">
                                         {{ $catalogo === 'marca' ? 'No hay marcas activas vinculadas a esta categoría.' : 'No hay tipos de equipo activos vinculados a esta categoría.' }}
                                     </p>
                                 @endif
@@ -260,7 +260,7 @@
 
                 <section aria-labelledby="identificacion-equipo" class="py-5">
                     <h3 id="identificacion-equipo" class="mb-4 flex items-center gap-2 text-sm font-semibold">
-                        <x-icon name="tag" class="size-4 text-neutral-600" />
+                        <x-icon name="tag" class="size-4 text-muted" />
                         Identificación del equipo
                     </h3>
 
@@ -293,7 +293,7 @@
 
                 <section aria-labelledby="caracteristicas-equipo" class="py-5">
                     <h3 id="caracteristicas-equipo" class="mb-4 flex items-center gap-2 text-sm font-semibold">
-                        <x-icon name="columns" class="size-4 text-neutral-600" />
+                        <x-icon name="columns" class="size-4 text-muted" />
                         Características adicionales
                     </h3>
 
@@ -338,16 +338,16 @@
                 </section>
 
                 <footer class="flex flex-wrap items-center justify-between gap-3 pt-4">
-                    <p class="text-xs text-neutral-600"><span aria-hidden="true" class="text-red-600">* </span>Campos obligatorios</p>
+                    <p class="text-xs text-muted"><span aria-hidden="true" class="text-red-600">* </span>Campos obligatorios</p>
 
                     <div class="ml-auto flex flex-wrap justify-end gap-2">
                         <button type="button" wire:click="cerrarModal"
-                            class="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full border border-neutral-300 px-4 text-sm font-medium text-neutral-700 hover:bg-neutral-100">
+                            class="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full border border-field-border px-4 text-sm font-medium text-ink hover:bg-canvas">
                             Cancelar
                         </button>
 
                         <button type="submit" wire:loading.attr="disabled" wire:target="guardarEquipo"
-                            class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-full bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60">
+                            class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60">
                             <x-icon name="save" class="size-4" />
                             {{ $esRegistro ? 'Registrar equipo' : 'Guardar cambios' }}
                         </button>

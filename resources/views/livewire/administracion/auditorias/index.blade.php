@@ -2,12 +2,12 @@
     {{-- Encabezado --}}
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">Auditoría del sistema</h1>
-            <p class="mt-1 text-sm text-gray-500">
+            <h1 class="text-2xl font-bold text-ink">Auditoría del sistema</h1>
+            <p class="mt-1 text-sm text-muted">
                 Consulte las operaciones administrativas, accesos y eventos de seguridad del sistema.
             </p>
         </div>
-        <span class="inline-flex w-fit items-center rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-600">
+        <span class="inline-flex w-fit items-center rounded-lg bg-neutral-state px-4 py-2 text-sm font-medium text-neutral-state-ink">
             Registro de solo lectura
         </span>
     </div>
@@ -25,7 +25,7 @@
             'actualizacion', 'cambio_rol', 'cambio_contrasena' => ['bg-orange-100', 'text-orange-800'],
             'eliminacion', 'inicio_sesion_fallido', 'bloqueo_login' => ['bg-red-100', 'text-red-800'],
             'activacion', 'recuperacion_solicitada', 'codigo_recuperacion_verificado' => ['bg-blue-100', 'text-blue-800'],
-            default => ['bg-slate-100', 'text-slate-700'],
+            default => ['bg-neutral-state', 'text-neutral-state-ink'],
         };
         $selects = [
             'filtroModulo' => ['Módulo', \App\Services\AuditoriasTable::MODULOS],
@@ -84,15 +84,15 @@
         </x-slot:filterChips>
 
                     @forelse ($auditorias as $auditoria)
-                        <tr wire:key="auditoria-{{ $auditoria->id }}" class="hover:bg-gray-50">
+                        <tr wire:key="auditoria-{{ $auditoria->id }}" class="hover:bg-table-hover">
                             @php
                                 $values = \App\Services\AuditoriasTable::values($auditoria);
                                 [$fondoAccion, $colorAccion] = $coloresAccion($auditoria->accion);
                             @endphp
-                            <td class="whitespace-nowrap px-5 py-4 text-gray-600">{{ $values['fecha'] }}</td>
-                            <td class="px-5 py-4 text-gray-600">{{ $values['responsable'] }}</td>
-                            <td class="px-5 py-4 font-medium text-gray-800">{{ $values['modulo'] }}</td>
-                            <td class="px-5 py-4 text-gray-600">{{ $values['registro'] }}</td>
+                            <td class="whitespace-nowrap px-5 py-4 text-muted">{{ $values['fecha'] }}</td>
+                            <td class="px-5 py-4 text-muted">{{ $values['responsable'] }}</td>
+                            <td class="px-5 py-4 font-medium text-ink">{{ $values['modulo'] }}</td>
+                            <td class="px-5 py-4 text-muted">{{ $values['registro'] }}</td>
 
                             <td class="px-5 py-4">
                                 <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $fondoAccion }} {{ $colorAccion }}">
@@ -101,14 +101,14 @@
                             </td>
                             <td class="px-5 py-4 text-right">
                                 <button type="button" wire:click="verDetalle({{ $auditoria->id }})"
-                                        class="whitespace-nowrap rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                        class="whitespace-nowrap rounded-lg border border-field-border px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas">
                                     Ver detalle
                                 </button>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="6" class="px-6 py-12 text-center text-muted">
                                 {{ $filterErrors->isNotEmpty() ? 'Corrija los filtros para ver la auditoría.' : 'No se encontraron registros de auditoría con los filtros seleccionados.' }}
                             </td>
                         </tr>

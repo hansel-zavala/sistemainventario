@@ -3,11 +3,11 @@
     <div class="mb-6 flex items-center justify-between">
 
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-ink">
                 Unidades de medida
             </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-muted">
                 Administración de unidades utilizadas en herramientas e insumos.
             </p>
         </div>
@@ -15,7 +15,7 @@
         <button
             type="button"
             wire:click="crearUnidadMedida"
-            class="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
         >
             + Nueva unidad
         </button>
@@ -75,7 +75,7 @@
         </x-slot:filterChips>
 
         @forelse ($unidades as $unidad)
-            <tr wire:key="unidades-medida-row-{{ $unidad->id }}" class="hover:bg-canvas/60">
+            <tr wire:key="unidades-medida-row-{{ $unidad->id }}" class="hover:bg-table-hover">
                 @foreach (\App\Services\UnidadesMedidaTable::values($unidad) as $column => $value)
                     @continue(! in_array($column, $visibleColumns, true))
                     <td wire:key="unidades-medida-cell-{{ $unidad->id }}-{{ $column }}" class="px-4 py-3 text-ink">
@@ -90,7 +90,7 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     <div class="flex justify-end gap-1">
-                        <button type="button" wire:click="editarUnidadMedida({{ $unidad->id }})" class="icon-button text-blue-600"
+                        <button type="button" wire:click="editarUnidadMedida({{ $unidad->id }})" class="icon-button text-accent-ink"
                             title="Editar unidad" aria-label="Editar unidad {{ $unidad->nombre_singular }}"><x-icon name="edit" /></button>
                         <button type="button" wire:click="cambiarEstado({{ $unidad->id }})" wire:loading.attr="disabled"
                             wire:confirm="¿Desea {{ $unidad->activo ? 'desactivar' : 'activar' }} la unidad {{ $unidad->nombre_singular }}?"

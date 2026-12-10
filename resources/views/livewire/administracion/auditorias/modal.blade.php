@@ -66,23 +66,23 @@
     }"
     x-init="$el.showModal()" x-on:cancel.prevent="$refs.cerrarAuditoria.click()"
     aria-labelledby="auditoria-detalle-titulo" aria-describedby="auditoria-detalle-estado"
-    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-black/50 sm:w-[calc(100%-2rem)]">
+    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-overlay sm:w-[calc(100%-2rem)]">
     <div class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
-        <header class="flex shrink-0 items-start gap-3 border-b border-neutral-200 bg-surface px-4 py-4 text-neutral-900 sm:gap-4 sm:px-6 sm:py-5">
-            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-neutral-100 text-neutral-700">
+        <header class="flex shrink-0 items-start gap-3 border-b border-line bg-surface px-4 py-4 text-ink sm:gap-4 sm:px-6 sm:py-5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-ink">
                 <x-icon name="audit" />
             </span>
             <div class="min-w-0 flex-1">
                 <h2 id="auditoria-detalle-titulo" class="text-lg leading-tight font-semibold sm:text-xl">Detalle de auditoría</h2>
-                <p id="auditoria-detalle-estado" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-600">
+                <p id="auditoria-detalle-estado" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                     <span>Registro {{ $idAuditoria }}</span>
-                    <span class="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs">
+                    <span class="inline-flex items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-xs">
                         <x-icon name="lock" class="size-3" /> Solo lectura
                     </span>
                 </p>
             </div>
             <button type="button" x-ref="cerrarAuditoria" wire:click="cerrarDetalle"
-                aria-label="Cerrar detalle de auditoría" class="icon-button rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-neutral-700">
+                aria-label="Cerrar detalle de auditoría" class="icon-button rounded-full text-muted hover:bg-canvas hover:text-ink focus-visible:outline-focus">
                 <x-icon name="close" class="size-4" />
             </button>
         </header>
@@ -148,7 +148,7 @@
             </section>
 
             <details open class="group border-t border-line pt-2">
-                <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 rounded-lg text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 rounded-lg text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
                     <span class="flex items-center gap-2">
                         <x-icon name="history" class="size-4 text-muted" /> Datos de la actividad
                     </span>

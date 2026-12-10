@@ -155,7 +155,7 @@
     @if ($showDetailTable && ! $headerDetailToggle)
         <button type="button" @click="expanded = !expanded" aria-expanded="false" :aria-expanded="expanded"
             aria-controls="{{ $id }}-detail"
-            class="group mt-3 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-surface px-3 text-sm font-medium text-muted hover:bg-accent-soft hover:text-accent">
+            class="group mt-3 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-surface px-3 text-sm font-medium text-muted hover:bg-accent-soft hover:text-accent-ink">
             <span class="group-aria-expanded:hidden">Ver registro completo</span>
             <span class="hidden group-aria-expanded:inline">Ocultar detalle</span>
             <x-icon name="chevron" class="size-4 group-aria-expanded:-rotate-90" />

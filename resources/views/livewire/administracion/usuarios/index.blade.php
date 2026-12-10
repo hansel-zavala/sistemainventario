@@ -5,11 +5,11 @@
     <div class="mb-6 flex items-center justify-between">
 
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-ink">
                 Usuarios
             </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-muted">
                 Administración de usuarios del sistema.
             </p>
         </div>
@@ -17,7 +17,7 @@
         <button
             type="button"
             wire:click="crearUsuario"
-            class="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
         >
             + Nuevo usuario
         </button>
@@ -87,7 +87,7 @@
         </x-slot:filterChips>
 
         @forelse ($usuarios as $usuario)
-            <tr wire:key="usuarios-row-{{ $usuario->id }}" class="hover:bg-canvas/60">
+            <tr wire:key="usuarios-row-{{ $usuario->id }}" class="hover:bg-table-hover">
                 @foreach (\App\Services\UsuariosTable::values($usuario) as $column => $value)
                     @continue(! in_array($column, $visibleColumns, true))
                     <td wire:key="usuarios-cell-{{ $usuario->id }}-{{ $column }}" class="px-4 py-3 text-ink">
@@ -104,7 +104,7 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     <div class="flex justify-end gap-1">
-                        <button type="button" wire:click="editarUsuario({{ $usuario->id }})" class="icon-button text-blue-600"
+                        <button type="button" wire:click="editarUsuario({{ $usuario->id }})" class="icon-button text-accent-ink"
                             title="Editar usuario" aria-label="Editar usuario {{ $usuario->name }}"><x-icon name="edit" /></button>
                     </div>
                 </td>

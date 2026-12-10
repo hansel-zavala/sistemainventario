@@ -2,10 +2,10 @@
     {{-- Encabezado --}}
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">
+            <h1 class="text-2xl font-bold text-ink">
                 Préstamos de activos
             </h1>
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-muted">
                 Préstamos de herramientas individuales, herramientas por cantidad y equipos tecnológicos.
             </p>
         </div>
@@ -13,7 +13,7 @@
         <button
             type="button"
             wire:click="nuevoPrestamo"
-            class="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
         >
             + Nuevo préstamo
         </button>

@@ -6,7 +6,7 @@
     <label for="archivo-firmado" class="mt-3 block text-sm font-medium text-ink">Copia firmada</label>
     <input id="archivo-firmado" type="file" wire:model="archivo" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="tipos-firma error-archivo"
         @if ($errors->has('archivo')) aria-invalid="true" @endif
-        class="mt-1 block w-full rounded-lg border border-line p-1 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-accent-soft file:px-3 file:py-2 file:font-semibold file:text-accent">
+        class="mt-1 block w-full rounded-lg border border-line p-1 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-accent-soft file:px-3 file:py-2 file:font-semibold file:text-accent-ink">
     <p id="error-archivo" class="mt-1 text-sm text-red-700">@error('archivo') {{ $message }} @enderror</p>
     <label class="mt-3 flex items-start gap-2 text-sm text-ink">
         <input type="checkbox" wire:model="confirmarFirma" aria-describedby="error-confirmar-firma" @if ($errors->has('confirmarFirma')) aria-invalid="true" @endif class="mt-0.5 size-4 shrink-0 accent-accent">

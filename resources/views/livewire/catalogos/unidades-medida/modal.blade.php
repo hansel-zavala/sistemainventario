@@ -13,23 +13,23 @@
 
 <dialog wire:key="modal-unidad-medida" wire:ignore.self x-data x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarUnidad.click()" aria-labelledby="unidad-medida-titulo" aria-describedby="unidad-medida-descripcion"
-    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-lg overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-black/50 sm:w-[calc(100%-2rem)]">
+    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-lg overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-overlay sm:w-[calc(100%-2rem)]">
     <form wire:submit="guardarUnidadMedida" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
-        <header class="flex shrink-0 items-start gap-3 border-b border-neutral-200 bg-surface px-4 py-4 text-neutral-900 sm:gap-4 sm:px-6 sm:py-5">
-            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-neutral-100 text-neutral-700">
+        <header class="flex shrink-0 items-start gap-3 border-b border-line bg-surface px-4 py-4 text-ink sm:gap-4 sm:px-6 sm:py-5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-ink">
                 <x-icon name="ruler" />
             </span>
             <div class="min-w-0 flex-1">
                 <h2 id="unidad-medida-titulo" class="text-lg leading-tight font-semibold sm:text-xl">{{ $editando ? 'Editar unidad de medida' : 'Nueva unidad de medida' }}</h2>
-                <p id="unidad-medida-descripcion" class="mt-1 text-sm text-neutral-600">Configura la unidad que se usará para registrar las existencias.</p>
+                <p id="unidad-medida-descripcion" class="mt-1 text-sm text-muted">Configura la unidad que se usará para registrar las existencias.</p>
             </div>
             <button type="button" x-ref="cerrarUnidad" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarUnidadMedida"
-                aria-label="Cerrar formulario de unidad de medida" class="icon-button rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-neutral-700 disabled:opacity-60">
+                aria-label="Cerrar formulario de unidad de medida" class="icon-button rounded-full text-muted hover:bg-canvas hover:text-ink focus-visible:outline-focus disabled:opacity-60">
                 <x-icon name="close" class="size-4" />
             </button>
         </header>
 
-        <div class="min-h-0 divide-y divide-neutral-200 overflow-y-auto overscroll-contain">
+        <div class="min-h-0 divide-y divide-line overflow-y-auto overscroll-contain">
             <section aria-labelledby="unidad-medida-informacion" class="space-y-3 px-4 py-4 sm:px-6">
                 <h3 id="unidad-medida-informacion" class="flex items-center gap-2 text-base font-semibold">
                     <x-icon name="audit" class="size-4 text-muted" /> Información de la unidad
@@ -48,7 +48,7 @@
                         <input id="{{ $id }}" type="text" wire:model="{{ $campo }}" @required($obligatorio) maxlength="{{ $limite }}" placeholder="{{ $ejemplo }}"
                             aria-describedby="{{ $id }}-ayuda{{ $errors->has($campo) ? ' '.$id.'-error' : '' }}"
                             @error($campo) aria-invalid="true" @enderror
-                            class="min-h-11 w-full rounded-full border border-slate-300 bg-surface px-4 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-invalid:border-red-600">
+                            class="min-h-11 w-full rounded-full border border-field-border bg-surface px-4 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-red-600">
                         <p id="{{ $id }}-ayuda" class="mt-1 text-xs text-muted">{{ $ayuda }}</p>
                         @error($campo)
                             <p id="{{ $id }}-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>
@@ -70,7 +70,7 @@
                                     aria-labelledby="{{ $id }}-etiqueta"
                                     aria-describedby="{{ $id }}-ayuda{{ $errors->has($campo) ? ' '.$id.'-error' : '' }}"
                                     @error($campo) aria-invalid="true" @enderror class="peer sr-only">
-                                <span aria-hidden="true" class="grid size-5 shrink-0 place-items-center rounded-full border border-slate-500 bg-surface text-transparent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+                                <span aria-hidden="true" class="grid size-5 shrink-0 place-items-center rounded-full border border-field-border bg-surface text-transparent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
                                     <x-icon name="check" class="size-3.5" />
                                 </span>
                                 <span class="min-w-0">
@@ -93,7 +93,7 @@
                             <x-icon name="eye" class="size-4 text-muted" /> Vista previa
                         </h3>
                         <span class="rounded-full px-2 py-0.5 text-xs font-medium"
-                            x-bind:class="$wire.activoUnidad ? 'bg-green-100 text-green-800' : 'bg-neutral-200 text-neutral-700'"
+                            x-bind:class="$wire.activoUnidad ? 'bg-green-100 text-green-800' : 'bg-neutral-state text-neutral-state-ink'"
                             x-text="$wire.activoUnidad ? 'Activa' : 'Inactiva'"></span>
                     </div>
                     <dl class="grid grid-cols-2 gap-3">

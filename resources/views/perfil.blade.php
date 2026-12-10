@@ -16,7 +16,7 @@
 
         <section aria-labelledby="profile-information-title" class="overflow-hidden rounded-xl border border-line bg-surface">
             <div class="flex flex-wrap items-center gap-4 border-b border-line px-5 py-6 sm:px-7">
-                <span aria-hidden="true" class="flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xl font-bold text-accent">{{ mb_strtoupper(mb_substr($usuario->name, 0, 1)) }}</span>
+                <span aria-hidden="true" class="flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xl font-bold text-accent-ink">{{ mb_strtoupper(mb_substr($usuario->name, 0, 1)) }}</span>
                 <div class="min-w-0 flex-1">
                     <h2 id="profile-information-title" class="break-words text-lg font-semibold text-ink">{{ $usuario->name }}</h2>
                     <p class="mt-1 text-sm text-muted">{{ $usuario->getRoleNames()->implode(', ') ?: 'Sin rol asignado' }}</p>
@@ -31,6 +31,7 @@
                     <div><dt class="text-sm text-muted">Miembro desde</dt><dd class="mt-1 font-medium">{{ $usuario->created_at?->format('d/m/Y') ?? 'No disponible' }}</dd></div>
                 </dl>
                 <p class="flex items-start gap-2 text-sm text-muted"><x-icon name="lock" class="size-4" /><span>Para cambiar tu correo electrónico, contacta al administrador.</span></p>
+                <a href="{{ route('perfil.apariencia') }}" class="secondary-button w-fit"><x-icon name="palette" class="size-4" />Cambiar apariencia</a>
                 <details data-profile-edit @if($errors->perfil->any()) open @endif class="border-t border-line pt-5">
                     <summary class="secondary-button w-fit list-none [&::-webkit-details-marker]:hidden"><x-icon name="edit" class="size-4" />Editar información</summary>
                     <div data-auth-actions class="mt-5 max-w-xl">
@@ -58,7 +59,7 @@
 
         <section data-auth-actions aria-labelledby="password-title" class="rounded-xl border border-line bg-surface p-5 sm:p-7">
             <div class="mb-6 flex items-start gap-3">
-                <span class="rounded-lg bg-accent-soft p-2.5 text-accent"><x-icon name="lock" /></span>
+                <span class="rounded-lg bg-accent-soft p-2.5 text-accent-ink"><x-icon name="lock" /></span>
                 <div>
                     <h2 id="password-title" class="text-lg font-semibold">Cambiar contraseña</h2>
                     <p class="mt-1 text-sm leading-6 text-muted">Al guardar, se invalidarán los demás accesos. Podrás seguir trabajando en esta sesión.</p>
@@ -79,7 +80,7 @@
                                 <label for="{{ $name }}" class="text-sm font-semibold">{{ $label }}</label>
                                 <div class="relative">
                                     <input id="{{ $name }}" name="{{ $name }}" type="password" autocomplete="{{ $name === 'current_password' ? 'current-password' : 'new-password' }}" required @if($name !== 'current_password') minlength="8" maxlength="72" @endif aria-describedby="password-requirements{{ $errors->password->any() ? ' profile-password-errors' : '' }}" @if($errors->password->has($name)) aria-invalid="true" @endif class="profile-input pr-14">
-                                    <button type="button" data-password-toggle data-password-label="{{ mb_strtolower($label) }}" aria-label="Mostrar {{ mb_strtolower($label) }}" aria-controls="{{ $name }}" aria-pressed="false" class="hidden absolute inset-y-1 right-1 w-11 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-accent">
+                                    <button type="button" data-password-toggle data-password-label="{{ mb_strtolower($label) }}" aria-label="Mostrar {{ mb_strtolower($label) }}" aria-controls="{{ $name }}" aria-pressed="false" class="hidden absolute inset-y-1 right-1 w-11 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-accent-ink">
                                         <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /><path data-password-eye-slash d="m3 3 18 18" class="hidden" /></svg>
                                     </button>
                                 </div>
@@ -89,10 +90,10 @@
                     <div id="password-requirements" data-password-requirements class="h-fit rounded-xl border border-line bg-canvas p-5 text-sm">
                         <p class="mb-4 font-semibold text-ink">Requisitos de la contraseña</p>
                         <ul class="flex flex-col gap-3" aria-live="polite" aria-atomic="true">
-                            <li data-password-length class="flex items-start gap-2 text-[#526871]"><span data-requirement-icon aria-hidden="true">○</span><span data-requirement-label>Entre 8 y 72 caracteres.</span></li>
-                            <li data-password-uppercase class="flex items-start gap-2 text-[#526871]"><span data-requirement-icon aria-hidden="true">○</span><span data-requirement-label>Al menos una letra mayúscula.</span></li>
-                            <li data-password-symbol class="flex items-start gap-2 text-[#526871]"><span data-requirement-icon aria-hidden="true">○</span><span data-requirement-label>Al menos un símbolo, como !, @, # o $.</span></li>
-                            <li data-password-match class="flex items-start gap-2 text-[#526871]"><span data-requirement-icon aria-hidden="true">○</span><span data-requirement-label>Confirma tu contraseña para comprobar que coinciden.</span></li>
+                            <li data-password-length class="flex items-start gap-2 text-muted"><span data-requirement-icon aria-hidden="true">○</span><span data-requirement-label>Entre 8 y 72 caracteres.</span></li>
+                            <li data-password-uppercase class="flex items-start gap-2 text-muted"><span data-requirement-icon aria-hidden="true">○</span><span data-requirement-label>Al menos una letra mayúscula.</span></li>
+                            <li data-password-symbol class="flex items-start gap-2 text-muted"><span data-requirement-icon aria-hidden="true">○</span><span data-requirement-label>Al menos un símbolo, como !, @, # o $.</span></li>
+                            <li data-password-match class="flex items-start gap-2 text-muted"><span data-requirement-icon aria-hidden="true">○</span><span data-requirement-label>Confirma tu contraseña para comprobar que coinciden.</span></li>
                         </ul>
                     </div>
                 </div>

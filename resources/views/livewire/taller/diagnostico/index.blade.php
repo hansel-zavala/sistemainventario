@@ -68,12 +68,12 @@
         </x-slot:filterChips>
 
         @forelse ($servicios as $hoja)
-            <tr wire:key="diagnostico-hoja-{{ $hoja->id }}" class="hover:bg-canvas/60 focus-within:bg-canvas/60">
+            <tr wire:key="diagnostico-hoja-{{ $hoja->id }}" class="hover:bg-table-hover focus-within:bg-table-hover">
                 @foreach ($visibleColumns as $column)
                     <td wire:key="diagnostico-cell-{{ $hoja->id }}-{{ $column }}" class="px-4 py-3 text-ink">
                         @switch($column)
                             @case('id')
-                                <a href="{{ route('taller.servicio.imprimir', $hoja) }}" class="rounded font-medium whitespace-nowrap hover:text-accent hover:underline"
+                                <a href="{{ route('taller.servicio.imprimir', $hoja) }}" class="rounded font-medium whitespace-nowrap hover:text-accent-ink hover:underline"
                                     aria-label="Ver hoja de servicio {{ $hoja->folio() }}">{{ $hoja->folio() }}</a>
                                 @break
                             @case('tipo_aparato')

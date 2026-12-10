@@ -14,33 +14,33 @@
     };
     $formatearCantidad = static fn (float $cantidad): string => rtrim(rtrim(number_format($cantidad, 2, '.', ''), '0'), '.');
     $totalesPorUnidad = [];
-    $claseControl = 'min-h-11 w-full rounded-full border border-slate-300 bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted aria-invalid:border-red-600';
+    $claseControl = 'min-h-11 w-full rounded-full border border-field-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:bg-field-disabled disabled:text-muted aria-invalid:border-red-600';
     $claseSelector = $claseControl.' truncate pr-9 pl-4';
     $claseError = 'mt-1 text-sm text-red-700';
 @endphp
 
 <dialog wire:key="modal-nueva-salida" wire:ignore.self x-data x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarSalida.click()" aria-labelledby="salida-titulo" aria-describedby="salida-descripcion"
-    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-[44rem] overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-black/50 sm:w-[calc(100%-2rem)]">
+    class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-[44rem] overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-overlay sm:w-[calc(100%-2rem)]">
     <form wire:submit="guardarSalida" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
-        <header class="flex shrink-0 items-start gap-3 border-b border-neutral-200 bg-surface px-4 py-4 text-neutral-900 sm:gap-4 sm:px-6 sm:py-5">
-            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-neutral-100 text-neutral-700">
+        <header class="flex shrink-0 items-start gap-3 border-b border-line bg-surface px-4 py-4 text-ink sm:gap-4 sm:px-6 sm:py-5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-ink">
                 <x-icon name="exit" />
             </span>
             <div class="min-w-0 flex-1">
                 <h2 id="salida-titulo" class="text-lg leading-tight font-semibold sm:text-xl">Nueva salida de inventario</h2>
-                <p id="salida-descripcion" class="mt-1 text-sm text-neutral-600">Registra los artículos que serán entregados a un departamento.</p>
+                <p id="salida-descripcion" class="mt-1 text-sm text-muted">Registra los artículos que serán entregados a un departamento.</p>
             </div>
             <button type="button" x-ref="cerrarSalida" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarSalida"
-                aria-label="Cerrar nueva salida" class="icon-button rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-neutral-700 disabled:opacity-60">
+                aria-label="Cerrar nueva salida" class="icon-button rounded-full text-muted hover:bg-canvas hover:text-ink focus-visible:outline-focus disabled:opacity-60">
                 <x-icon name="close" class="size-4" />
             </button>
         </header>
 
-        <div class="min-h-0 divide-y divide-neutral-200 overflow-y-auto overscroll-contain">
+        <div class="min-h-0 divide-y divide-line overflow-y-auto overscroll-contain">
             <section aria-labelledby="salida-destino-titulo" class="space-y-3 px-4 py-4 sm:px-6">
                 <h3 id="salida-destino-titulo" class="flex items-center gap-2 text-base font-semibold">
-                    <x-icon name="building" class="size-4 text-neutral-600" /> Datos de destino
+                    <x-icon name="building" class="size-4 text-muted" /> Datos de destino
                 </h3>
 
                 <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2">
@@ -85,7 +85,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <h3 id="salida-articulos-titulo" class="text-base font-semibold">Artículos entregados</h3>
                     <button type="button" wire:click="agregarDetalle" wire:loading.attr="disabled" wire:target="agregarDetalle, eliminarDetalle, guardarSalida"
-                        class="secondary-button rounded-full border-accent/25 text-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60">
+                        class="secondary-button rounded-full border-accent/25 text-accent-ink hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60">
                         <x-icon name="plus" class="size-4" /> Agregar artículo
                     </button>
                 </div>
@@ -126,7 +126,7 @@
                     <div wire:key="{{ $fila }}" role="group" aria-labelledby="{{ $fila }}-titulo" class="overflow-hidden rounded-xl border border-line">
                         <div class="flex min-h-11 items-center justify-between gap-2 border-b border-line bg-canvas px-3 sm:px-4">
                             <h4 id="{{ $fila }}-titulo" class="flex min-w-0 items-center gap-2 text-sm font-semibold">
-                                <x-icon name="inventory" class="size-4 text-accent" /> Artículo {{ $loop->iteration }}
+                                <x-icon name="inventory" class="size-4 text-accent-ink" /> Artículo {{ $loop->iteration }}
                             </h4>
                             @if (count($detalles) > 1)
                                 <button type="button" wire:click="eliminarDetalle({{ $indice }})" wire:loading.attr="disabled"

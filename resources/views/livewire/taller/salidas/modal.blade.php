@@ -1,8 +1,8 @@
 <dialog wire:key="modal-pase-{{ $servicio->id }}" wire:ignore.self x-data x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarPase.click()" aria-labelledby="titulo-pase"
-    class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[43rem] overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl backdrop:bg-black/50 sm:px-5">
+    class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[43rem] overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl backdrop:bg-overlay sm:px-5">
     <header class="flex items-center gap-3 border-b border-line pb-3">
-        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-canvas text-accent"><x-icon name="exit" /></span>
+        <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-canvas text-accent-ink"><x-icon name="exit" /></span>
         <h2 id="titulo-pase" class="grow text-lg font-semibold">Nuevo pase de salida</h2>
         <button type="button" x-ref="cerrarPase" wire:click="cerrarPase" wire:loading.attr="disabled" wire:target="guardar"
             aria-label="Cerrar nuevo pase de salida" class="icon-button rounded-full">
