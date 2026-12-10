@@ -123,6 +123,10 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/administracion/auditorias/exportar', AuditoriasExportController::class)
             ->name('administracion.auditorias.exportar');
+
+        Route::get('/administracion/configuracion', function () {
+            return view('administracion.configuracion.index');
+        })->name('administracion.configuracion');
     });
 
     Route::get(

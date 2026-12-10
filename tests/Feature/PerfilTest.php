@@ -36,6 +36,7 @@ class PerfilTest extends TestCase
     }
 
     #[TestWith(['GET', 'perfil.show'])]
+    #[TestWith(['GET', 'administracion.configuracion'])]
     #[TestWith(['PATCH', 'perfil.update'])]
     #[TestWith(['PUT', 'perfil.password.update'])]
     public function test_guests_are_redirected_to_login(string $method, string $route): void
@@ -70,8 +71,15 @@ class PerfilTest extends TestCase
 
         if ($canAdminister) {
             $response->assertSee(route('administracion.usuarios'))->assertSee(route('administracion.auditorias'));
+            $response->assertSee(route('administracion.configuracion'));
+
+            $this->get(route('administracion.configuracion'))->assertOk()
+                ->assertSeeInOrder(['Modo de apariencia', 'Claro', 'Oscuro', 'Sistema', 'Paleta de colores', 'Azul institucional', 'Turquesa oscuro'])
+                ->assertSee('Restablecer apariencia');
         } else {
             $response->assertDontSee(route('administracion.usuarios'))->assertDontSee(route('administracion.auditorias'));
+            $response->assertDontSee(route('administracion.configuracion'));
+            $this->get(route('administracion.configuracion'))->assertForbidden();
         }
     }
 
