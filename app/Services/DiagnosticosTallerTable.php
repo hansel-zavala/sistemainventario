@@ -2,159 +2,23 @@
 
 namespace App\Services;
 
-use App\Models\ServicioTaller;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\LazyCollection;
-use Illuminate\Validation\Rule;
-
-class DiagnosticosTallerTable
+class DiagnosticosTallerTable extends HojasServicioTable
 {
-    public const COLUMNS = [
-        'id' => 'N.º de hoja',
-        'tipo_aparato' => 'Equipo',
-        'departamento' => 'Departamento',
-        'entrega_en' => 'Fecha de entrega',
-        'tecnico_asignado' => 'Técnico de servicio',
-        'diagnostico_exists' => 'Diagnóstico',
-    ];
+    protected const DOCUMENT_RELATION = 'diagnostico';
+
+    protected const STATUS_COLUMN = 'diagnostico_exists';
+
+    protected const PENDING_STATE = 'sin_diagnostico';
+
+    public const COLUMNS = [...parent::COLUMNS, self::STATUS_COLUMN => 'Diagnóstico'];
 
     public const STATES = [
-        'sin_diagnostico' => 'Sin diagnóstico',
+        self::PENDING_STATE => 'Sin diagnóstico',
         'registrado' => 'Registrado',
     ];
 
-    public const FILTERS = ['tipoEquipo', 'departamento', 'tecnico', 'estado', 'desde', 'hasta'];
-
-    private const FILTER_COLUMNS = [
-        'tipoEquipo' => 'tipo_aparato',
-        'departamento' => 'departamento',
-        'tecnico' => 'tecnico_asignado',
-    ];
-
     public const FILTER_MESSAGES = [
-        'hasta.after_or_equal' => 'La fecha final debe ser igual o posterior a la fecha inicial.',
-        'desde.date_format' => 'Ingrese una fecha inicial válida.',
-        'hasta.date_format' => 'Ingrese una fecha final válida.',
+        ...parent::FILTER_MESSAGES,
         'estado.in' => 'Seleccione un estado de diagnóstico válido.',
     ];
-
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array<string, array>
-     */
-    public static function filterRules(array $filters): array
-    {
-        return [
-            'tipoEquipo' => ['nullable', 'string', 'max:100'],
-            'departamento' => ['nullable', 'string', 'max:255'],
-            'tecnico' => ['nullable', 'string', 'max:255'],
-            'estado' => ['nullable', Rule::in(array_keys(self::STATES))],
-            'desde' => ['nullable', 'date_format:Y-m-d'],
-            'hasta' => ['nullable', 'date_format:Y-m-d', ...(! empty($filters['desde']) ? ['after_or_equal:desde'] : [])],
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return Builder<ServicioTaller>
-     */
-    public function query(array $filters): Builder
-    {
-        $query = ServicioTaller::query()->select([
-            'id', 'tipo_aparato', 'marca', 'modelo', 'numero_inventario', 'numero_serie', 'departamento',
-            'entrega_en', 'tecnico_asignado',
-        ])->withExists('diagnostico');
-
-        $search = mb_substr(trim($filters['buscar'] ?? ''), 0, 200);
-        $words = preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        foreach ($words as $word) {
-            $term = '%'.$word.'%';
-            $query->where(function (Builder $services) use ($term, $word): void {
-                $services->whereLike('tipo_aparato', $term)->orWhereLike('marca', $term)
-                    ->orWhereLike('modelo', $term)->orWhereLike('numero_inventario', $term)
-                    ->orWhereLike('numero_serie', $term)->orWhereLike('departamento', $term)
-                    ->orWhereLike('tecnico_asignado', $term)
-                    ->orWhereRelation('ingreso', fn (Builder $intakes) => $intakes->whereLike('folio', $term));
-
-                if (ctype_digit($word) && filter_var(ltrim($word, '0'), FILTER_VALIDATE_INT) !== false) {
-                    $services->orWhereKey((int) $word);
-                }
-            });
-        }
-
-        foreach (self::FILTER_COLUMNS as $field => $column) {
-            if (filled($filters[$field] ?? null)) {
-                $query->where($column, $filters[$field]);
-            }
-        }
-
-        match ($filters['estado'] ?? null) {
-            'registrado' => $query->has('diagnostico'),
-            'sin_diagnostico' => $query->doesntHave('diagnostico'),
-            default => null,
-        };
-
-        if (filled($filters['desde'] ?? null)) {
-            $query->whereDate('entrega_en', '>=', $filters['desde']);
-        }
-        if (filled($filters['hasta'] ?? null)) {
-            $query->whereDate('entrega_en', '<=', $filters['hasta']);
-        }
-
-        $column = $filters['sortColumn'] ?? '';
-        $direction = $filters['sortDirection'] ?? '';
-        if (isset(self::COLUMNS[$column]) && in_array($direction, ['asc', 'desc'], true)) {
-            $query->orderBy($column, $direction);
-        }
-        $query->orderByDesc('id');
-
-        return $query;
-    }
-
-    /** @return array<string, array<array-key, string>> */
-    public function filterOptions(): array
-    {
-        $options = [];
-        foreach (self::FILTER_COLUMNS as $field => $column) {
-            $options[$field] = ServicioTaller::query()->whereNotNull($column)->where($column, '<>', '')
-                ->distinct()->orderBy($column)->pluck($column, $column)->all();
-        }
-        $options['estado'] = self::STATES;
-
-        return $options;
-    }
-
-    public static function stateLabel(ServicioTaller $service): string
-    {
-        return self::STATES[$service->diagnostico_exists ? 'registrado' : 'sin_diagnostico'];
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     * @param  list<string>  $columns
-     * @return LazyCollection<int, list<string>>
-     */
-    public function exportRows(array $filters, array $columns): LazyCollection
-    {
-        return $this->query($filters)->lazy(500)->map(function (ServicioTaller $service) use ($columns): array {
-            $equipment = [trim(($service->tipo_aparato ?: 'Tipo sin registrar').' '.$service->marca.' '.$service->modelo)];
-            if (filled($service->numero_inventario)) {
-                $equipment[] = 'Inventario '.$service->numero_inventario;
-            }
-            if (filled($service->numero_serie)) {
-                $equipment[] = 'Serie '.$service->numero_serie;
-            }
-
-            $values = [
-                'id' => $service->folio(),
-                'tipo_aparato' => implode(' / ', $equipment),
-                'departamento' => $service->departamento,
-                'entrega_en' => $service->entrega_en->format('d/m/Y H:i'),
-                'tecnico_asignado' => $service->tecnico_asignado,
-                'diagnostico_exists' => self::stateLabel($service),
-            ];
-
-            return array_map(fn (string $column): string => $values[$column], $columns);
-        });
-    }
 }

@@ -1,0 +1,268 @@
+<?php
+
+namespace App\Livewire\Taller\Salidas;
+
+use App\Models\PaseSalida;
+use App\Models\ServicioTaller;
+use App\Models\User;
+use App\Services\PasesSalidaTable;
+use App\Services\RegistrarEquipo;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+#[Layout('components.layouts.app')]
+class Index extends Component
+{
+    use WithPagination;
+
+    private const TECNICO_DE_LA_HOJA = 'hoja';
+
+    public string $buscar = '';
+
+    public string $tipoEquipo = '';
+
+    public string $departamento = '';
+
+    public string $tecnico = '';
+
+    public string $estado = '';
+
+    public string $desde = '';
+
+    public string $hasta = '';
+
+    /** @var list<string> */
+    #[Locked]
+    public array $visibleColumns = [];
+
+    #[Locked]
+    public string $sortColumn = '';
+
+    #[Locked]
+    public string $sortDirection = '';
+
+    #[Locked]
+    public bool $historial = false;
+
+    #[Locked]
+    public ?ServicioTaller $servicio = null;
+
+    /** @var array<string, string|null> */
+    #[Locked]
+    public array $datosEquipo = [];
+
+    public string $fechaSalida = '';
+
+    public string $destino = '';
+
+    public string $responsable = '';
+
+    public string $tecnicoId = '';
+
+    public string $justificacion = '';
+
+    public function boot(): void
+    {
+        Gate::authorize('acceder-taller');
+    }
+
+    public function mount(RegistrarEquipo $registro): void
+    {
+        $this->visibleColumns = array_keys(PasesSalidaTable::COLUMNS);
+        $this->historial = request()->routeIs('taller.salidas.historial');
+
+        $servicioId = request()->integer('servicio');
+        if (! $this->historial && $servicioId > 0) {
+            $this->abrirPase($servicioId, $registro);
+        }
+    }
+
+    public function updating(string $property): void
+    {
+        if ($property === 'buscar' || in_array($property, PasesSalidaTable::FILTERS, true)) {
+            $this->resetPage();
+        }
+    }
+
+    public function removeFilter(string $filter): void
+    {
+        abort_unless(in_array($filter, PasesSalidaTable::FILTERS, true), 422);
+
+        $this->reset($filter);
+        $this->resetPage();
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset(PasesSalidaTable::FILTERS);
+        $this->resetPage();
+    }
+
+    /** @param array<array-key, mixed> $columns */
+    public function setVisibleColumns(array $columns): void
+    {
+        $validColumns = array_values(array_intersect(array_keys(PasesSalidaTable::COLUMNS), array_filter($columns, 'is_string')));
+        if ($validColumns !== []) {
+            $this->visibleColumns = $validColumns;
+        }
+    }
+
+    public function toggleColumn(string $column): void
+    {
+        abort_unless(isset(PasesSalidaTable::COLUMNS[$column]), 422);
+
+        $this->setVisibleColumns(in_array($column, $this->visibleColumns, true)
+            ? array_diff($this->visibleColumns, [$column])
+            : [...$this->visibleColumns, $column]);
+    }
+
+    public function sortBy(string $columna): void
+    {
+        abort_unless(isset(PasesSalidaTable::COLUMNS[$columna]), 422);
+
+        if ($this->sortColumn !== $columna) {
+            $this->sortColumn = $columna;
+            $this->sortDirection = 'asc';
+        } elseif ($this->sortDirection === 'asc') {
+            $this->sortDirection = 'desc';
+        } else {
+            $this->reset('sortColumn', 'sortDirection');
+        }
+
+        $this->resetPage();
+    }
+
+    public function abrirPase(int $servicioId, RegistrarEquipo $registro): void
+    {
+        abort_if($this->historial, 409);
+        $this->cerrarPase();
+
+        $servicio = ServicioTaller::query()->with('paseSalida:id,servicio_id')->findOrFail($servicioId);
+        if ($servicio->paseSalida !== null) {
+            $this->redirectRoute('taller.salidas.imprimir', $servicio->paseSalida);
+
+            return;
+        }
+
+        $this->servicio = $servicio;
+        $this->datosEquipo = [
+            ...$servicio->only(['marca', 'modelo', 'numero_serie', 'numero_inventario']),
+            'tipo_equipo' => $servicio->tipo_aparato,
+            'color' => $registro->colorDeHojaServicio($servicio),
+        ];
+        $this->fechaSalida = today()->toDateString();
+        $this->destino = $servicio->departamento;
+        $this->responsable = filled($servicio->recibido_por) ? $servicio->recibido_por : $servicio->usuario;
+        $this->tecnicoId = self::TECNICO_DE_LA_HOJA;
+    }
+
+    public function cerrarPase(): void
+    {
+        $this->reset('servicio', 'datosEquipo', 'fechaSalida', 'destino', 'responsable', 'tecnicoId', 'justificacion');
+        $this->resetValidation();
+    }
+
+    public function guardar(): void
+    {
+        abort_if($this->servicio === null, 409);
+
+        $servicio = $this->servicio;
+        $tecnicos = $this->tecnicos($servicio);
+        $this->destino = trim($this->destino);
+        $this->responsable = trim($this->responsable);
+        $this->justificacion = trim($this->justificacion);
+        $datos = $this->validate([
+            'fechaSalida' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
+            'destino' => ['required', 'string', 'max:255'],
+            'responsable' => ['required', 'string', 'max:255'],
+            'tecnicoId' => ['required', Rule::in(array_keys($tecnicos))],
+            'justificacion' => ['required', 'string', 'max:1500'],
+        ], [
+            'required' => 'Completa este campo.',
+            'date_format' => 'Indica una fecha válida.',
+            'fechaSalida.after_or_equal' => 'Indica una fecha válida.',
+            'in' => 'Selecciona un técnico disponible.',
+            'max' => 'Usa hasta :max caracteres.',
+        ]);
+
+        $pase = $servicio->paseSalida()->createOrFirst(['servicio_id' => $servicio->id], [
+            ...$this->datosEquipo,
+            'token' => (string) Str::uuid(),
+            'ingreso_id' => $servicio->ingreso_id,
+            'equipo_id' => $servicio->ingreso?->equipo_id,
+            'registrado_por' => Auth::id(),
+            'fecha_salida' => $datos['fechaSalida'],
+            'destino' => $datos['destino'],
+            'responsable' => $datos['responsable'],
+            'tecnico_asignado' => $tecnicos[$datos['tecnicoId']],
+            'justificacion' => $datos['justificacion'],
+        ]);
+
+        $this->redirectRoute('taller.salidas.imprimir', $pase);
+    }
+
+    public function render(PasesSalidaTable $table): View
+    {
+        if ($this->historial) {
+            return $this->renderHistorial();
+        }
+
+        $filters = $this->only(PasesSalidaTable::FILTERS);
+        $filterErrors = Validator::make($filters, PasesSalidaTable::filterRules($filters), PasesSalidaTable::FILTER_MESSAGES)->errors();
+        $query = $table->query($filterErrors->isEmpty() ? [
+            ...$filters,
+            'buscar' => $this->buscar,
+            'sortColumn' => $this->sortColumn,
+            'sortDirection' => $this->sortDirection,
+        ] : []);
+        if ($filterErrors->isNotEmpty()) {
+            $query->whereRaw('1 = 0');
+        }
+
+        return view('livewire.taller.salidas.index', [
+            'servicios' => $query->with('paseSalida:id,servicio_id')->paginate(12),
+            'columnas' => PasesSalidaTable::COLUMNS,
+            'filters' => $filters,
+            'filterErrors' => $filterErrors,
+            'filterOptions' => $table->filterOptions(),
+            'tienePasesAnteriores' => PaseSalida::query()->whereNull('servicio_id')->exists(),
+            'tecnicos' => $this->servicio === null ? [] : $this->tecnicos($this->servicio),
+        ]);
+    }
+
+    private function renderHistorial(): View
+    {
+        $buscar = mb_substr(trim($this->buscar), 0, 100);
+        $pases = PaseSalida::query()->whereNull('servicio_id')
+            ->when($buscar !== '', function (Builder $consulta) use ($buscar): void {
+                $consulta->where(function (Builder $campos) use ($buscar): void {
+                    $campos->whereLike('numero_inventario', '%'.$buscar.'%')
+                        ->orWhereLike('numero_serie', '%'.$buscar.'%')
+                        ->orWhereLike('destino', '%'.$buscar.'%');
+                    if (preg_match('/^(?:PS-)?([0-9]{1,18})$/i', $buscar, $folio)) {
+                        $campos->orWhere('id', (int) $folio[1]);
+                    }
+                });
+            })
+            ->latest('id')->paginate(10);
+
+        return view('livewire.taller.salidas.historial', compact('pases'));
+    }
+
+    /** @return array<array-key, string> */
+    private function tecnicos(ServicioTaller $servicio): array
+    {
+        return [self::TECNICO_DE_LA_HOJA => $servicio->tecnico_asignado] + User::disponiblesParaTaller()
+            ->where('name', '<>', $servicio->tecnico_asignado)
+            ->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
+    }
+}

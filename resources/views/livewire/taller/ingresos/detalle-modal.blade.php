@@ -78,6 +78,9 @@
                         <x-icon name="printer" class="size-4" /> Imprimir hoja
                     </a>
                     @if ($servicioDelIngreso)
+                        <a href="{{ route('taller.salidas.index', ['servicio' => $servicioDelIngreso->id]) }}" class="secondary-button rounded-full">
+                            <x-icon name="exit" class="size-4" /> Pase de salida
+                        </a>
                         <a href="{{ route('taller.servicio.imprimir', $servicioDelIngreso) }}" class="primary-button rounded-full">
                             <x-icon name="printer" class="size-4" /> Ver e imprimir hoja de servicio
                         </a>

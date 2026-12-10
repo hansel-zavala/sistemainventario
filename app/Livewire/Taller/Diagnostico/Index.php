@@ -143,7 +143,7 @@ class Index extends Component
         $this->servicio = $servicio;
         $this->equipo = [
             ...$servicio->only(['tipo_aparato', 'marca', 'modelo', 'numero_serie', 'numero_inventario']),
-            'color' => $this->colorDelEquipo($servicio, $registro),
+            'color' => $registro->colorDeHojaServicio($servicio),
         ];
         $this->fecha = today()->toDateString();
         $this->tecnicoId = self::TECNICO_DE_LA_HOJA;
@@ -224,28 +224,5 @@ class Index extends Component
         return [self::TECNICO_DE_LA_HOJA => $servicio->tecnico_asignado] + User::disponiblesParaTaller()
             ->where('name', '<>', $servicio->tecnico_asignado)
             ->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
-    }
-
-    private function colorDelEquipo(ServicioTaller $servicio, RegistrarEquipo $registro): ?string
-    {
-        $colorIngreso = $servicio->ingreso()->value('color');
-        if (filled($colorIngreso)) {
-            return $colorIngreso;
-        }
-
-        $inventario = $servicio->numero_inventario;
-        $serie = $servicio->numero_serie;
-        if (blank($inventario) && blank($serie)) {
-            return null;
-        }
-
-        $coincidencia = filled($inventario) ? $registro->buscarNumeroInventario($inventario) : $registro->buscarNumeroSerie($serie);
-        if (filled($inventario) && filled($serie)) {
-            $coincidencia->whereIn('id', $registro->buscarNumeroSerie($serie)->select('id'));
-        }
-
-        $colores = $coincidencia->limit(2)->pluck('color');
-
-        return $colores->count() === 1 ? $colores->first() : null;
     }
 }

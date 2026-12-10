@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Categoria;
 use App\Models\Equipo;
 use App\Models\Marca;
+use App\Models\ServicioTaller;
 use App\Models\TipoEquipo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -148,6 +149,29 @@ class RegistrarEquipo
     public function buscarNumeroSerie(string $numero): Builder
     {
         return $this->buscarIdentificador('numero_serie', $numero);
+    }
+
+    public function colorDeHojaServicio(ServicioTaller $servicio): ?string
+    {
+        $colorIngreso = $servicio->ingreso?->color;
+        if (filled($colorIngreso)) {
+            return $colorIngreso;
+        }
+
+        $inventario = $servicio->numero_inventario;
+        $serie = $servicio->numero_serie;
+        if (blank($inventario) && blank($serie)) {
+            return null;
+        }
+
+        $coincidencia = filled($inventario) ? $this->buscarNumeroInventario($inventario) : $this->buscarNumeroSerie($serie);
+        if (filled($inventario) && filled($serie)) {
+            $coincidencia->whereIn('id', $this->buscarNumeroSerie($serie)->select('id'));
+        }
+
+        $colores = $coincidencia->limit(2)->pluck('color');
+
+        return $colores->count() === 1 ? $colores->first() : null;
     }
 
     /** @param array<string, string> $campos */

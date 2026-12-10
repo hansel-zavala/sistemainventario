@@ -37,6 +37,12 @@ class ServicioTaller extends Model
         return $this->hasOne(DiagnosticoTaller::class, 'servicio_id');
     }
 
+    /** @return HasOne<PaseSalida, $this> */
+    public function paseSalida(): HasOne
+    {
+        return $this->hasOne(PaseSalida::class, 'servicio_id');
+    }
+
     public function folio(): string
     {
         return self::formatearFolio($this->id);
