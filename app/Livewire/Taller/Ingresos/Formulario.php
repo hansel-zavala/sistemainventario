@@ -44,6 +44,9 @@ class Formulario extends Component
     public bool $enModal = false;
 
     #[Locked]
+    public bool $enAtencion = false;
+
+    #[Locked]
     public ?int $equipoId = null;
 
     #[Locked]
@@ -112,12 +115,13 @@ class Formulario extends Component
         $this->catalogos = $catalogos;
     }
 
-    public function mount(RegistrarIngresoTaller $registro, ?IngresoTaller $ingreso = null, bool $enModal = false, bool $editar = false): void
+    public function mount(RegistrarIngresoTaller $registro, ?IngresoTaller $ingreso = null, bool $enModal = false, bool $editar = false, bool $enAtencion = false): void
     {
         $this->enModal = $enModal;
+        $this->enAtencion = $enAtencion;
 
         if ($ingreso?->exists) {
-            if (! $enModal) {
+            if (! $enModal && ! $enAtencion) {
                 $this->redirectRoute('taller.ingresos.index', [($ingreso->emitido() ? 'ingreso' : 'borrador') => $ingreso->id]);
 
                 return;
@@ -402,7 +406,7 @@ class Formulario extends Component
             ->with(['tipoEquipo:id,nombre', 'marca:id,nombre'])->limit(8)->get() : collect();
         $equipoVinculo = $puedeVincular && $this->equipoVinculoId !== null ? Equipo::query()->find($this->equipoVinculoId) : null;
         $equipoVinculado = $ingreso?->equipoTaller?->equipo;
-        $servicioDelIngreso = ! $editable ? $ingreso->servicio()->first(['id']) : null;
+        $servicioDelIngreso = ! $editable && ! $this->enAtencion ? $ingreso->servicio()->first(['id']) : null;
         $historial = null;
 
         if (! $editable) {
@@ -416,6 +420,7 @@ class Formulario extends Component
         }
 
         $vista = match (true) {
+            $this->enAtencion => 'atencion',
             $ingreso?->emitido() => 'detalle-modal',
             default => 'modal',
         };
@@ -519,6 +524,12 @@ class Formulario extends Component
 
     private function mostrarIngresoGuardado(int $ingresoId): void
     {
+        if ($this->enAtencion) {
+            $this->redirectRoute('taller.atencion.ver', ['ingreso' => $ingresoId, 'etapa' => 'ingreso']);
+
+            return;
+        }
+
         if ($this->enModal && $this->ingresoId !== null) {
             $this->cargarIngreso(IngresoTaller::query()->findOrFail($ingresoId));
             $this->reset('corrigiendo', 'equipoVinculoId');

@@ -7,12 +7,19 @@
         destino.focus()
     })">
     <x-page-header section="Gestión de taller" icon="entry"
-        title="Ingresos de Taller" description="Recepción de equipos para revisión, mantenimiento y otros servicios técnicos.">
+        :title="$enAtencion ? 'Atención de Taller' : 'Ingresos de Taller'"
+        :description="$enAtencion ? 'Inicia una atención o retómala desde su folio de ingreso.' : 'Recepción de equipos para revisión, mantenimiento y otros servicios técnicos.'">
         <x-slot:actions>
-            <button type="button" x-ref="nuevoIngreso" wire:click="abrirNuevoIngreso" wire:loading.attr="disabled" wire:target="abrirNuevoIngreso"
-                aria-haspopup="dialog" class="primary-button">
-                <x-icon name="plus" class="size-4" /> Nuevo ingreso
-            </button>
+            @if ($enAtencion)
+                <a href="{{ route('taller.atencion.nueva') }}" class="primary-button">
+                    <x-icon name="plus" class="size-4" /> Nueva atención
+                </a>
+            @else
+                <button type="button" x-ref="nuevoIngreso" wire:click="abrirNuevoIngreso" wire:loading.attr="disabled" wire:target="abrirNuevoIngreso"
+                    aria-haspopup="dialog" class="primary-button">
+                    <x-icon name="plus" class="size-4" /> Nuevo ingreso
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -114,6 +121,12 @@
                     </td>
                 @endforeach
                 <td class="px-4 py-3 text-right">
+                    @if ($enAtencion)
+                        <a href="{{ route('taller.atencion.ver', $ingreso) }}" class="secondary-button rounded-full whitespace-nowrap"
+                            aria-label="Abrir atención {{ $ingreso->folio ?? 'del borrador '.$ingreso->id }}">
+                            <x-icon name="arrow-right" class="size-4" /> Abrir atención
+                        </a>
+                    @else
                     <div class="flex justify-end gap-1">
                         @if ($ingreso->emitido())
                             <button type="button" id="ver-ingreso-{{ $ingreso->id }}" wire:click="verIngreso({{ $ingreso->id }})"
@@ -132,6 +145,7 @@
                             </button>
                         @endunless
                     </div>
+                    @endif
                 </td>
             </tr>
         @empty
@@ -153,9 +167,9 @@
         </x-slot:pagination>
     </x-data-table>
 
-    @if ($mostrarNuevoIngreso)
+    @if (! $enAtencion && $mostrarNuevoIngreso)
         <livewire:taller.ingresos.formulario :en-modal="true" />
-    @elseif ($ingresoDetalle !== null)
+    @elseif (! $enAtencion && $ingresoDetalle !== null)
         <livewire:taller.ingresos.formulario :ingreso="$ingresoDetalle" :en-modal="true" :editar="$editandoIngreso"
             :key="'detalle-ingreso-'.$ingresoDetalle->id.'-'.(int) $editandoIngreso" />
     @endif

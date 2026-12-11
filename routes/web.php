@@ -37,6 +37,7 @@ use App\Livewire\Movimientos\Devoluciones\Index as DevolucionesIndex;
 use App\Livewire\Movimientos\Entradas\Index as EntradasIndex;
 use App\Livewire\Movimientos\Prestamos\Index as PrestamosIndex;
 use App\Livewire\Movimientos\Salidas\Index as SalidasIndex;
+use App\Livewire\Taller\Atencion\Detalle as AtencionTallerDetalle;
 use App\Livewire\Taller\Diagnostico\Index as DiagnosticoTallerIndex;
 use App\Livewire\Taller\Ingresos\Formulario as IngresoTallerFormulario;
 use App\Livewire\Taller\Ingresos\Index as IngresosTallerIndex;
@@ -224,6 +225,13 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/historial/movimientos/exportar', HistorialMovimientosExportController::class)
         ->name('historial.movimientos.exportar');
+
+    Route::prefix('taller/atencion')->name('taller.atencion.')->middleware('can:acceder-taller')->group(function (): void {
+        Route::get('/', IngresosTallerIndex::class)->name('index');
+        Route::get('/nueva', AtencionTallerDetalle::class)->name('nueva');
+        Route::get('/{ingreso}/{etapa?}', AtencionTallerDetalle::class)
+            ->whereNumber('ingreso')->where('etapa', 'ingreso|servicio')->name('ver');
+    });
 
     Route::prefix('taller/ingresos')->name('taller.ingresos.')->middleware('can:acceder-taller')->group(function (): void {
         Route::get('/', IngresosTallerIndex::class)->name('index');

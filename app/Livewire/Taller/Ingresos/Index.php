@@ -57,6 +57,9 @@ class Index extends Component
     #[Locked]
     public bool $editandoIngreso = false;
 
+    #[Locked]
+    public bool $enAtencion = false;
+
     public function boot(): void
     {
         Gate::authorize('acceder-taller');
@@ -65,6 +68,10 @@ class Index extends Component
     public function mount(): void
     {
         $this->visibleColumns = array_keys(IngresosTallerTable::COLUMNS);
+        $this->enAtencion = request()->routeIs('taller.atencion.index');
+        if ($this->enAtencion) {
+            return;
+        }
 
         $ingresoId = request()->integer('ingreso', request()->integer('borrador'));
         if ($ingresoId > 0) {
