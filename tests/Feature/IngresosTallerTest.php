@@ -666,6 +666,7 @@ class IngresosTallerTest extends TestCase
         Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true])
             ->assertSeeHtmlInOrder([
                 'Detalle de ingreso', 'Equipo recibido', 'Hoja de ingreso pendiente de firma', 'wire:submit="adjuntarFirma"',
+                'Una vez que guardes la hoja firmada, ya no podrás editar este ingreso.', 'id="archivo-firmado"',
                 'Información de recepción', 'Características del equipo', 'Motivo del ingreso',
                 'Autorizaciones', 'Historial técnico del equipo', 'Imprimir hoja',
             ])
@@ -678,7 +679,8 @@ class IngresosTallerTest extends TestCase
             ->assertNoRedirect()
             ->assertSee('Hoja de ingreso firmada')
             ->assertSee('Descargar hoja firmada')
-            ->assertDontSee('Adjuntar hoja firmada');
+            ->assertDontSee('Adjuntar hoja firmada')
+            ->assertDontSeeHtml('id="aviso-firma"');
 
         $ingreso->refresh();
         $this->assertSame('Firmado', $ingreso->estado());
