@@ -1,19 +1,23 @@
-<dialog wire:key="modal-pase-{{ $servicio->id }}" wire:ignore.self x-data x-init="$el.showModal()"
+<dialog wire:key="{{ $paseEditando ? 'editar-pase-'.$paseEditando->id : 'nuevo-pase-'.$servicio->id }}" wire:ignore.self x-data x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarPase.click()" aria-labelledby="titulo-pase"
     class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[43rem] overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl backdrop:bg-overlay sm:px-5">
     <header class="flex items-center gap-3 border-b border-line pb-3">
         <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-canvas text-accent-ink"><x-icon name="exit" /></span>
-        <h2 id="titulo-pase" class="grow text-lg font-semibold">Nuevo pase de salida</h2>
+        <h2 id="titulo-pase" class="grow text-lg font-semibold">{{ $paseEditando ? 'Editar pase '.$paseEditando->folio() : 'Nuevo pase de salida' }}</h2>
         <button type="button" x-ref="cerrarPase" wire:click="cerrarPase" wire:loading.attr="disabled" wire:target="guardar"
-            aria-label="Cerrar nuevo pase de salida" class="icon-button rounded-full">
+            aria-label="Cerrar pase de salida" class="icon-button rounded-full">
             <x-icon name="close" class="size-4" />
         </button>
     </header>
 
+    @error('pase')
+        <p role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ $message }}</p>
+    @enderror
+
     <form wire:submit="guardar" class="divide-y divide-line" novalidate>
         <section aria-labelledby="pase-equipo" class="py-5">
             <h3 id="pase-equipo" class="flex items-center gap-2 text-sm font-semibold">
-                <x-icon name="monitor" class="size-4 text-muted" /> Equipo de la hoja {{ $servicio->folio() }}
+                <x-icon name="monitor" class="size-4 text-muted" /> {{ $servicio ? 'Equipo de la hoja '.$servicio->folio() : 'Datos del equipo' }}
             </h3>
             <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-line bg-canvas p-3 sm:grid-cols-3">
                 @foreach (\App\Models\PaseSalida::CAMPOS_EQUIPO as $campo => $etiqueta)
@@ -65,8 +69,8 @@
                 <button type="button" wire:click="cerrarPase" wire:loading.attr="disabled" wire:target="guardar" class="secondary-button rounded-full">Cancelar</button>
                 <button type="submit" wire:loading.attr="disabled" class="primary-button rounded-full">
                     <x-icon name="save" class="size-4" />
-                    <span wire:loading.remove wire:target="guardar">Emitir pase</span>
-                    <span wire:loading wire:target="guardar">Emitiendo…</span>
+                    <span wire:loading.remove wire:target="guardar">{{ $paseEditando ? 'Guardar cambios' : 'Emitir pase' }}</span>
+                    <span wire:loading wire:target="guardar">{{ $paseEditando ? 'Guardando…' : 'Emitiendo…' }}</span>
                 </button>
             </div>
         </footer>

@@ -20,6 +20,19 @@ class PaseSalida extends Model
         'color' => 'Color',
     ];
 
+    public const CAMPOS_HISTORIAL = [
+        'servicio_id' => 'Identificador de la hoja de servicio',
+        'ingreso_id' => 'Identificador del ingreso',
+        'equipo_id' => 'Identificador del equipo de inventario',
+        'registrado_por' => 'Identificador del usuario que emitió el pase',
+        'fecha_salida' => 'Fecha de salida',
+        'destino' => 'Destino',
+        'responsable' => 'Responsable del equipo',
+        'tecnico_asignado' => 'Técnico asignado',
+        'justificacion' => 'Justificación',
+        ...self::CAMPOS_EQUIPO,
+    ];
+
     protected $table = 'pases_salida';
 
     protected $fillable = [

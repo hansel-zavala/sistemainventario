@@ -6,13 +6,16 @@ use App\Models\PaseSalida;
 use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\PasesSalidaTable;
+use App\Services\RegistrarAuditoria;
 use App\Services\RegistrarEquipo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -25,6 +28,8 @@ class Index extends Component
     use WithPagination;
 
     private const TECNICO_DE_LA_HOJA = 'hoja';
+
+    private const TECNICO_GUARDADO = 'guardado';
 
     public string $buscar = '';
 
@@ -59,6 +64,13 @@ class Index extends Component
     /** @var array<string, string|null> */
     #[Locked]
     public array $datosEquipo = [];
+
+    #[Locked]
+    public ?PaseSalida $paseEditando = null;
+
+    /** @var array{fecha_salida: string, destino: string, responsable: string, tecnico_asignado: string, justificacion: string}|array{} */
+    #[Locked]
+    public array $datosOriginales = [];
 
     public string $fechaSalida = '';
 
@@ -167,16 +179,31 @@ class Index extends Component
 
     public function cerrarPase(): void
     {
-        $this->reset('servicio', 'datosEquipo', 'fechaSalida', 'destino', 'responsable', 'tecnicoId', 'justificacion');
+        $this->reset('servicio', 'datosEquipo', 'fechaSalida', 'destino', 'responsable', 'tecnicoId', 'justificacion', 'paseEditando', 'datosOriginales');
         $this->resetValidation();
+    }
+
+    public function editarPase(int $paseId): void
+    {
+        $pase = PaseSalida::query()->findOrFail($paseId);
+        $this->cerrarPase();
+
+        $this->paseEditando = $pase;
+        $this->servicio = $pase->servicio_id === null ? null : ServicioTaller::query()->findOrFail($pase->servicio_id);
+        $this->datosEquipo = $pase->only(array_keys(PaseSalida::CAMPOS_EQUIPO));
+        $this->datosOriginales = $this->datosEditables($pase);
+        $this->fechaSalida = $this->datosOriginales['fecha_salida'];
+        $this->destino = $this->datosOriginales['destino'];
+        $this->responsable = $this->datosOriginales['responsable'];
+        $this->tecnicoId = self::TECNICO_GUARDADO;
+        $this->justificacion = $this->datosOriginales['justificacion'];
     }
 
     public function guardar(): void
     {
-        abort_if($this->servicio === null, 409);
+        abort_if($this->servicio === null && $this->paseEditando === null, 409);
 
-        $servicio = $this->servicio;
-        $tecnicos = $this->tecnicos($servicio);
+        $tecnicos = $this->tecnicos();
         $this->destino = trim($this->destino);
         $this->responsable = trim($this->responsable);
         $this->justificacion = trim($this->justificacion);
@@ -194,20 +221,75 @@ class Index extends Component
             'max' => 'Usa hasta :max caracteres.',
         ]);
 
-        $pase = $servicio->paseSalida()->createOrFirst(['servicio_id' => $servicio->id], [
-            ...$this->datosEquipo,
-            'token' => (string) Str::uuid(),
-            'ingreso_id' => $servicio->ingreso_id,
-            'equipo_id' => $servicio->ingreso?->equipo_id,
-            'registrado_por' => Auth::id(),
+        $campos = [
             'fecha_salida' => $datos['fechaSalida'],
             'destino' => $datos['destino'],
             'responsable' => $datos['responsable'],
             'tecnico_asignado' => $tecnicos[$datos['tecnicoId']],
             'justificacion' => $datos['justificacion'],
-        ]);
+        ];
+
+        $pase = $this->paseEditando === null
+            ? $this->crearPase($this->servicio, $campos)
+            : $this->guardarEdicion($this->paseEditando->id, $campos);
 
         $this->redirectRoute('taller.salidas.imprimir', $pase);
+    }
+
+    /** @param array{fecha_salida: string, destino: string, responsable: string, tecnico_asignado: string, justificacion: string} $campos */
+    private function crearPase(ServicioTaller $servicio, array $campos): PaseSalida
+    {
+        return DB::transaction(function () use ($servicio, $campos): PaseSalida {
+            $pase = $servicio->paseSalida()->createOrFirst(['servicio_id' => $servicio->id], [
+                ...$this->datosEquipo,
+                ...$campos,
+                'token' => (string) Str::uuid(),
+                'ingreso_id' => $servicio->ingreso_id,
+                'equipo_id' => $servicio->ingreso?->equipo_id,
+                'registrado_por' => Auth::id(),
+            ]);
+            if ($pase->wasRecentlyCreated) {
+                RegistrarAuditoria::creacion($pase->refresh(), array_keys(PaseSalida::CAMPOS_HISTORIAL));
+            }
+
+            return $pase;
+        }, 3);
+    }
+
+    /** @param array{fecha_salida: string, destino: string, responsable: string, tecnico_asignado: string, justificacion: string} $campos */
+    private function guardarEdicion(int $paseId, array $campos): PaseSalida
+    {
+        return DB::transaction(function () use ($paseId, $campos): PaseSalida {
+            $pase = PaseSalida::query()->lockForUpdate()->findOrFail($paseId);
+            $actuales = $this->datosEditables($pase);
+            if ($actuales === $campos) {
+                return $pase;
+            }
+            if ($actuales !== $this->datosOriginales) {
+                throw ValidationException::withMessages([
+                    'pase' => 'El pase cambió mientras lo editabas. Vuelve a abrirlo para revisar los datos actuales.',
+                ]);
+            }
+            if ($campos['fecha_salida'] === $actuales['fecha_salida']) {
+                unset($campos['fecha_salida']);
+            }
+
+            RegistrarAuditoria::guardarActualizacion($pase->fill($campos), array_keys(PaseSalida::CAMPOS_HISTORIAL));
+
+            return $pase;
+        }, 3);
+    }
+
+    /** @return array{fecha_salida: string, destino: string, responsable: string, tecnico_asignado: string, justificacion: string} */
+    private function datosEditables(PaseSalida $pase): array
+    {
+        return [
+            'fecha_salida' => $pase->fecha_salida->toDateString(),
+            'destino' => $pase->destino,
+            'responsable' => $pase->responsable,
+            'tecnico_asignado' => $pase->tecnico_asignado,
+            'justificacion' => $pase->justificacion,
+        ];
     }
 
     public function render(PasesSalidaTable $table): View
@@ -235,7 +317,7 @@ class Index extends Component
             'filterErrors' => $filterErrors,
             'filterOptions' => $table->filterOptions(),
             'tienePasesAnteriores' => PaseSalida::query()->whereNull('servicio_id')->exists(),
-            'tecnicos' => $this->servicio === null ? [] : $this->tecnicos($this->servicio),
+            'tecnicos' => $this->servicio === null && $this->paseEditando === null ? [] : $this->tecnicos(),
         ]);
     }
 
@@ -255,14 +337,26 @@ class Index extends Component
             })
             ->latest('id')->paginate(10);
 
-        return view('livewire.taller.salidas.historial', compact('pases'));
+        return view('livewire.taller.salidas.historial', [
+            'pases' => $pases,
+            'tecnicos' => $this->paseEditando === null ? [] : $this->tecnicos(),
+        ]);
     }
 
     /** @return array<array-key, string> */
-    private function tecnicos(ServicioTaller $servicio): array
+    private function tecnicos(): array
     {
-        return [self::TECNICO_DE_LA_HOJA => $servicio->tecnico_asignado] + User::disponiblesParaTaller()
-            ->where('name', '<>', $servicio->tecnico_asignado)
-            ->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
+        $tecnicoHoja = $this->servicio?->tecnico_asignado;
+        $opciones = User::disponiblesParaTaller()->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
+        if ($tecnicoHoja !== null) {
+            $opciones = [self::TECNICO_DE_LA_HOJA => $tecnicoHoja] + array_diff($opciones, [$tecnicoHoja]);
+        }
+        if ($this->datosOriginales === []) {
+            return $opciones;
+        }
+
+        $guardado = $this->datosOriginales['tecnico_asignado'];
+
+        return [self::TECNICO_GUARDADO => $guardado] + array_diff($opciones, [$guardado]);
     }
 }

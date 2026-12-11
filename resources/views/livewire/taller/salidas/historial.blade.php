@@ -33,9 +33,7 @@
                                 Destino: {{ $pase->destino }}
                             </p>
                         </div>
-                        <a href="{{ route('taller.salidas.imprimir', $pase) }}" aria-label="Ver pase {{ $pase->folio() }}" class="secondary-button rounded-full">
-                            <x-icon name="printer" class="size-4" /> Ver pase
-                        </a>
+                        @include('livewire.taller.salidas.acciones-pase', ['pase' => $pase])
                     </li>
                 @endforeach
             </ul>
@@ -46,4 +44,8 @@
             @endif
         @endif
     </section>
+
+    @if ($paseEditando !== null)
+        @include('livewire.taller.salidas.modal')
+    @endif
 </div>

@@ -102,10 +102,7 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     @if ($hoja->paseSalida !== null)
-                        <a href="{{ route('taller.salidas.imprimir', $hoja->paseSalida) }}" class="secondary-button rounded-full whitespace-nowrap"
-                            aria-label="Ver pase {{ $hoja->paseSalida->folio() }} de la hoja {{ $hoja->folio() }}">
-                            <x-icon name="printer" /> Ver pase
-                        </a>
+                        @include('livewire.taller.salidas.acciones-pase', ['pase' => $hoja->paseSalida])
                     @else
                         <button type="button" wire:click="abrirPase({{ $hoja->id }})" wire:loading.attr="disabled" wire:target="abrirPase"
                             aria-haspopup="dialog" aria-label="Crear pase para la hoja {{ $hoja->folio() }}" class="secondary-button rounded-full whitespace-nowrap">
@@ -133,7 +130,7 @@
         </x-slot:pagination>
     </x-data-table>
 
-    @if ($servicio !== null)
+    @if ($servicio !== null || $paseEditando !== null)
         @include('livewire.taller.salidas.modal')
     @endif
 </div>

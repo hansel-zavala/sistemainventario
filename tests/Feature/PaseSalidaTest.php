@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Historial\Movimientos\Index as HistorialMovimientosIndex;
 use App\Livewire\Taller\Salidas\Index;
+use App\Models\Auditoria;
 use App\Models\Equipo;
 use App\Models\IngresoTaller;
 use App\Models\PaseSalida;
 use App\Models\ServicioTaller;
 use App\Models\User;
+use App\Services\HistorialMovimientosTable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -101,6 +104,7 @@ class PaseSalidaTest extends TestCase
         $this->assertNull($pase->ingreso_id);
         $segundoFormulario->call('guardar')->assertRedirect(route('taller.salidas.imprimir', $pase));
         $this->assertDatabaseCount(PaseSalida::class, 2);
+        $this->assertSame('creacion', Auditoria::query()->where('modelo', PaseSalida::class)->sole()->accion);
 
         $this->get(route('taller.salidas.index', ['servicio' => $servicio->id]))
             ->assertRedirect(route('taller.salidas.imprimir', $pase));
@@ -118,7 +122,7 @@ class PaseSalidaTest extends TestCase
         ];
         $servicios = ServicioTaller::factory()->count(13)->create($datos);
         $emitido = $servicios->first();
-        PaseSalida::factory()->create(['servicio_id' => $emitido->id]);
+        $pase = PaseSalida::factory()->create(['servicio_id' => $emitido->id]);
 
         Livewire::test(Index::class)
             ->assertSeeHtml('aria-controls="pases-salida-filters"')
@@ -126,7 +130,8 @@ class PaseSalidaTest extends TestCase
             ->assertSeeHtml('aria-controls="pases-salida-export"')
             ->assertDontSee($ingreso->numero_inventario)
             ->assertSee('Mostrando 12 de 13 hojas de servicio')
-            ->call('nextPage')->assertSee('Página 2 de 2')->assertSee('Ver pase')
+            ->call('nextPage')->assertSee('Página 2 de 2')
+            ->assertSeeHtml('aria-label="Ver pase '.$pase->folio().'" title="Ver pase"')->assertDontSeeText('Ver pase')
             ->set('buscar', 'Epson L3250')->set('departamento', 'Ingeniería')
             ->set('desde', '2026-12-08')->set('hasta', '2026-12-08')
             ->set('estado', 'registrado')
@@ -137,6 +142,94 @@ class PaseSalidaTest extends TestCase
             ->call('sortBy', 'pase_salida_exists')->assertSet('sortDirection', 'asc')
             ->set('hasta', '2026-12-07')->assertSee('La fecha final debe ser igual o posterior a la fecha inicial.')
             ->call('clearFilters')->assertSet('buscar', 'Epson L3250');
+    }
+
+    public function test_pass_history_keeps_the_creation_snapshot_and_shows_only_edits(): void
+    {
+        $tecnico = $this->iniciarSesionTecnico();
+        $ingreso = IngresoTaller::factory()->emitido()->create();
+        $servicio = ServicioTaller::factory()->create([
+            'ingreso_id' => $ingreso->id, 'departamento' => 'Catastro', 'marca' => 'Marca registrada', 'tecnico_asignado' => $tecnico->name,
+        ]);
+        Livewire::test(Index::class)->call('abrirPase', $servicio->id)
+            ->set('fechaSalida', '2026-12-09')->set('justificacion', 'Justificación original')
+            ->call('guardar')->assertHasNoErrors();
+        $pase = $servicio->paseSalida()->sole();
+        $servicio->update(['marca' => 'Otra marca', 'tecnico_asignado' => 'Otro técnico']);
+
+        $editor = $this->iniciarSesionTecnico();
+        Livewire::test(Index::class)->assertSeeHtml('aria-label="Editar pase '.$pase->folio().'"')
+            ->call('editarPase', $pase->id)->assertSee('Guardar cambios')->assertSee('Marca registrada')
+            ->assertSet('fechaSalida', '2026-12-09')->assertSet('justificacion', 'Justificación original')
+            ->set('justificacion', '')->call('guardar')->assertHasErrors('justificacion')
+            ->set('fechaSalida', '2026-12-10')->set('justificacion', 'Justificación corregida')
+            ->call('guardar')->assertHasNoErrors()->assertRedirect(route('taller.salidas.imprimir', $pase));
+
+        $pase->refresh();
+        $this->assertSame($tecnico->id, $pase->registrado_por);
+        $this->assertSame($servicio->id, $pase->servicio_id);
+        $this->assertSame($ingreso->id, $pase->ingreso_id);
+        $this->assertSame('Marca registrada', $pase->marca);
+        $this->assertSame($tecnico->name, $pase->tecnico_asignado);
+        $this->assertDatabaseCount(PaseSalida::class, 1);
+        $auditorias = Auditoria::query()->where('modelo', PaseSalida::class)->orderBy('id')->get();
+        $this->assertCount(2, $auditorias);
+        [$creacion, $edicion] = $auditorias->all();
+        $this->assertSame('creacion', $creacion->accion);
+        $this->assertSame(array_keys(PaseSalida::CAMPOS_HISTORIAL), array_keys($creacion->valores_nuevos));
+        $this->assertSame('Justificación original', $creacion->valores_nuevos['justificacion']);
+        $this->assertNull($creacion->valores_nuevos['numero_serie']);
+        $this->assertSame('actualizacion', $edicion->accion);
+        $this->assertSame($editor->id, $edicion->usuario_id);
+        $this->assertSame(['fecha_salida', 'justificacion'], array_keys($edicion->valores_nuevos));
+        $this->assertSame('Justificación original', $edicion->valores_anteriores['justificacion']);
+        $this->assertSame('Justificación corregida', $edicion->valores_nuevos['justificacion']);
+
+        $fuente = HistorialMovimientosTable::FUENTE_PASES;
+        Livewire::test(HistorialMovimientosIndex::class)->set('buscar', $pase->folio())
+            ->set('filtroTipo', 'creacion_pase_salida')->assertSeeHtml("verDetalle('{$fuente}', {$creacion->id})")
+            ->call('verDetalle', $fuente, $creacion->id)->assertSee('Datos del pase de salida')
+            ->assertSee('Marca registrada')->assertSee('Justificación original')->assertDontSee('Justificación corregida')
+            ->call('cerrarDetalle')->set('filtroTipo', 'edicion_pase_salida')
+            ->call('verDetalle', $fuente, $edicion->id)
+            ->assertSeeHtmlInOrder(['Campos editados', 'Fecha de salida', '09/12/2026', '10/12/2026', 'Justificación', 'Justificación original', 'Justificación corregida'])
+            ->assertDontSee('Marca registrada');
+        $this->get(route('taller.salidas.imprimir', $pase))->assertOk()->assertSee('Justificación corregida')->assertDontSee('Otra marca');
+
+        $exportacion = route('historial.movimientos.exportar', [
+            'buscar' => $pase->folio(), 'filtroArticuloTipo' => 'pase_salida_taller', 'columns' => ['tipo', 'articulo'], 'format' => 'print',
+        ]);
+        $this->get($exportacion)->assertOk()->assertSee('Creación de pase de salida')->assertSee('Edición de pase de salida');
+        $this->iniciarSesion(User::factory()->create(['activo' => true]));
+        Livewire::test(HistorialMovimientosIndex::class)->set('buscar', $pase->folio())
+            ->assertDontSeeHtml("verDetalle('{$fuente}', {$edicion->id})")
+            ->call('verDetalle', $fuente, $edicion->id)->assertForbidden();
+        $this->get($exportacion)->assertOk()->assertDontSee('Creación de pase de salida')->assertDontSee('Edición de pase de salida');
+    }
+
+    public function test_previous_passes_can_be_edited_without_a_service_or_overwriting_newer_changes(): void
+    {
+        $this->iniciarSesionTecnico();
+        $pase = PaseSalida::factory()->create(['destino' => 'Bodega anterior', 'tecnico_asignado' => 'Técnico histórico']);
+        $this->get(route('taller.salidas.historial'))->assertOk()
+            ->assertSeeHtml('aria-label="Editar pase '.$pase->folio().'"')
+            ->assertSeeHtml('aria-label="Ver pase '.$pase->folio().'" title="Ver pase"')
+            ->assertDontSeeText('Ver pase');
+        $anterior = Livewire::test(Index::class)->call('editarPase', $pase->id)->assertSee('Técnico histórico');
+
+        Livewire::test(Index::class)->call('editarPase', $pase->id)
+            ->call('guardar')->assertHasNoErrors()->assertRedirect(route('taller.salidas.imprimir', $pase));
+        $this->assertDatabaseEmpty('auditorias');
+
+        Livewire::test(Index::class)->call('editarPase', $pase->id)
+            ->set('destino', 'Bodega nueva')->call('guardar')->assertHasNoErrors();
+        $anterior->set('destino', 'Bodega obsoleta')->call('guardar')->assertHasErrors('pase');
+
+        $pase->refresh();
+        $this->assertNull($pase->servicio_id);
+        $this->assertSame('Bodega nueva', $pase->destino);
+        $this->assertSame('Técnico histórico', $pase->tecnico_asignado);
+        $this->assertSame(['destino' => 'Bodega nueva'], Auditoria::query()->sole()->valores_nuevos);
     }
 
     public function test_export_uses_the_same_filters_order_and_visible_columns_across_all_pages(): void
