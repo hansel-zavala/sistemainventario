@@ -7,6 +7,7 @@ use App\Services\MovimientosTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -62,6 +63,9 @@ class Index extends Component
     public function verDetalle(string $fuente, int $id): void
     {
         abort_unless(Auth::check(), 403);
+        if ($fuente === HistorialMovimientosTable::FUENTE_INGRESOS) {
+            Gate::authorize('acceder-taller');
+        }
 
         $this->movimientoSeleccionado = ['fuente' => $fuente, 'id' => $id];
     }

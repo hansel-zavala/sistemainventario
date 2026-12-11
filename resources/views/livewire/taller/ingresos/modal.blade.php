@@ -13,7 +13,7 @@
                     <x-icon :name="$esBorrador ? 'edit' : 'entry'" class="size-4" />
                 </span>
                 <div class="min-w-0 flex-1">
-                    <h2 id="titulo-modal-ingreso" class="text-lg font-semibold">{{ $esBorrador ? 'Continuar borrador' : 'Nuevo ingreso' }}</h2>
+                    <h2 id="titulo-modal-ingreso" class="text-lg font-semibold">{{ $esBorrador ? 'Editar borrador' : 'Nuevo ingreso' }}</h2>
                     <p id="descripcion-modal-ingreso" class="mt-0.5 text-xs text-muted">Registra la recepción y las condiciones del equipo.</p>
                 </div>
                 <button type="button" x-ref="cerrarIngreso" wire:click="$parent.{{ $cerrarModal }}()"
@@ -37,7 +37,7 @@
                     </button>
                     <button type="button" wire:click="guardarBorrador"
                         wire:loading.attr="disabled" wire:target="guardarBorrador, emitir" class="secondary-button grow rounded-full sm:grow-0">
-                        <x-icon name="save" class="size-4" /> Guardar borrador
+                        <x-icon name="save" class="size-4" /> {{ $esBorrador ? 'Guardar cambios' : 'Guardar borrador' }}
                     </button>
                     <button type="submit" wire:loading.attr="disabled" wire:target="guardarBorrador, emitir"
                         class="primary-button w-full rounded-full sm:w-auto">

@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Historial\Movimientos\Index as HistorialMovimientosIndex;
 use App\Livewire\Inventario\Equipos\Index as EquiposIndex;
 use App\Livewire\Taller\Ingresos\Formulario;
 use App\Livewire\Taller\Ingresos\Index as IngresosIndex;
+use App\Models\Auditoria;
 use App\Models\Categoria;
 use App\Models\Departamento;
 use App\Models\Equipo;
@@ -13,6 +15,7 @@ use App\Models\IngresoTaller;
 use App\Models\Marca;
 use App\Models\TipoEquipo;
 use App\Models\User;
+use App\Services\HistorialMovimientosTable;
 use App\Services\RegistrarIngresoTaller;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -98,14 +101,14 @@ class IngresosTallerTest extends TestCase
             ->assertSeeHtmlInOrder(['role="status"', 'wire:click="verIngreso('.$borrador->id.')"', 'Abrir borrador'])
             ->assertDontSee('Continuar borrador')
             ->call('verIngreso', $borrador->id)->assertNoRedirect()
-            ->assertSeeHtml('id="titulo-modal-ingreso" class="text-lg font-semibold">Continuar borrador</h2>')
+            ->assertSeeHtml('id="titulo-modal-ingreso" class="text-lg font-semibold">Editar borrador</h2>')
             ->call('cerrarDetalleIngreso')->assertDontSeeHtml('id="titulo-modal-ingreso"')
             ->assertDispatched('taller-ingreso-modal-cerrado', ingresoId: $borrador->id)
             ->assertSet('filtroEstado', 'firmado')
             ->assertSet('sortColumn', 'folio')
             ->assertSet('sortDirection', 'asc')
             ->call('removeFilter', 'filtroEstado')
-            ->assertSeeHtmlInOrder(['<button type="button" id="ver-ingreso-'.$borrador->id.'"', 'aria-label="Continuar borrador '.$borrador->id.'"', '<svg'])
+            ->assertSeeHtmlInOrder(['<button type="button" id="editar-ingreso-'.$borrador->id.'"', 'aria-label="Editar borrador '.$borrador->id.'"', '<svg'])
             ->assertDontSeeHtml('href="'.route('taller.ingresos.ver', $borrador).'"');
 
         Livewire::test(Formulario::class, ['ingreso' => $borrador, 'enModal' => true])
@@ -302,6 +305,41 @@ class IngresosTallerTest extends TestCase
         $this->assertNull($ingreso->numero_inventario);
         $this->assertDatabaseCount('ingresos_taller', 1);
         $this->assertDatabaseEmpty('equipos');
+
+        [$creacion, $edicion] = Auditoria::query()->where('modelo', IngresoTaller::class)->orderBy('id')->get()->all();
+        $this->assertSame('creacion', $creacion->accion);
+        $this->assertNull($creacion->valores_anteriores);
+        $this->assertNull($creacion->valores_nuevos['folio']);
+        $this->assertSame('Ana Flores', $creacion->valores_nuevos['entregado_por']);
+        $this->assertSame('actualizacion', $edicion->accion);
+        $this->assertNull($edicion->valores_anteriores['folio']);
+        $this->assertSame('T-0001', $edicion->valores_nuevos['folio']);
+        $this->assertArrayNotHasKey('entregado_por', $edicion->valores_nuevos);
+    }
+
+    public function test_editing_a_draft_records_only_changed_values(): void
+    {
+        $usuario = $this->usuario('Técnico');
+        $borrador = IngresoTaller::factory()->create(['observaciones' => 'Sin accesorios']);
+
+        Livewire::actingAs($usuario)->test(IngresosIndex::class)
+            ->assertSeeHtml('aria-label="Editar borrador '.$borrador->id.'"')
+            ->call('editarIngreso', $borrador->id)->assertSee('Editar borrador')->assertSee('Guardar cambios');
+        Livewire::test(Formulario::class, ['ingreso' => $borrador, 'enModal' => true, 'editar' => true])
+            ->assertSet('datos.observaciones', 'Sin accesorios')
+            ->call('guardarBorrador')->assertHasNoErrors();
+        $this->assertDatabaseEmpty('auditorias');
+
+        Livewire::test(Formulario::class, ['ingreso' => $borrador, 'enModal' => true, 'editar' => true])
+            ->set('datos.observaciones', '')
+            ->call('guardarBorrador')->assertHasNoErrors();
+
+        $auditoria = Auditoria::query()->sole();
+        $this->assertSame('actualizacion', $auditoria->accion);
+        $this->assertSame($usuario->id, $auditoria->usuario_id);
+        $this->assertSame(['observaciones' => 'Sin accesorios'], $auditoria->valores_anteriores);
+        $this->assertSame(['observaciones' => null], $auditoria->valores_nuevos);
+        $this->assertNull($borrador->refresh()->observaciones);
     }
 
     public function test_intake_displays_only_the_fields_for_the_selected_identification_method(): void
@@ -527,6 +565,13 @@ class IngresosTallerTest extends TestCase
         $this->assertSame(1, $reintento->revision);
         $this->assertDatabaseCount('ingresos_taller', 1);
         $this->assertDatabaseCount('equipos_taller', 1);
+        $auditoria = Auditoria::query()->where('modelo', IngresoTaller::class)->sole();
+        $this->assertSame('creacion', $auditoria->accion);
+        $this->assertSame($tecnico->id, $auditoria->usuario_id);
+        $this->assertSame(array_keys(IngresoTaller::CAMPOS_HISTORIAL), array_keys($auditoria->valores_nuevos));
+        $this->assertSame($primero->folio, $auditoria->valores_nuevos['folio']);
+        $this->assertSame($primero->equipo_taller_id, $auditoria->valores_nuevos['equipo_taller_id']);
+        $this->assertFalse($auditoria->valores_nuevos['autoriza_respaldo']);
     }
 
     public function test_inventory_selection_prefills_the_form_without_changing_snapshots_when_catalog_data_changes(): void
@@ -581,8 +626,10 @@ class IngresosTallerTest extends TestCase
         $this->get(route('taller.ingresos.imprimir', $ingreso))->assertOk()->assertSee($motivo)
             ->assertSee('Departamento de Informática')->assertSee('Firma de quien autoriza');
 
-        Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true])
-            ->call('corregir')->assertSee($ingreso->tipo_equipo.' (valor guardado)')
+        Livewire::actingAs($usuario)->test(IngresosIndex::class)
+            ->call('editarIngreso', $ingreso->id)->assertSee('Guardar cambios');
+        Livewire::test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true, 'editar' => true])
+            ->assertSee($ingreso->tipo_equipo.' (valor guardado)')
             ->set('datos.numero_serie', 'SERIE-CORREGIDA')
             ->call('emitir')->assertHasErrors('datos.categoria_alta_id')
             ->set('datos.numero_serie', null)
@@ -595,6 +642,9 @@ class IngresosTallerTest extends TestCase
         $ingreso->refresh();
         $this->assertSame($folio, $ingreso->folio);
         $this->assertSame(2, $ingreso->revision);
+        $auditoria = Auditoria::query()->where('modelo', IngresoTaller::class)->sole();
+        $this->assertSame(['motivo' => $motivo], $auditoria->valores_anteriores);
+        $this->assertSame(['motivo' => 'Instalación de programas'], $auditoria->valores_nuevos);
         $this->get(route('taller.ingresos.imprimir', $ingreso))->assertOk()
             ->assertSee('Revisión 2')->assertSee('Instalación de programas')->assertDontSee('Fin del informe.');
 
@@ -639,6 +689,46 @@ class IngresosTallerTest extends TestCase
         $this->get(route('taller.ingresos.imprimir', $ingreso))->assertOk()->assertSee('Descargar hoja firmada');
         Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true])
             ->call('corregir')->assertStatus(409);
+        Livewire::test(IngresosIndex::class)
+            ->assertDontSeeHtml('id="editar-ingreso-'.$ingreso->id.'"')
+            ->call('editarIngreso', $ingreso->id)->assertStatus(409);
+    }
+
+    public function test_intake_history_shows_snapshots_only_to_workshop_roles(): void
+    {
+        $tecnico = $this->usuario('Técnico');
+        $this->login($tecnico);
+        Livewire::test(Formulario::class)
+            ->set('datos.entregado_por', 'Entrega original')
+            ->set('datos.observaciones', 'Accesorio registrado')
+            ->call('guardarBorrador')->assertHasNoErrors();
+        $borrador = IngresoTaller::query()->sole();
+        Livewire::test(Formulario::class, ['ingreso' => $borrador, 'enModal' => true])
+            ->set('datos.observaciones', '<b>Accesorio nuevo</b>')
+            ->call('guardarBorrador')->assertHasNoErrors();
+        [$creacion, $edicion] = Auditoria::query()->where('modelo', IngresoTaller::class)->orderBy('id')->get()->all();
+        $fuente = HistorialMovimientosTable::FUENTE_INGRESOS;
+        $referencia = 'Ingreso #'.$borrador->id;
+        $exportacion = route('historial.movimientos.exportar', [
+            'buscar' => $referencia, 'columns' => ['tipo', 'articulo', 'responsable'], 'format' => 'print',
+        ]);
+
+        Livewire::test(HistorialMovimientosIndex::class)
+            ->set('buscar', $referencia)->set('filtroTipo', 'creacion_ingreso')
+            ->assertSeeHtml("verDetalle('{$fuente}', {$creacion->id})")
+            ->call('verDetalle', $fuente, $creacion->id)->assertSee('Datos del ingreso')
+            ->assertSee('Entrega original')->assertSee('Accesorio registrado')->assertDontSee('Accesorio nuevo')
+            ->call('cerrarDetalle')->set('filtroTipo', 'edicion_ingreso')
+            ->call('verDetalle', $fuente, $edicion->id)->assertSee('Campos editados')->assertDontSee('Entrega original')
+            ->assertSeeHtmlInOrder(['Observaciones', 'Anterior', 'Accesorio registrado', 'Nuevo', '&lt;b&gt;Accesorio nuevo&lt;/b&gt;'])
+            ->assertDontSeeHtml('<b>Accesorio nuevo</b>');
+        $this->get($exportacion)->assertOk()->assertSee($referencia);
+
+        $this->login(User::factory()->create(['activo' => true]));
+        Livewire::test(HistorialMovimientosIndex::class)
+            ->set('buscar', $referencia)->assertDontSeeHtml("verDetalle('{$fuente}', {$creacion->id})")
+            ->call('verDetalle', $fuente, $creacion->id)->assertForbidden();
+        $this->get($exportacion)->assertOk()->assertDontSee('Creación de ingreso')->assertDontSee('Edición de ingreso');
     }
 
     public function test_existing_manual_history_can_be_linked_without_rewriting_the_documents(): void

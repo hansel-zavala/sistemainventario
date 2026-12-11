@@ -11,7 +11,7 @@
             <p class="text-xs text-muted"><span class="text-red-700">*</span> Campos obligatorios para emitir la hoja</p>
             <div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
                 @if ($corrigiendo)
-                    <button type="button" wire:click="cancelarCorreccion" class="secondary-button grow sm:grow-0">Cancelar corrección</button>
+                    <button type="button" wire:click="cancelarCorreccion" class="secondary-button grow sm:grow-0">Cancelar</button>
                 @else
                     <button type="button" wire:click="guardarBorrador" wire:loading.attr="disabled" class="secondary-button grow sm:grow-0">
                         <x-icon name="save" class="size-4" />
@@ -20,7 +20,7 @@
                 @endif
                 <button type="submit" wire:loading.attr="disabled" class="primary-button grow sm:grow-0">
                     <x-icon name="audit" class="size-4" />
-                    {{ $corrigiendo ? 'Guardar corrección' : 'Emitir hoja de ingreso' }}
+                    {{ $corrigiendo ? 'Guardar cambios' : 'Emitir hoja de ingreso' }}
                 </button>
             </div>
         </div>

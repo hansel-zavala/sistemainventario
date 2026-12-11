@@ -5,12 +5,14 @@ namespace App\Services;
 use App\Models\Auditoria;
 use App\Models\Equipo;
 use App\Models\Herramienta;
+use App\Models\IngresoTaller;
 use App\Models\Insumo;
 use App\Models\Tinta;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Validation\Rule;
 use stdClass;
@@ -19,9 +21,13 @@ class HistorialMovimientosTable
 {
     private const EQUIPMENT_CODE = "COALESCE(e.numero_inventario, e.numero_serie, e.modelo, 'Sin identificacion')";
 
-    public const TYPES = ['apertura' => 'Apertura', 'entrada' => 'Entrada', 'salida' => 'Salida', 'prestamo' => 'Préstamo', 'devolucion' => 'Devolución', 'recarga' => 'Recarga'];
+    public const FUENTE_INGRESOS = 'auditoria_ingreso';
 
-    public const ITEMS = ['equipo' => 'Equipo tecnológico', 'herramienta' => 'Herramienta', 'insumo' => 'Insumo', 'tinta' => 'Tinta'];
+    private const TIPOS_INGRESO = ['creacion_ingreso' => 'Creación de ingreso', 'edicion_ingreso' => 'Edición de ingreso'];
+
+    public const TYPES = ['apertura' => 'Apertura', 'entrada' => 'Entrada', 'salida' => 'Salida', 'prestamo' => 'Préstamo', 'devolucion' => 'Devolución', 'recarga' => 'Recarga', ...self::TIPOS_INGRESO];
+
+    public const ITEMS = ['equipo' => 'Equipo tecnológico', 'herramienta' => 'Herramienta', 'insumo' => 'Insumo', 'tinta' => 'Tinta', 'ingreso_taller' => 'Ingreso de taller'];
 
     public const COLUMNS = ['fecha' => 'Fecha', 'tipo' => 'Movimiento', 'articulo' => 'Artículo', 'cantidad' => 'Cantidad', 'responsable' => 'Responsable', 'detalle' => 'Detalles'];
 
@@ -47,7 +53,12 @@ class HistorialMovimientosTable
 
     public function query(array $filters): Builder
     {
-        $query = DB::query()->fromSub($this->events(), 'eventos')
+        $events = $this->events();
+        if (Gate::allows('acceder-taller')) {
+            $events->unionAll($this->intakeEvents());
+        }
+
+        $query = DB::query()->fromSub($events, 'eventos')
             ->leftJoin('users as u', 'u.id', '=', 'eventos.responsable_id')
             ->select('eventos.*', 'u.name as responsable');
 
@@ -81,10 +92,30 @@ class HistorialMovimientosTable
 
     public function detail(string $source, int $id): ?stdClass
     {
-        return $this->query([])
+        $event = $this->query([])
             ->where('eventos.fuente', $source)
             ->where('eventos.origen_id', $id)
             ->first();
+
+        if ($event !== null && $source === self::FUENTE_INGRESOS) {
+            $audit = Auditoria::query()->where('modelo', IngresoTaller::class)->find($id);
+            if ($audit === null) {
+                return null;
+            }
+
+            $event->campos = [];
+            foreach (IngresoTaller::CAMPOS_HISTORIAL as $campo => $etiqueta) {
+                if (array_key_exists($campo, $audit->valores_nuevos ?? [])) {
+                    $event->campos[] = [
+                        'etiqueta' => $etiqueta,
+                        'anterior' => $this->intakeValue($campo, $audit->valores_anteriores[$campo] ?? null),
+                        'nuevo' => $this->intakeValue($campo, $audit->valores_nuevos[$campo]),
+                    ];
+                }
+            }
+        }
+
+        return $event;
     }
 
     public function exportRows(array $filters, array $columns): LazyCollection
@@ -191,6 +222,56 @@ class HistorialMovimientosTable
     private function quantity(string|int|float|null $value): string
     {
         return $value === null ? '' : number_format((float) $value, 2, '.', '');
+    }
+
+    private function intakeValue(string $campo, string|int|bool|null $valor): string
+    {
+        if ($valor === null || $valor === '') {
+            return 'Sin registrar';
+        }
+
+        return match ($campo) {
+            'fecha_ingreso' => Carbon::parse($valor)->setTimezone(config('app.timezone'))->format('d/m/Y H:i'),
+            'alta_inventario', 'autoriza_respaldo' => $valor ? 'Sí' : 'No',
+            default => (string) $valor,
+        };
+    }
+
+    private function intakeEvents(): Builder
+    {
+        $reference = $this->concat("'Ingreso #'", 'a.registro_id');
+        $identifiers = $this->concat($reference, "' '", "COALESCE(i.folio, '')");
+
+        return DB::table('auditorias as a')
+            ->leftJoin('ingresos_taller as i', 'i.id', '=', 'a.registro_id')
+            ->where('a.modelo', IngresoTaller::class)
+            ->whereIn('a.accion', ['creacion', 'actualizacion'])
+            ->selectRaw("
+                a.created_at AS fecha,
+                CASE WHEN a.accion = 'creacion' THEN 'creacion_ingreso' ELSE 'edicion_ingreso' END AS tipo,
+                'ingreso_taller' AS tipo_item,
+                a.registro_id AS item_id,
+                COALESCE(i.folio, {$reference}) AS articulo,
+                NULL AS cantidad,
+                '' AS unidad,
+                NULL AS anterior,
+                NULL AS posterior,
+                a.usuario_id AS responsable_id,
+                CASE WHEN a.accion = 'creacion' THEN 'Datos iniciales del ingreso' ELSE 'Cambios del ingreso' END AS detalle,
+                a.id AS origen_id,
+                ? AS fuente,
+                {$identifiers} AS identificadores,
+                a.registro_id AS referencia_id,
+                NULL AS observaciones,
+                NULL AS departamento,
+                NULL AS motivo,
+                NULL AS receptor,
+                NULL AS fecha_prevista,
+                NULL AS numero_inventario,
+                NULL AS color,
+                NULL AS nivel_anterior,
+                NULL AS nivel_posterior
+            ", [self::FUENTE_INGRESOS]);
     }
 
     private function concat(string ...$expressions): string

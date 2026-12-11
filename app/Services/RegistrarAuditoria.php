@@ -13,9 +13,11 @@ class RegistrarAuditoria
 {
     /* Registrar creación */
 
+    /** @param list<string> $campos */
     public static function creacion(
         Model $modelo,
-        array $campos
+        array $campos,
+        ?int $usuarioId = null,
     ): void {
         if (! $modelo->exists) {
             throw new \LogicException(
@@ -27,14 +29,18 @@ class RegistrarAuditoria
             $modelo,
             'creacion',
             null,
-            $modelo->only($campos)
+            $modelo->only($campos),
+            $usuarioId,
         );
     }
 
     /* Guardar actualización y registrar cambios */
 
+    /** @param list<string>|null $campos */
     public static function guardarActualizacion(
-        Model $modelo
+        Model $modelo,
+        ?array $campos = null,
+        ?int $usuarioId = null,
     ): bool {
         if (! $modelo->exists) {
             throw new \LogicException(
@@ -48,6 +54,10 @@ class RegistrarAuditoria
             return false;
         }
 
+        if ($campos !== null) {
+            $valoresNuevos = $modelo->only(array_values(array_intersect($campos, array_keys($valoresNuevos))));
+        }
+
         $valoresAnteriores = [];
 
         foreach ($valoresNuevos as $campo => $valor) {
@@ -57,12 +67,9 @@ class RegistrarAuditoria
 
         $modelo->save();
 
-        self::registrar(
-            $modelo,
-            'actualizacion',
-            $valoresAnteriores,
-            $valoresNuevos
-        );
+        if ($valoresNuevos !== []) {
+            self::registrar($modelo, 'actualizacion', $valoresAnteriores, $valoresNuevos, $usuarioId);
+        }
 
         return true;
     }
@@ -156,7 +163,8 @@ class RegistrarAuditoria
         Model $modelo,
         string $accion,
         ?array $valoresAnteriores,
-        ?array $valoresNuevos
+        ?array $valoresNuevos,
+        ?int $usuarioId = null,
     ): void {
         if (! $modelo->exists) {
             throw new \LogicException(
@@ -170,7 +178,7 @@ class RegistrarAuditoria
             'accion' => $accion,
             'valores_anteriores' => $valoresAnteriores,
             'valores_nuevos' => $valoresNuevos,
-            'usuario_id' => Auth::id(),
+            'usuario_id' => $usuarioId ?? Auth::id(),
             'ip_address' => request()->ip(),
         ]);
     }

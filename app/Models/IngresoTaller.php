@@ -32,6 +32,33 @@ class IngresoTaller extends Model
         'condicion_equipo', 'estado_fisico', 'observaciones', 'motivo', 'autorizado_por', 'autoriza_respaldo',
     ];
 
+    public const CAMPOS_HISTORIAL = [
+        'folio' => 'Folio',
+        'fecha_ingreso' => 'Fecha de ingreso',
+        'departamento_id' => 'Identificador del departamento',
+        'departamento_nombre' => 'Departamento',
+        'entregado_por' => 'Entregado por',
+        'tecnico_id' => 'Identificador del técnico',
+        'tecnico_nombre' => 'Técnico receptor',
+        'equipo_id' => 'Equipo de inventario',
+        'equipo_taller_id' => 'Equipo de taller',
+        'categoria_alta_id' => 'Identificador de la categoría',
+        'categoria_nombre' => 'Categoría',
+        'tipo_equipo' => 'Tipo de equipo',
+        'marca' => 'Marca',
+        'numero_inventario' => 'Número de inventario',
+        'numero_serie' => 'Número de serie',
+        'modelo' => 'Modelo',
+        'color' => 'Color',
+        'alta_inventario' => 'Alta en inventario',
+        'condicion_equipo' => 'Condición del equipo',
+        'estado_fisico' => 'Estado físico',
+        'observaciones' => 'Observaciones',
+        'motivo' => 'Motivo de ingreso',
+        'autorizado_por' => 'Autorizado por',
+        'autoriza_respaldo' => 'Autoriza respaldo',
+    ];
+
     protected $table = 'ingresos_taller';
 
     protected $fillable = [

@@ -29,7 +29,7 @@
                     </span>
                     <div class="min-w-0 flex-1">
                         <h2 id="titulo-modal-detalle-ingreso" x-ref="tituloDetalle" tabindex="-1" class="text-lg leading-tight font-semibold">
-                            {{ $corrigiendo ? 'Corregir ingreso' : ($editable ? 'Borrador de ingreso' : 'Detalle de ingreso') }}
+                            {{ $corrigiendo ? 'Editar ingreso' : 'Detalle de ingreso' }}
                         </h2>
                         <p class="mt-1 text-sm text-muted">{{ $editable ? 'Completa los datos de recepción del equipo.' : 'Consulta la información y recepción del equipo.' }}</p>
                     </div>
@@ -71,7 +71,7 @@
                     @else
                         <button type="button" wire:click="corregir" wire:loading.attr="disabled" wire:target="corregir, adjuntarFirma, archivo"
                             class="secondary-button rounded-full">
-                            <x-icon name="edit" class="size-4" /> Corregir ingreso
+                            <x-icon name="edit" class="size-4" /> Editar ingreso
                         </button>
                     @endif
                     <a href="{{ route('taller.ingresos.imprimir', $ingreso) }}" target="_blank" rel="noopener" class="secondary-button rounded-full">

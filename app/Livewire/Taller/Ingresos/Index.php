@@ -54,6 +54,9 @@ class Index extends Component
     #[Locked]
     public ?IngresoTaller $ingresoDetalle = null;
 
+    #[Locked]
+    public bool $editandoIngreso = false;
+
     public function boot(): void
     {
         Gate::authorize('acceder-taller');
@@ -97,12 +100,27 @@ class Index extends Component
 
     public function verIngreso(int $ingresoId): void
     {
-        $this->ingresoDetalle = IngresoTaller::query()->findOrFail($ingresoId);
+        $this->abrirIngreso(IngresoTaller::query()->findOrFail($ingresoId), false);
+    }
+
+    public function editarIngreso(int $ingresoId): void
+    {
+        $ingreso = IngresoTaller::query()->findOrFail($ingresoId);
+        abort_if($ingreso->firmado(), 409);
+
+        $this->abrirIngreso($ingreso, true);
+    }
+
+    private function abrirIngreso(IngresoTaller $ingreso, bool $editar): void
+    {
+        $this->ingresoDetalle = $ingreso;
+        $this->editandoIngreso = $editar;
         $this->borradorGuardadoId = null;
         $this->mostrarNuevoIngreso = false;
     }
 
     #[On('taller-borrador-emitido')]
+    #[On('taller-ingreso-editado')]
     public function actualizarBorradorEmitido(int $ingresoId): void
     {
         if ($this->ingresoDetalle?->id === $ingresoId) {
@@ -114,7 +132,8 @@ class Index extends Component
     {
         $ingresoId = $this->ingresoDetalle?->id;
         $this->ingresoDetalle = null;
-        $this->dispatch('taller-ingreso-modal-cerrado', ingresoId: $ingresoId);
+        $this->dispatch('taller-ingreso-modal-cerrado', ingresoId: $ingresoId, desdeEdicion: $this->editandoIngreso);
+        $this->editandoIngreso = false;
     }
 
     public function updating(string $property): void

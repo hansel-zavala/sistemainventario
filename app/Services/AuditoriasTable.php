@@ -7,6 +7,7 @@ use App\Models\Categoria;
 use App\Models\Departamento;
 use App\Models\Equipo;
 use App\Models\Herramienta;
+use App\Models\IngresoTaller;
 use App\Models\Insumo;
 use App\Models\Marca;
 use App\Models\Tinta;
@@ -25,6 +26,7 @@ class AuditoriasTable
         'autenticacion' => 'Autenticación',
         User::class => 'Usuarios',
         Equipo::class => 'Equipos tecnológicos',
+        IngresoTaller::class => 'Ingresos de taller',
         Herramienta::class => 'Herramientas',
         Insumo::class => 'Insumos',
         Tinta::class => 'Tinta',

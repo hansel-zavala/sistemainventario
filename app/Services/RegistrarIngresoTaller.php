@@ -58,11 +58,14 @@ class RegistrarIngresoTaller
         bool $emitir,
     ): IngresoTaller {
         return DB::transaction(function () use ($tecnico, $ingresoId, $token, $version, $datos, $equipoId, $equipoTallerId, $emitir): IngresoTaller {
+            $creado = false;
             if ($ingresoId === null) {
-                $ingresoId = IngresoTaller::query()->createOrFirst(['borrador_token' => $token], [
+                $borrador = IngresoTaller::query()->createOrFirst(['borrador_token' => $token], [
                     'tecnico_id' => $tecnico->id,
                     'tecnico_nombre' => $tecnico->name,
-                ])->id;
+                ]);
+                $ingresoId = $borrador->id;
+                $creado = $borrador->wasRecentlyCreated;
             }
 
             $ingreso = IngresoTaller::query()->lockForUpdate()->findOrFail($ingresoId);
@@ -137,9 +140,17 @@ class RegistrarIngresoTaller
                 $ingreso->revision++;
             }
 
-            if ($ingreso->isDirty()) {
+            $camposHistorial = array_keys(IngresoTaller::CAMPOS_HISTORIAL);
+            if ($creado) {
+                if ($ingreso->isDirty()) {
+                    $ingreso->version++;
+                    $ingreso->save();
+                }
+
+                RegistrarAuditoria::creacion($ingreso, $camposHistorial, $tecnico->id);
+            } elseif ($ingreso->isDirty()) {
                 $ingreso->version++;
-                $ingreso->save();
+                RegistrarAuditoria::guardarActualizacion($ingreso, $camposHistorial, $tecnico->id);
             }
 
             return $ingreso;

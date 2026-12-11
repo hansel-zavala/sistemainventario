@@ -112,7 +112,7 @@ class Formulario extends Component
         $this->catalogos = $catalogos;
     }
 
-    public function mount(RegistrarIngresoTaller $registro, ?IngresoTaller $ingreso = null, bool $enModal = false): void
+    public function mount(RegistrarIngresoTaller $registro, ?IngresoTaller $ingreso = null, bool $enModal = false, bool $editar = false): void
     {
         $this->enModal = $enModal;
 
@@ -124,6 +124,9 @@ class Formulario extends Component
             }
 
             $this->cargarIngreso($ingreso);
+            if ($editar && $ingreso->emitido()) {
+                $this->corregir();
+            }
             if (! $ingreso->emitido() && $ingreso->equipo_id !== null && $ingreso->categoria_nombre === null) {
                 $this->datos = array_replace($this->datos, $registro->datosInventario(Equipo::query()->findOrFail($ingreso->equipo_id)));
             }
@@ -504,11 +507,12 @@ class Formulario extends Component
 
         session()->flash('taller_mensaje', match (true) {
             ! $emitir => 'Se guardó el borrador.',
+            $this->corrigiendo => 'Se guardaron los cambios del ingreso.',
             $this->altaSolicitada() && $ingreso->equipo_id !== null => 'El equipo se registró en Inventario. La hoja de ingreso está lista para imprimir.',
             default => 'La hoja de ingreso está lista para imprimir.',
         });
-        if ($this->enModal && $this->ingresoId !== null && ! $this->corrigiendo) {
-            $this->dispatch('taller-borrador-emitido', ingresoId: $ingreso->id)->to(Index::class);
+        if ($this->enModal && $this->ingresoId !== null) {
+            $this->dispatch($this->corrigiendo ? 'taller-ingreso-editado' : 'taller-borrador-emitido', ingresoId: $ingreso->id)->to(Index::class);
         }
         $this->mostrarIngresoGuardado($ingreso->id);
     }

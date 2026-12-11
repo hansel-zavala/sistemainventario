@@ -1,5 +1,11 @@
 <div class="space-y-6" x-data
-    x-on:taller-ingreso-modal-cerrado.window="$nextTick(() => (document.getElementById('ver-ingreso-' + $event.detail.ingresoId) ?? $refs.nuevoIngreso).focus())">
+    x-on:taller-ingreso-modal-cerrado.window="$nextTick(() => {
+        const id = $event.detail.ingresoId
+        const editar = document.getElementById('editar-ingreso-' + id)
+        const ver = document.getElementById('ver-ingreso-' + id)
+        const destino = ($event.detail.desdeEdicion ? editar : ver) ?? editar ?? ver ?? $refs.nuevoIngreso
+        destino.focus()
+    })">
     <x-page-header section="Gestión de taller" icon="entry"
         title="Ingresos de Taller" description="Recepción de equipos para revisión, mantenimiento y otros servicios técnicos.">
         <x-slot:actions>
@@ -108,14 +114,24 @@
                     </td>
                 @endforeach
                 <td class="px-4 py-3 text-right">
-                    @php($emitido = $ingreso->emitido())
-                    <button type="button" id="ver-ingreso-{{ $ingreso->id }}" wire:click="verIngreso({{ $ingreso->id }})"
-                        wire:loading.attr="disabled" wire:target="verIngreso" aria-haspopup="dialog"
-                        title="{{ $emitido ? 'Ver ingreso' : 'Continuar borrador' }}"
-                        aria-label="{{ $emitido ? 'Ver ingreso '.$ingreso->folio : 'Continuar borrador '.$ingreso->id }}"
-                        class="icon-button disabled:cursor-not-allowed disabled:opacity-60">
-                        <x-icon :name="$emitido ? 'eye' : 'edit'" />
-                    </button>
+                    <div class="flex justify-end gap-1">
+                        @if ($ingreso->emitido())
+                            <button type="button" id="ver-ingreso-{{ $ingreso->id }}" wire:click="verIngreso({{ $ingreso->id }})"
+                                wire:loading.attr="disabled" wire:target="verIngreso, editarIngreso" aria-haspopup="dialog"
+                                title="Ver ingreso" aria-label="Ver ingreso {{ $ingreso->folio }}"
+                                class="icon-button disabled:cursor-not-allowed disabled:opacity-60">
+                                <x-icon name="eye" />
+                            </button>
+                        @endif
+                        @unless ($ingreso->firmado())
+                            <button type="button" id="editar-ingreso-{{ $ingreso->id }}" wire:click="editarIngreso({{ $ingreso->id }})"
+                                wire:loading.attr="disabled" wire:target="verIngreso, editarIngreso" aria-haspopup="dialog"
+                                title="Editar" aria-label="Editar {{ $ingreso->emitido() ? 'ingreso '.$ingreso->folio : 'borrador '.$ingreso->id }}"
+                                class="icon-button text-accent disabled:cursor-not-allowed disabled:opacity-60">
+                                <x-icon name="edit" />
+                            </button>
+                        @endunless
+                    </div>
                 </td>
             </tr>
         @empty
@@ -140,6 +156,7 @@
     @if ($mostrarNuevoIngreso)
         <livewire:taller.ingresos.formulario :en-modal="true" />
     @elseif ($ingresoDetalle !== null)
-        <livewire:taller.ingresos.formulario :ingreso="$ingresoDetalle" :en-modal="true" :key="'detalle-ingreso-'.$ingresoDetalle->id" />
+        <livewire:taller.ingresos.formulario :ingreso="$ingresoDetalle" :en-modal="true" :editar="$editandoIngreso"
+            :key="'detalle-ingreso-'.$ingresoDetalle->id.'-'.(int) $editandoIngreso" />
     @endif
 </div>

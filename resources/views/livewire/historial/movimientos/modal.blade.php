@@ -2,6 +2,8 @@
     $idMovimiento = 'movimiento-'.$movimiento->fuente.'-'.$movimiento->origen_id;
     $fecha = \Illuminate\Support\Carbon::parse($movimiento->fecha);
     $tipo = \App\Services\HistorialMovimientosTable::TYPES[$movimiento->tipo] ?? $movimiento->tipo;
+    $esIngreso = $movimiento->fuente === \App\Services\HistorialMovimientosTable::FUENTE_INGRESOS;
+    $esEdicionIngreso = $movimiento->tipo === 'edicion_ingreso';
     $tipoArticulo = \App\Services\HistorialMovimientosTable::ITEMS[$movimiento->tipo_item] ?? 'Artículo';
     $iconoArticulo = match ($movimiento->tipo_item) {
         'equipo' => 'monitor',
@@ -56,7 +58,13 @@
     };
     $informacionOperacion = array_filter($informacionOperacion, static fn ($valor): bool => filled($valor));
     $descripcion = filled($movimiento->observaciones) ? $movimiento->observaciones : 'Sin descripción registrada.';
-    $textoCopia = implode("\n", [
+    $textoCopia = $esIngreso ? implode("\n", [
+        $tipo,
+        'Ingreso #'.$movimiento->referencia_id,
+        $fecha->format('d/m/Y H:i'),
+        $responsable,
+        ...array_map(static fn (array $campo): string => $campo['etiqueta'].': '.($esEdicionIngreso ? $campo['anterior'].' → ' : '').$campo['nuevo'], $movimiento->campos),
+    ]) : implode("\n", [
         $indicador['titulo'],
         'Fecha: '.$fecha->format('d/m/Y H:i'),
         'Artículo: '.$movimiento->articulo.' ('.$tipoArticulo.')',
@@ -132,6 +140,32 @@
                 </time>
             </section>
 
+            @if ($esIngreso)
+                <dl class="grid grid-cols-2 gap-3 rounded-xl border border-line p-3">
+                    <div>
+                        <dt class="text-xs text-muted">Referencia</dt>
+                        <dd class="mt-0.5 text-sm font-medium">Ingreso #{{ $movimiento->referencia_id }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-muted">Usuario responsable</dt>
+                        <dd class="mt-0.5 text-sm font-medium wrap-anywhere">{{ $responsable }}</dd>
+                    </div>
+                </dl>
+                <section aria-labelledby="detalle-movimiento-campos" class="space-y-2">
+                    <h3 id="detalle-movimiento-campos" class="text-sm font-semibold">{{ $esEdicionIngreso ? 'Campos editados' : 'Datos del ingreso' }}</h3>
+                    <dl class="divide-y divide-line rounded-xl border border-line px-3">
+                        @foreach ($movimiento->campos as $campo)
+                            <div class="grid gap-1 py-2 sm:grid-cols-3 sm:gap-3">
+                                <dt class="text-xs font-medium text-muted">{{ $campo['etiqueta'] }}</dt>
+                                <dd @class(['text-sm whitespace-pre-wrap wrap-anywhere', 'sm:col-span-2' => ! $esEdicionIngreso])>@if ($esEdicionIngreso)<span class="block text-xs text-muted">Anterior</span>{{ $campo['anterior'] }}@else{{ $campo['nuevo'] }}@endif</dd>
+                                @if ($esEdicionIngreso)
+                                    <dd class="text-sm whitespace-pre-wrap wrap-anywhere"><span class="block text-xs text-muted">Nuevo</span>{{ $campo['nuevo'] }}</dd>
+                                @endif
+                            </div>
+                        @endforeach
+                    </dl>
+                </section>
+            @else
             <section aria-labelledby="detalle-movimiento-articulo" class="space-y-2">
                 <h3 id="detalle-movimiento-articulo" class="flex items-center gap-2 text-sm font-semibold"><x-icon name="box" class="size-4 text-muted" /> Información del artículo</h3>
                 <div class="rounded-xl border border-line p-3">
@@ -264,6 +298,7 @@
                     <p class="mt-0.5 text-xs text-muted">Las cantidades corresponden al momento en que se registró la operación.</p>
                 </div>
             </div>
+            @endif
         </div>
 
         <footer class="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-surface px-4 py-3 sm:px-5">
