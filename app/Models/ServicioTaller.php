@@ -33,6 +33,7 @@ class ServicioTaller extends Model
         'tecnico_asignado' => 'Técnico asignado',
         'recibido_por' => 'Recibido por',
         'recepcion_en' => 'Fecha y hora de recepción',
+        'diagnostico_requerido' => '¿Se realizará un diagnóstico?',
     ];
 
     protected $table = 'servicios_taller';
@@ -45,7 +46,11 @@ class ServicioTaller extends Model
 
     protected function casts(): array
     {
-        return ['entrega_en' => 'immutable_datetime', 'recepcion_en' => 'immutable_datetime'];
+        return [
+            'entrega_en' => 'immutable_datetime',
+            'recepcion_en' => 'immutable_datetime',
+            'diagnostico_requerido' => 'boolean',
+        ];
     }
 
     public function ingreso(): BelongsTo

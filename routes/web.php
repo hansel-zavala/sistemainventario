@@ -230,7 +230,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', IngresosTallerIndex::class)->name('index');
         Route::get('/nueva', AtencionTallerDetalle::class)->name('nueva');
         Route::get('/{ingreso}/{etapa?}', AtencionTallerDetalle::class)
-            ->whereNumber('ingreso')->where('etapa', 'ingreso|servicio')->name('ver');
+            ->whereNumber('ingreso')->where('etapa', 'ingreso|servicio|diagnostico|pase')->name('ver');
     });
 
     Route::prefix('taller/ingresos')->name('taller.ingresos.')->middleware('can:acceder-taller')->group(function (): void {

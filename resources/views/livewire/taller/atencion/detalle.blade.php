@@ -9,8 +9,8 @@
 
     <nav aria-label="Etapas de la atención" class="rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-6">
         <ol class="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-0">
-            @foreach ($etapas as $clave => [$nombre, $estado, $completada])
-                @php($actual = $etapa === $clave)
+            @foreach ($etapas as $clave => [$nombre, $estado, $completada, $disponible])
+                @php($actual = $etapaActual === $clave)
                 <li class="relative min-w-0 text-center" @if ($actual) aria-current="step" @endif>
                     @unless ($loop->last)
                         <span aria-hidden="true" class="absolute top-5 left-[calc(50%+1.5rem)] hidden h-px w-[calc(100%-3rem)] bg-line sm:block"></span>
@@ -27,7 +27,7 @@
                             {{ $loop->iteration }}
                         @endif
                     </span>
-                    @if (! $actual && $puedeContinuar && in_array($clave, ['ingreso', 'servicio'], true))
+                    @if (! $actual && $disponible)
                         <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => $clave]) }}"
                             class="mt-2 inline-flex min-h-7 items-center rounded text-sm font-semibold text-accent-ink underline-offset-4 hover:underline">{{ $nombre }}</a>
                     @else
@@ -39,7 +39,7 @@
         </ol>
     </nav>
 
-    @if ($etapa === 'ingreso')
+    @if ($etapaActual === 'ingreso')
         @if ($ingreso?->emitido())
             @if ($puedeContinuar)
                 <div class="flex justify-end">
@@ -54,24 +54,53 @@
             @endif
         @endif
         <livewire:taller.ingresos.formulario :ingreso="$ingreso" :en-atencion="true" :key="'atencion-ingreso-'.($ingresoId ?? 'nuevo')" />
-    @else
+    @elseif ($etapaActual === 'servicio' && $servicio === null)
+        <livewire:taller.servicio.index :ingreso-atencion="$ingreso" :key="'atencion-servicio-'.$ingresoId" />
+    @elseif ($etapaActual === 'servicio')
         <section aria-labelledby="servicio-atencion" class="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
             <h2 id="servicio-atencion" class="text-lg font-semibold">Servicio</h2>
-            @if ($servicio)
-                <p class="text-sm text-muted">Hoja de servicio {{ $servicio->folio() }}.</p>
+            <p class="text-sm text-muted">Hoja de servicio {{ $servicio->folio() }}.</p>
+            <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="secondary-button rounded-full">
+                <x-icon name="printer" class="size-4" /> Imprimir hoja de servicio
+            </a>
+        </section>
+
+        @if ($puedeCambiarDecision)
+            <section aria-labelledby="decision-diagnostico" class="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
+                <h2 id="decision-diagnostico" class="text-lg font-semibold">¿Se realizará un diagnóstico a este equipo?</h2>
+                @if ($diagnosticoRequerido !== null)
+                    <p class="text-sm text-muted">Respuesta registrada: {{ $diagnosticoRequerido ? 'Sí' : 'No' }}.</p>
+                @endif
                 <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="secondary-button rounded-full">
-                        <x-icon name="printer" class="size-4" /> Imprimir hoja de servicio
-                    </a>
-                    @if ($diagnostico)
-                        <a href="{{ route('taller.diagnostico.imprimir', $servicio) }}" class="secondary-button rounded-full">Ver diagnóstico</a>
-                    @endif
-                    @if ($pase)
-                        <a href="{{ route('taller.salidas.imprimir', $pase) }}" class="secondary-button rounded-full">Ver pase de salida</a>
-                    @endif
+                    <button type="button" wire:click="decidirDiagnostico('si')" wire:loading.attr="disabled" wire:target="decidirDiagnostico" class="primary-button">Sí</button>
+                    <button type="button" wire:click="decidirDiagnostico('no')" wire:loading.attr="disabled" wire:target="decidirDiagnostico" class="secondary-button">No</button>
+                </div>
+            </section>
+        @endif
+    @elseif ($etapaActual === 'diagnostico')
+        <section aria-labelledby="diagnostico-atencion" class="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
+            <h2 id="diagnostico-atencion" class="text-lg font-semibold">Diagnóstico</h2>
+            @if ($diagnostico)
+                <a href="{{ route('taller.diagnostico.imprimir', $servicio) }}" class="secondary-button rounded-full">Ver diagnóstico</a>
+            @else
+                <p class="text-sm text-muted">Diagnóstico pendiente de registrar.</p>
+                <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="secondary-button">Cambiar decisión</a>
+            @endif
+        </section>
+    @else
+        <section aria-labelledby="pase-atencion" class="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
+            <h2 id="pase-atencion" class="text-lg font-semibold">Pase de salida</h2>
+            @if ($pase)
+                <p class="text-sm font-medium text-emerald-800">Atención completada.</p>
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('taller.salidas.imprimir', $pase) }}" class="secondary-button rounded-full">Ver pase de salida</a>
+                    <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="secondary-button rounded-full">Imprimir hoja de servicio</a>
                 </div>
             @else
-                <p class="text-sm text-muted">La hoja de servicio está pendiente de registrar.</p>
+                <p class="text-sm text-muted">Pase de salida pendiente de emitir.</p>
+                @if ($puedeCambiarDecision)
+                    <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="secondary-button">Cambiar decisión</a>
+                @endif
             @endif
         </section>
     @endif

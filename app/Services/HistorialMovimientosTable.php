@@ -258,6 +258,10 @@ class HistorialMovimientosTable
 
     private function workshopValue(string $campo, string|int|bool|null $valor): string
     {
+        if ($campo === 'diagnostico_requerido') {
+            return $valor === null ? 'Pendiente de responder' : ($valor ? 'Sí' : 'No');
+        }
+
         if ($valor === null || $valor === '') {
             return 'Sin registrar';
         }

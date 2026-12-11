@@ -2,13 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Historial\Movimientos\Index as HistorialMovimientosIndex;
+use App\Livewire\Taller\Atencion\Detalle;
 use App\Livewire\Taller\Ingresos\Formulario;
+use App\Livewire\Taller\Servicio\Index as ServicioIndex;
 use App\Models\Auditoria;
+use App\Models\DiagnosticoTaller;
 use App\Models\Equipo;
 use App\Models\IngresoTaller;
 use App\Models\PaseSalida;
 use App\Models\ServicioTaller;
 use App\Models\User;
+use App\Services\HistorialMovimientosTable;
 use App\Services\RegistrarIngresoTaller;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -85,9 +90,9 @@ class AtencionTallerTest extends TestCase
             ->set('archivo', $pdf)->set('confirmarFirma', true)
             ->call('adjuntarFirma')->assertHasNoErrors()->assertRedirect($urlIngreso);
         $this->get($urlIngreso)->assertOk()->assertSee('Continuar a Servicio')->assertSee('Descargar hoja firmada');
-        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('La hoja de servicio está pendiente de registrar.');
+        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Guardar hoja de servicio');
         $this->get($urlServicio)->assertOk();
-        $this->get(route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'diagnostico']))->assertNotFound();
+        $this->get(route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'diagnostico']))->assertForbidden();
         $this->assertDatabaseCount('ingresos_taller', 1);
         $this->assertDatabaseEmpty('servicios_taller');
         $this->assertSame(['creacion', 'actualizacion'], Auditoria::query()->where('modelo', IngresoTaller::class)->orderBy('id')->pluck('accion')->all());
@@ -104,6 +109,83 @@ class AtencionTallerTest extends TestCase
             ->assertSee('Sin diagnóstico registrado')
             ->assertSee(route('taller.servicio.imprimir', $servicio))
             ->assertSee(route('taller.salidas.imprimir', $pase));
+        Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])
+            ->assertDontSee('¿Se realizará un diagnóstico a este equipo?')
+            ->call('decidirDiagnostico', 'si')->assertStatus(409);
+    }
+
+    public function test_signed_workflow_saves_one_linked_service_and_then_requests_a_decision(): void
+    {
+        $this->iniciarSesionTecnico();
+        $sinFirma = IngresoTaller::factory()->emitido()->create();
+        Livewire::test(ServicioIndex::class, ['ingresoAtencion' => $sinFirma])->assertForbidden();
+        $ingreso = IngresoTaller::factory()->emitido()->create([
+            'firmado_en' => now(), 'entregado_por' => 'Ana Flores', 'departamento_nombre' => 'Catastro',
+        ]);
+        $urlServicio = route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']);
+        $this->get($urlServicio)->assertOk()->assertSee('Guardar hoja de servicio')->assertDontSee('Quitar vínculo');
+        Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])
+            ->call('decidirDiagnostico', 'no')->assertStatus(409);
+        $primero = Livewire::test(ServicioIndex::class, ['ingresoAtencion' => $ingreso]);
+        $segundo = Livewire::test(ServicioIndex::class, ['ingresoAtencion' => $ingreso]);
+
+        $primero->assertSet('datos.usuario', 'Ana Flores')->assertSet('datos.departamento', 'Catastro')
+            ->set('datos.entrega_en', '2026-12-11T09:30')->set('datos.trabajo_realizado', 'Revisión inicial')
+            ->call('guardar')->assertHasNoErrors()->assertRedirect($urlServicio);
+        $segundo->call('guardar')->assertRedirect($urlServicio);
+
+        $servicio = ServicioTaller::query()->sole();
+        $this->assertSame($ingreso->id, $servicio->ingreso_id);
+        $this->assertNull($servicio->diagnostico_requerido);
+        $this->assertSame('creacion', Auditoria::query()->where('modelo', ServicioTaller::class)->sole()->accion);
+        $this->get($urlServicio)->assertOk()->assertSee('¿Se realizará un diagnóstico a este equipo?')->assertSee('Pendiente de responder');
+    }
+
+    public function test_decision_controls_the_next_step_and_records_only_actual_changes(): void
+    {
+        $this->iniciarSesionTecnico();
+        $ingreso = IngresoTaller::factory()->emitido()->create(['firmado_en' => now()]);
+        $servicio = ServicioTaller::factory()->create(['ingreso_id' => $ingreso->id]);
+        $urlDiagnostico = route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'diagnostico']);
+        $urlPase = route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'pase']);
+        $this->get($urlDiagnostico)->assertForbidden();
+        $this->get($urlPase)->assertForbidden();
+
+        Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])
+            ->call('decidirDiagnostico', 'si')->assertRedirect($urlDiagnostico);
+        $this->assertTrue($servicio->refresh()->diagnostico_requerido);
+        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Diagnóstico pendiente de registrar.');
+        $this->get($urlPase)->assertForbidden();
+
+        Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])
+            ->assertSee('Respuesta registrada: Sí.')->call('decidirDiagnostico', 'no')->assertRedirect($urlPase);
+        Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])
+            ->call('decidirDiagnostico', 'no')->assertRedirect($urlPase);
+        $this->assertFalse($servicio->refresh()->diagnostico_requerido);
+        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Omitido')->assertSee('Pase de salida pendiente de emitir.');
+        $this->get($urlDiagnostico)->assertForbidden();
+
+        $eventos = Auditoria::query()->where('modelo', ServicioTaller::class)->orderBy('id')->get();
+        $this->assertCount(2, $eventos);
+        $this->assertSame(['diagnostico_requerido' => null], $eventos[0]->valores_anteriores);
+        $this->assertSame(['diagnostico_requerido' => true], $eventos[0]->valores_nuevos);
+        $this->assertSame(['diagnostico_requerido' => true], $eventos[1]->valores_anteriores);
+        $this->assertSame(['diagnostico_requerido' => false], $eventos[1]->valores_nuevos);
+        Livewire::test(HistorialMovimientosIndex::class)->call('verDetalle', HistorialMovimientosTable::FUENTE_SERVICIOS, $eventos[1]->id)
+            ->assertSeeHtmlInOrder(['¿Se realizará un diagnóstico?', 'Anterior', 'Sí', 'Nuevo', 'No']);
+    }
+
+    public function test_a_registered_diagnosis_completes_the_step_and_prevents_changing_the_decision(): void
+    {
+        $this->iniciarSesionTecnico();
+        $ingreso = IngresoTaller::factory()->emitido()->create(['firmado_en' => now()]);
+        $servicio = ServicioTaller::factory()->create(['ingreso_id' => $ingreso->id]);
+        DiagnosticoTaller::factory()->create(['servicio_id' => $servicio->id]);
+
+        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Pase de salida pendiente de emitir.');
+        Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])
+            ->call('decidirDiagnostico', 'no')->assertStatus(409);
+        $this->assertNull($servicio->refresh()->diagnostico_requerido);
     }
 
     private function iniciarSesionTecnico(): void

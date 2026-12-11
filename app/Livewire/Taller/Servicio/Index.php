@@ -102,6 +102,9 @@ class Index extends Component
     public ?ServicioTaller $servicioEditando = null;
 
     #[Locked]
+    public ?int $ingresoAtencionId = null;
+
+    #[Locked]
     public ?string $versionEdicion = null;
 
     #[Locked]
@@ -118,9 +121,16 @@ class Index extends Component
         $this->registroEquipos = $registroEquipos;
     }
 
-    public function mount(): void
+    public function mount(?IngresoTaller $ingresoAtencion = null): void
     {
         $this->visibleColumns = array_keys(ServiciosTallerTable::COLUMNS);
+        if ($ingresoAtencion?->exists) {
+            $this->ingresoAtencionId = $ingresoAtencion->id;
+            $this->crearDesdeIngreso($ingresoAtencion->id);
+
+            return;
+        }
+
         $ingresoId = request()->integer('ingreso');
         if ($ingresoId > 0) {
             $this->crearDesdeIngreso($ingresoId);
@@ -208,6 +218,7 @@ class Index extends Component
 
     public function editarHoja(int $servicioId): void
     {
+        abort_if($this->ingresoAtencionId !== null, 403);
         $servicio = ServicioTaller::query()->findOrFail($servicioId);
         $this->cerrarHoja();
         $this->reset('servicioGuardado', 'servicioYaExistia', 'servicioEditado');
@@ -215,7 +226,7 @@ class Index extends Component
         $this->versionEdicion = $this->version($servicio);
         $this->token = $servicio->token;
         $this->ingreso = $servicio->ingreso;
-        $campos = array_diff(array_keys(ServicioTaller::CAMPOS_HISTORIAL), ['ingreso_id', 'registrado_por', 'tecnico_asignado']);
+        $campos = array_diff(array_keys(ServicioTaller::CAMPOS_HISTORIAL), ['ingreso_id', 'registrado_por', 'tecnico_asignado', 'diagnostico_requerido']);
         $this->datos = $servicio->only($campos);
         $this->datos['entrega_en'] = $servicio->entrega_en->format(self::FORMATO_FECHA);
         $this->datos['recepcion_en'] = $servicio->recepcion_en?->format(self::FORMATO_FECHA);
@@ -267,6 +278,7 @@ class Index extends Component
         abort_if($this->token === null || $this->servicioEditando !== null || $this->tieneReferencia(), 409);
 
         $ingreso = IngresoTaller::query()->whereNotNull('folio')->findOrFail($ingresoId);
+        $this->autorizarIngresoDeAtencion($ingreso);
         $servicio = $ingreso->servicio()->first();
         if ($servicio !== null) {
             $this->mostrarHoja($servicio, yaExistia: true);
@@ -289,7 +301,7 @@ class Index extends Component
 
     public function quitarIngreso(): void
     {
-        abort_if($this->servicioEditando !== null, 409);
+        abort_if($this->servicioEditando !== null || $this->ingresoAtencionId !== null, 409);
         if ($this->ingreso === null) {
             return;
         }
@@ -307,7 +319,7 @@ class Index extends Component
 
     public function seleccionarEquipoInventario(int $equipoId, RegistrarIngresoTaller $registro): void
     {
-        abort_if($this->token === null || $this->servicioEditando !== null || $this->tieneReferencia(), 409);
+        abort_if($this->token === null || $this->ingresoAtencionId !== null || $this->servicioEditando !== null || $this->tieneReferencia(), 409);
 
         $equipo = Equipo::query()->with('departamento:id,nombre')->findOrFail($equipoId);
         $datosInventario = $registro->datosInventario($equipo);
@@ -343,6 +355,7 @@ class Index extends Component
     public function guardar(): void
     {
         abort_if($this->token === null, 409);
+        $this->autorizarIngresoDeAtencion($this->ingreso);
         $servicioExistente = $this->servicioEditando === null ? $this->ingreso?->servicio()->first() : null;
         if ($servicioExistente !== null) {
             $this->mostrarHoja($servicioExistente, yaExistia: $servicioExistente->token !== $this->token);
@@ -472,6 +485,12 @@ class Index extends Component
 
     private function mostrarHoja(ServicioTaller $servicio, bool $yaExistia = false, bool $editado = false): void
     {
+        if ($this->ingresoAtencionId !== null) {
+            $this->redirectRoute('taller.atencion.ver', ['ingreso' => $this->ingresoAtencionId, 'etapa' => 'servicio']);
+
+            return;
+        }
+
         $this->servicioGuardado = $servicio;
         $this->servicioYaExistia = $yaExistia;
         $this->servicioEditado = $editado;
@@ -481,6 +500,17 @@ class Index extends Component
 
     public function render(ServiciosTallerTable $table, RegistrarIngresoTaller $registro): View
     {
+        $equipoVinculado = $this->equipoVinculado();
+        $opcionesFormulario = $this->token !== null ? $this->opcionesFormulario() : [];
+        $catalogosRapidos = self::CATALOGOS_RAPIDOS;
+        $identificadoresEquipo = self::IDENTIFICADORES_EQUIPO;
+
+        if ($this->ingresoAtencionId !== null) {
+            return view('livewire.taller.servicio.atencion', compact(
+                'equipoVinculado', 'opcionesFormulario', 'catalogosRapidos', 'identificadoresEquipo',
+            ));
+        }
+
         $filters = $this->only(self::FILTERS);
         $filterErrors = Validator::make($filters, ServiciosTallerTable::filterRules($filters), ServiciosTallerTable::FILTER_MESSAGES)->errors();
         $query = $table->query($filterErrors->isEmpty() ? [
@@ -503,15 +533,17 @@ class Index extends Component
                 ->limit(8)->get(['id', 'numero_inventario', 'tipo_equipo_id', 'marca_id', 'departamento_id', 'modelo'])
             : collect();
 
-        $equipoVinculado = $this->equipoVinculado();
-        $opcionesFormulario = $this->token !== null ? $this->opcionesFormulario() : [];
-        $catalogosRapidos = self::CATALOGOS_RAPIDOS;
-        $identificadoresEquipo = self::IDENTIFICADORES_EQUIPO;
-
         return view('livewire.taller.servicio.index', compact(
             'servicios', 'filters', 'filterErrors', 'opciones', 'ingresosEncontrados', 'equiposEncontrados',
             'equipoVinculado', 'opcionesFormulario', 'catalogosRapidos', 'identificadoresEquipo',
         ));
+    }
+
+    private function autorizarIngresoDeAtencion(?IngresoTaller $ingreso): void
+    {
+        if ($this->ingresoAtencionId !== null) {
+            abort_unless($ingreso?->id === $this->ingresoAtencionId && $ingreso->emitido() && $ingreso->firmado(), 403);
+        }
     }
 
     private function tieneReferencia(): bool
