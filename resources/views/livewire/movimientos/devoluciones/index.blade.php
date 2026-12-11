@@ -1,14 +1,7 @@
 
 <div>
-    {{-- Encabezado --}}
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-ink">
-            Devoluciones de activos
-        </h1>
-        <p class="mt-1 text-sm text-muted">
-            Controle devoluciones parciales y completas.
-        </p>
-    </div>
+    <x-page-header class="mb-6" section="Movimientos de inventario" icon="return"
+        title="Devoluciones de activos" description="Controle devoluciones parciales y completas." />
 
     @if (session()->has('mensaje'))
         <div class="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-700">

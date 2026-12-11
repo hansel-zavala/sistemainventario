@@ -1,27 +1,17 @@
 <div>
 
-    {{-- Encabezado --}}
-    <div class="mb-6 flex items-center justify-between">
-
-        <div>
-            <h1 class="text-2xl font-bold text-ink">
-                Categorías
-            </h1>
-
-            <p class="mt-1 text-sm text-muted">
-                Administración de categorías del inventario.
-            </p>
-        </div>
-
-        <button
-            type="button"
-            wire:click="crearCategoria"
-            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
-        >
-            + Nueva categoría
-        </button>
-
-    </div>
+    <x-page-header class="mb-6" section="Catálogos" icon="tag"
+        title="Categorías" description="Administración de categorías del inventario.">
+        <x-slot:actions>
+            <button
+                type="button"
+                wire:click="crearCategoria"
+                class="primary-button"
+            >
+                + Nueva categoría
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
 
     {{-- Mensaje --}}

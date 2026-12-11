@@ -1,8 +1,10 @@
 <div>
-    <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold text-ink">Pases anteriores</h1>
-        <a href="{{ route('taller.salidas.index') }}" class="secondary-button rounded-full">Volver a equipos con hoja de servicio</a>
-    </header>
+    <x-page-header class="mb-6" section="Gestión de taller" icon="history"
+        title="Pases anteriores" description="Consulta y vuelve a imprimir los pases de salida emitidos.">
+        <x-slot:actions>
+            <a href="{{ route('taller.salidas.index') }}" class="secondary-button">Volver a equipos con hoja de servicio</a>
+        </x-slot:actions>
+    </x-page-header>
 
     <section aria-labelledby="historial-pases" class="rounded-xl border border-line bg-surface shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">

@@ -1,15 +1,14 @@
 <div class="space-y-6" x-data
     x-on:taller-ingreso-modal-cerrado.window="$nextTick(() => (document.getElementById('ver-ingreso-' + $event.detail.ingresoId) ?? $refs.nuevoIngreso).focus())">
-    <header class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-bold text-ink">Ingresos de Taller</h1>
-            <p class="mt-1 text-sm text-muted">Recepción de equipos para revisión, mantenimiento y otros servicios técnicos.</p>
-        </div>
-        <button type="button" x-ref="nuevoIngreso" wire:click="abrirNuevoIngreso" wire:loading.attr="disabled" wire:target="abrirNuevoIngreso"
-            aria-haspopup="dialog" class="primary-button rounded-full">
-            <x-icon name="plus" class="size-4" /> Nuevo ingreso
-        </button>
-    </header>
+    <x-page-header section="Gestión de taller" icon="entry"
+        title="Ingresos de Taller" description="Recepción de equipos para revisión, mantenimiento y otros servicios técnicos.">
+        <x-slot:actions>
+            <button type="button" x-ref="nuevoIngreso" wire:click="abrirNuevoIngreso" wire:loading.attr="disabled" wire:target="abrirNuevoIngreso"
+                aria-haspopup="dialog" class="primary-button">
+                <x-icon name="plus" class="size-4" /> Nuevo ingreso
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
     @if ($borradorGuardadoId !== null)
         <div role="status" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">

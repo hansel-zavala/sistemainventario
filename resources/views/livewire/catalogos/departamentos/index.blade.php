@@ -1,26 +1,17 @@
 <div>
 
-    <div class="mb-6 flex items-center justify-between">
-
-        <div>
-            <h1 class="text-2xl font-bold text-ink">
-                Departamentos
-            </h1>
-
-            <p class="mt-1 text-sm text-muted">
-                Administración de departamentos de procedencia.
-            </p>
-        </div>
-
-        <button
-            type="button"
-            wire:click="crearDepartamento"
-            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
-        >
-            + Nuevo departamento
-        </button>
-
-    </div>
+    <x-page-header class="mb-6" section="Catálogos" icon="building"
+        title="Departamentos" description="Administración de departamentos de procedencia.">
+        <x-slot:actions>
+            <button
+                type="button"
+                wire:click="crearDepartamento"
+                class="primary-button"
+            >
+                + Nuevo departamento
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
 
     @if (session()->has('mensaje'))

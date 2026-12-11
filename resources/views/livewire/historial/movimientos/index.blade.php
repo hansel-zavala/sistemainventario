@@ -1,8 +1,6 @@
 <div>
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-ink">Historial de movimientos</h1>
-        <p class="mt-1 text-sm text-muted">Consulta centralizada de los movimientos realizados en el Departamento de Informática.</p>
-    </div>
+    <x-page-header class="mb-6" section="Seguimiento y control" icon="history"
+        title="Historial de movimientos" description="Consulta centralizada de los movimientos realizados en el Departamento de Informática." />
 
     @php
         /** @var string $filtroTipo */

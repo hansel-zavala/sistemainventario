@@ -1,26 +1,17 @@
 <div>
 
-    <div class="mb-6 flex items-center justify-between">
-
-        <div>
-            <h1 class="text-2xl font-bold text-ink">
-                Marcas
-            </h1>
-
-            <p class="mt-1 text-sm text-muted">
-                Administración de marcas utilizadas en el inventario.
-            </p>
-        </div>
-
-        <button
-            type="button"
-            wire:click="crearMarca"
-            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
-        >
-            + Nueva marca
-        </button>
-
-    </div>
+    <x-page-header class="mb-6" section="Catálogos" icon="brand"
+        title="Marcas" description="Administración de marcas utilizadas en el inventario.">
+        <x-slot:actions>
+            <button
+                type="button"
+                wire:click="crearMarca"
+                class="primary-button"
+            >
+                + Nueva marca
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
 
     @if (session()->has('mensaje'))

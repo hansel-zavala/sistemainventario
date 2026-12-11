@@ -1,30 +1,17 @@
 <div>
 
-    {{-- Encabezado --}}
-    <div class="mb-6 flex items-center justify-between">
-
-        <div>
-
-            <h1 class="text-2xl font-bold text-ink">
-                Recargas de tinta
-            </h1>
-
-            <p class="mt-1 text-sm text-muted">
-                Registro de recargas realizadas a impresoras.
-            </p>
-
-        </div>
-
-
-        <button
-            type="button"
-            wire:click="nuevaRecarga"
-            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
-        >
-            + Nueva recarga
-        </button>
-
-    </div>
+    <x-page-header class="mb-6" section="Gestión de inventario" icon="refill"
+        title="Recargas de tinta" description="Registro de recargas realizadas a impresoras.">
+        <x-slot:actions>
+            <button
+                type="button"
+                wire:click="nuevaRecarga"
+                class="primary-button"
+            >
+                + Nueva recarga
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
 
     {{-- Mensaje --}}

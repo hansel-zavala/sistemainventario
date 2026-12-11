@@ -1,16 +1,12 @@
 <div class="space-y-6">
-    {{-- Encabezado --}}
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-            <h1 class="text-2xl font-bold text-ink">Auditoría del sistema</h1>
-            <p class="mt-1 text-sm text-muted">
-                Consulte las operaciones administrativas, accesos y eventos de seguridad del sistema.
-            </p>
-        </div>
-        <span class="inline-flex w-fit items-center rounded-lg bg-neutral-state px-4 py-2 text-sm font-medium text-neutral-state-ink">
-            Registro de solo lectura
-        </span>
-    </div>
+    <x-page-header section="Seguimiento y control" icon="audit"
+        title="Auditoría del sistema" description="Consulte las operaciones administrativas, accesos y eventos de seguridad del sistema.">
+        <x-slot:actions>
+            <span class="inline-flex w-fit items-center rounded-full bg-neutral-state px-4 py-2 text-sm font-medium text-neutral-state-ink">
+                Registro de solo lectura
+            </span>
+        </x-slot:actions>
+    </x-page-header>
 
     @php
         /** @var string $filtroModulo */

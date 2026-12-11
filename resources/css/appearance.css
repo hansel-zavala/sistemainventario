@@ -292,14 +292,6 @@ html[data-appearance-user][data-theme='dark'] {
     container-type: inline-size;
 }
 
-.appearance-header {
-    background: linear-gradient(110deg, var(--theme-surface) 35%, var(--theme-soft) 100%);
-}
-
-.appearance-header-description {
-    color: color-mix(in srgb, var(--theme-muted) 80%, var(--theme-text));
-}
-
 .appearance-emphasis {
     color: var(--app-accent-ink);
 }

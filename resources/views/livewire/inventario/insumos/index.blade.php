@@ -1,26 +1,17 @@
 <div>
 
-    <div class="mb-6 flex items-center justify-between">
-
-        <div>
-            <h1 class="text-2xl font-bold text-ink">
-                Insumos
-            </h1>
-
-            <p class="mt-1 text-sm text-muted">
-                Registro y control de insumos del Departamento de Informática.
-            </p>
-        </div>
-
-        <button
-            type="button"
-            wire:click="crearInsumo"
-            class="cursor-pointer rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
-        >
-            + Nuevo insumo
-        </button>
-
-    </div>
+    <x-page-header class="mb-6" section="Gestión de inventario" icon="box"
+        title="Insumos" description="Registro y control de insumos del Departamento de Informática.">
+        <x-slot:actions>
+            <button
+                type="button"
+                wire:click="crearInsumo"
+                class="primary-button"
+            >
+                + Nuevo insumo
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
 
     @if (session()->has('mensaje'))

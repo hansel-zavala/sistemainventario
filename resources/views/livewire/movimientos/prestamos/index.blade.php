@@ -1,23 +1,16 @@
 <div>
-    {{-- Encabezado --}}
-    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <h1 class="text-2xl font-bold text-ink">
-                Préstamos de activos
-            </h1>
-            <p class="mt-1 text-sm text-muted">
-                Préstamos de herramientas individuales, herramientas por cantidad y equipos tecnológicos.
-            </p>
-        </div>
-
-        <button
-            type="button"
-            wire:click="nuevoPrestamo"
-            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
-        >
-            + Nuevo préstamo
-        </button>
-    </div>
+    <x-page-header class="mb-6" section="Movimientos de inventario" icon="loan"
+        title="Préstamos de activos" description="Préstamos de herramientas individuales, herramientas por cantidad y equipos tecnológicos.">
+        <x-slot:actions>
+            <button
+                type="button"
+                wire:click="nuevoPrestamo"
+                class="primary-button"
+            >
+                + Nuevo préstamo
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
     @if (session()->has('mensaje'))
         <div class="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-700">

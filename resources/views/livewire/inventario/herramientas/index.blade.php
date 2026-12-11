@@ -1,26 +1,17 @@
 <div>
 
-    <div class="mb-6 flex items-center justify-between">
-
-        <div>
-            <h1 class="text-2xl font-bold text-ink">
-                Herramientas
-            </h1>
-
-            <p class="mt-1 text-sm text-muted">
-                Registro y control de herramientas del Departamento de Informática.
-            </p>
-        </div>
-
-        <button
-            type="button"
-            wire:click="crearHerramienta"
-            class="cursor-pointer rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
-        >
-            + Nueva herramienta
-        </button>
-
-    </div>
+    <x-page-header class="mb-6" section="Gestión de inventario" icon="tools"
+        title="Herramientas" description="Registro y control de herramientas del Departamento de Informática.">
+        <x-slot:actions>
+            <button
+                type="button"
+                wire:click="crearHerramienta"
+                class="primary-button"
+            >
+                + Nueva herramienta
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
 
     @if (session()->has('mensaje'))

@@ -53,7 +53,33 @@
     --app-neutral-state-ink: var(--color-gray-700);
 }
 
+@property --page-header-surface {
+    syntax: '<color>';
+    inherits: false;
+    initial-value: transparent;
+}
+
+@property --page-header-soft {
+    syntax: '<color>';
+    inherits: false;
+    initial-value: transparent;
+}
+
 @layer components {
+    .page-header {
+        --page-header-surface: var(--app-surface);
+        --page-header-soft: var(--app-accent-soft);
+        background: linear-gradient(110deg, var(--page-header-surface) 35%, var(--page-header-soft) 100%);
+    }
+
+    .page-header-description {
+        color: color-mix(in srgb, var(--app-muted) 90%, var(--app-ink));
+    }
+
+    .page-header-actions :is(.primary-button, .secondary-button) {
+        @apply rounded-full px-5 text-center;
+    }
+
     .app-icon {
         @apply size-5 shrink-0;
     }
@@ -221,6 +247,14 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .page-header {
+        transition: --page-header-surface 200ms ease, --page-header-soft 200ms ease, border-color 200ms ease;
+    }
+
+    .page-header-actions :is(.primary-button, .secondary-button) {
+        transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+    }
+
     .app-sidebar {
         transition: width 180ms ease, transform 180ms ease, visibility 180ms;
     }

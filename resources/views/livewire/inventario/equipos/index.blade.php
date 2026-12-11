@@ -1,26 +1,17 @@
 <div>
 
-    <div class="mb-6 flex items-center justify-between">
-
-        <div>
-            <h1 class="text-2xl font-bold text-ink">
-                Equipos tecnológicos
-            </h1>
-
-            <p class="mt-1 text-sm text-muted">
-                Registro y control de los equipos tecnológicos.
-            </p>
-        </div>
-
-        <button
-            type="button"
-            wire:click="crearEquipo"
-            class="cursor-pointer rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
-        >
-            + Nuevo equipo
-        </button>
-
-    </div>
+    <x-page-header class="mb-6" section="Gestión de inventario" icon="monitor"
+        title="Equipos tecnológicos" description="Registro y control de los equipos tecnológicos.">
+        <x-slot:actions>
+            <button
+                type="button"
+                wire:click="crearEquipo"
+                class="primary-button"
+            >
+                + Nuevo equipo
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
     <!-- Mensajes de confirmacion de cracion de equipos -->
     @if (session()->has('mensaje'))

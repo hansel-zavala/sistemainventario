@@ -1,15 +1,14 @@
 <div>
-    <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-bold text-ink">Pases de salida</h1>
-            <p class="mt-1 text-sm text-muted">Emite y vuelve a imprimir pases de equipos con hoja de servicio registrada.</p>
-        </div>
+    <x-page-header class="mb-6" section="Gestión de taller" icon="exit"
+        title="Pases de salida" description="Emite y vuelve a imprimir pases de equipos con hoja de servicio registrada.">
         @if ($tienePasesAnteriores)
-            <a href="{{ route('taller.salidas.historial') }}" class="secondary-button rounded-full">
-                <x-icon name="audit" class="size-4" /> Pases anteriores
-            </a>
+            <x-slot:actions>
+                <a href="{{ route('taller.salidas.historial') }}" class="secondary-button">
+                    <x-icon name="audit" class="size-4" /> Pases anteriores
+                </a>
+            </x-slot:actions>
         @endif
-    </header>
+    </x-page-header>
 
     @php
         $filterLabels = ['tipoEquipo' => 'Tipo de equipo', 'departamento' => 'Departamento',

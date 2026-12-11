@@ -1,8 +1,6 @@
 <div>
-    <header class="mb-6">
-        <h1 class="text-2xl font-bold text-ink">Diagnóstico técnico</h1>
-        <p class="mt-1 text-sm text-muted">Registra un diagnóstico cuando un equipo con hoja de servicio presente una falla que requiera revisión de sus piezas.</p>
-    </header>
+    <x-page-header class="mb-6" section="Gestión de taller" icon="search"
+        title="Diagnóstico técnico" description="Registra un diagnóstico cuando un equipo con hoja de servicio presente una falla que requiera revisión de sus piezas." />
 
     @if (session('mensaje') && $servicioGuardadoId !== null)
         <div role="status" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">

@@ -2,16 +2,8 @@
 
     <div class="space-y-6">
 
-        {{-- Tarjeta de bienvenida --}}
-        <div class="rounded-xl bg-surface p-6 shadow-sm">
-            <h1 class="text-2xl font-bold text-ink">
-                Dashboard
-            </h1>
-
-            <p class="mt-1 text-sm text-muted">
-                Bienvenido al sistema, <span class="font-medium text-ink">{{ auth()->user()->name }}</span>.
-            </p>
-        </div>
+        <x-page-header title="Dashboard" section="Inicio" icon="dashboard"
+            :description="'Bienvenido al sistema, '.auth()->user()->name.'.'" />
 
         {{-- Accesos rápidos --}}
         <div>

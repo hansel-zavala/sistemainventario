@@ -1,26 +1,17 @@
 <div>
 
-    <div class="mb-6 flex items-center justify-between">
-
-        <div>
-            <h1 class="text-2xl font-bold text-ink">
-                Unidades de medida
-            </h1>
-
-            <p class="mt-1 text-sm text-muted">
-                Administración de unidades utilizadas en herramientas e insumos.
-            </p>
-        </div>
-
-        <button
-            type="button"
-            wire:click="crearUnidadMedida"
-            class="rounded-full bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover"
-        >
-            + Nueva unidad
-        </button>
-
-    </div>
+    <x-page-header class="mb-6" section="Catálogos" icon="ruler"
+        title="Unidades de medida" description="Administración de unidades utilizadas en herramientas e insumos.">
+        <x-slot:actions>
+            <button
+                type="button"
+                wire:click="crearUnidadMedida"
+                class="primary-button"
+            >
+                + Nueva unidad
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
 
     @if (session()->has('mensaje'))

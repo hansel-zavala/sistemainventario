@@ -1,13 +1,12 @@
 <div class="space-y-5">
-    <header class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-semibold text-ink">Servicio</h1>
-            <p class="mt-1 text-sm text-muted">Registra el trabajo de Informática y emite la hoja de servicio.</p>
-        </div>
-        <button type="button" wire:click="nuevaHoja" wire:loading.attr="disabled" wire:target="nuevaHoja" aria-haspopup="dialog" class="primary-button rounded-full">
-            <x-icon name="plus" class="size-4" /> Nueva hoja de servicio
-        </button>
-    </header>
+    <x-page-header section="Gestión de taller" icon="audit"
+        title="Servicio" description="Registra el trabajo de Informática y emite la hoja de servicio.">
+        <x-slot:actions>
+            <button type="button" wire:click="nuevaHoja" wire:loading.attr="disabled" wire:target="nuevaHoja" aria-haspopup="dialog" class="primary-button">
+                <x-icon name="plus" class="size-4" /> Nueva hoja de servicio
+            </button>
+        </x-slot:actions>
+    </x-page-header>
 
     @if ($servicioGuardado)
         <div @class([

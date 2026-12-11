@@ -8,25 +8,8 @@
     <div data-appearance-settings
         class="appearance-settings mx-auto flex max-w-6xl flex-col gap-4 rounded-2xl border border-line bg-canvas p-3 text-ink sm:gap-5 sm:p-5">
 
-        <header class="appearance-header relative isolate overflow-hidden rounded-2xl border border-line p-5 shadow-sm sm:p-6">
-            <div aria-hidden="true" class="pointer-events-none absolute -top-28 -right-12 -z-10 hidden size-72 text-accent-ink opacity-[0.12] sm:block">
-                <div class="absolute inset-0 rounded-full border border-current"></div>
-                <div class="absolute inset-6 rounded-full border border-current"></div>
-                <div class="absolute inset-12 rounded-full border border-current"></div>
-                <div class="absolute inset-[4.5rem] rounded-full border border-current"></div>
-                <x-icon name="settings" class="absolute top-[calc(50%+0.5rem)] left-[calc(50%-2rem)] size-16" />
-            </div>
-            <div class="flex items-center gap-4 sm:gap-5">
-                <span class="appearance-emphasis grid size-12 shrink-0 place-items-center rounded-xl bg-accent-soft sm:size-14">
-                    <x-icon name="settings" class="size-6 sm:size-7" />
-                </span>
-                <div class="min-w-0">
-                    <p class="appearance-emphasis text-xs font-semibold uppercase tracking-wider">{{ $personal ? 'Mi perfil' : 'Administración y personalización' }}</p>
-                    <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{{ $title }}</h1>
-                    <p class="appearance-header-description mt-1 text-sm">Administra las preferencias visuales de tu cuenta.</p>
-                </div>
-            </div>
-        </header>
+        <x-page-header :title="$title" :section="$personal ? 'Mi perfil' : 'Administración y personalización'"
+            :icon="$personal ? 'palette' : 'settings'" description="Administra las preferencias visuales de tu cuenta." />
 
         <div class="appearance-columns">
             <nav aria-label="Secciones de configuración" class="rounded-2xl border border-line bg-surface p-2.5">

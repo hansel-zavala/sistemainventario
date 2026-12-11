@@ -1,9 +1,7 @@
 <x-layouts.app title="Mi perfil">
     <div class="mx-auto flex max-w-5xl flex-col gap-6">
-        <header>
-            <h1 class="text-2xl font-bold text-ink">Mi perfil</h1>
-            <p class="mt-2 text-sm text-muted">Consulta tu información y administra la seguridad de tu cuenta.</p>
-        </header>
+        <x-page-header title="Mi perfil" section="Cuenta" icon="user"
+            description="Consulta tu información y administra la seguridad de tu cuenta." />
 
         @if (session('status'))
             <div role="status" class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
