@@ -90,21 +90,25 @@
                 </a>
             </div>
         </section>
+    @elseif ($pase === null)
+        @if ($puedeCambiarDecision)
+            <div class="flex justify-end">
+                <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="secondary-button">Cambiar decisión</a>
+            </div>
+        @endif
+        <livewire:taller.salidas.index :servicio-atencion="$servicio" :key="'atencion-pase-'.$servicio->id" />
     @else
         <section aria-labelledby="pase-atencion" class="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
-            <h2 id="pase-atencion" class="text-lg font-semibold">Pase de salida</h2>
-            @if ($pase)
-                <p class="text-sm font-medium text-emerald-800">Atención completada.</p>
-                <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('taller.salidas.imprimir', $pase) }}" class="secondary-button rounded-full">Ver pase de salida</a>
-                    <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="secondary-button rounded-full">Imprimir hoja de servicio</a>
-                </div>
-            @else
-                <p class="text-sm text-muted">Pase de salida pendiente de emitir.</p>
-                @if ($puedeCambiarDecision)
-                    <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="secondary-button">Cambiar decisión</a>
-                @endif
-            @endif
+            <h2 id="pase-atencion" class="text-lg font-semibold">Pase de salida {{ $pase->folio() }}</h2>
+            <p class="flex items-center gap-2 text-sm font-medium text-emerald-800">
+                <x-icon name="check" class="size-4" /> Atención completada.
+            </p>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('taller.salidas.imprimir', $pase) }}" target="_blank" rel="noopener" class="primary-button">
+                    <x-icon name="printer" class="size-4" /> Imprimir pase de salida
+                </a>
+                <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="secondary-button rounded-full">Imprimir hoja de servicio</a>
+            </div>
         </section>
     @endif
 </div>

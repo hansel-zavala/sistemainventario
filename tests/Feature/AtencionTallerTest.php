@@ -6,6 +6,7 @@ use App\Livewire\Historial\Movimientos\Index as HistorialMovimientosIndex;
 use App\Livewire\Taller\Atencion\Detalle;
 use App\Livewire\Taller\Diagnostico\Index as DiagnosticoIndex;
 use App\Livewire\Taller\Ingresos\Formulario;
+use App\Livewire\Taller\Salidas\Index as SalidasIndex;
 use App\Livewire\Taller\Servicio\Index as ServicioIndex;
 use App\Models\Auditoria;
 use App\Models\DiagnosticoTaller;
@@ -20,6 +21,7 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -163,7 +165,7 @@ class AtencionTallerTest extends TestCase
         Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])
             ->call('decidirDiagnostico', 'no')->assertRedirect($urlPase);
         $this->assertFalse($servicio->refresh()->diagnostico_requerido);
-        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Omitido')->assertSee('Pase de salida pendiente de emitir.');
+        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Omitido')->assertSee('Emitir pase');
         $this->get($urlDiagnostico)->assertForbidden();
 
         $eventos = Auditoria::query()->where('modelo', ServicioTaller::class)->orderBy('id')->get();
@@ -183,7 +185,7 @@ class AtencionTallerTest extends TestCase
         $servicio = ServicioTaller::factory()->create(['ingreso_id' => $ingreso->id]);
         DiagnosticoTaller::factory()->create(['servicio_id' => $servicio->id]);
 
-        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Pase de salida pendiente de emitir.');
+        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Emitir pase');
         Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])
             ->call('decidirDiagnostico', 'no')->assertStatus(409);
         $this->assertNull($servicio->refresh()->diagnostico_requerido);
@@ -214,10 +216,10 @@ class AtencionTallerTest extends TestCase
 
         $primero->set('descripcionFallo', 'Falla en la alimentación')->set('fecha', '2026-12-11')
             ->call('guardar')->assertHasNoErrors()->assertRedirect($urlPase);
-        $this->get($urlPase)->assertOk()->assertSee('Diagnóstico registrado.')->assertSee('Pase de salida pendiente de emitir.');
+        $this->get($urlPase)->assertOk()->assertSee('Diagnóstico registrado.')->assertSee('Emitir pase');
         $reintento->set('descripcionFallo', 'Duplicado')->call('guardar')->assertHasNoErrors()->assertRedirect($urlPase);
         $this->get($urlDiagnostico)->assertOk()->assertSee('Ver diagnóstico')->assertSee('Continuar a Pase de salida');
-        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Pase de salida pendiente de emitir.');
+        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Emitir pase');
 
         $diagnostico = DiagnosticoTaller::query()->sole();
         $this->assertSame($servicio->id, $diagnostico->servicio_id);
@@ -248,6 +250,74 @@ class AtencionTallerTest extends TestCase
         Livewire::test(DiagnosticoIndex::class, ['servicioAtencion' => $servicio->refresh()])->assertForbidden();
         $this->assertDatabaseEmpty('diagnosticos_taller');
         $this->assertDatabaseMissing('auditorias', ['modelo' => DiagnosticoTaller::class]);
+    }
+
+    #[TestWith(['si'])]
+    #[TestWith(['no'])]
+    public function test_issuing_the_pass_finishes_both_workflow_paths_and_offers_printing(string $respuesta): void
+    {
+        $this->iniciarSesionTecnico();
+        $ingreso = IngresoTaller::factory()->emitido()->create(['firmado_en' => now()]);
+        $servicio = ServicioTaller::factory()->create([
+            'ingreso_id' => $ingreso->id,
+            'departamento' => 'Catastro',
+            'recibido_por' => 'Ana Flores',
+            'marca' => 'Brother',
+        ]);
+        $urlPase = route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'pase']);
+        $this->get($urlPase)->assertForbidden();
+        Livewire::test(SalidasIndex::class, ['servicioAtencion' => $servicio])->assertForbidden();
+        Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])->call('decidirDiagnostico', $respuesta);
+        $servicio->refresh();
+
+        if ($respuesta === 'si') {
+            $this->get($urlPase)->assertForbidden();
+            Livewire::test(SalidasIndex::class, ['servicioAtencion' => $servicio])->assertForbidden();
+            Livewire::test(DiagnosticoIndex::class, ['servicioAtencion' => $servicio])
+                ->set('descripcionFallo', 'Falla reparada')->call('guardar')->assertHasNoErrors()->assertRedirect($urlPase);
+        }
+
+        $this->get($urlPase)->assertOk()->assertSee('Emitir pase')->assertDontSee('Atención completada.');
+        $formulario = Livewire::test(SalidasIndex::class, ['servicioAtencion' => $servicio])
+            ->assertSet('destino', 'Catastro')->assertSet('responsable', 'Ana Flores');
+        $reintento = Livewire::test(SalidasIndex::class, ['servicioAtencion' => $servicio]);
+        $formulario->call('guardar')->assertHasErrors('justificacion');
+        $this->assertDatabaseEmpty('pases_salida');
+        $formulario->set('justificacion', 'Devolución del equipo')->call('guardar')->assertHasNoErrors()->assertRedirect($urlPase);
+        $reintento->set('justificacion', 'Otro envío')->call('guardar')->assertHasNoErrors()->assertRedirect($urlPase);
+
+        $pase = PaseSalida::query()->sole();
+        $this->assertSame($servicio->id, $pase->servicio_id);
+        $this->assertSame($ingreso->id, $pase->ingreso_id);
+        $this->assertSame('Devolución del equipo', $pase->justificacion);
+        $auditoria = Auditoria::query()->where('modelo', PaseSalida::class)->sole();
+        $this->assertSame('creacion', $auditoria->accion);
+        $this->assertSame($pase->id, $auditoria->registro_id);
+        $impresion = route('taller.salidas.imprimir', $pase);
+        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()
+            ->assertSee($respuesta === 'si' ? 'Registrado' : 'Omitido')
+            ->assertSee('Atención completada.')->assertSee($pase->folio())->assertSee($impresion)
+            ->assertSee('Imprimir pase de salida')->assertDontSee('Emitir pase');
+        $this->get(route('taller.atencion.index'))->assertOk()->assertSee('Completada');
+        $this->get($impresion)->assertOk()->assertSee($pase->folio())->assertSee('Imprimir / Guardar como PDF');
+    }
+
+    public function test_an_open_exit_pass_form_rechecks_the_diagnosis_decision_when_saving(): void
+    {
+        $this->iniciarSesionTecnico();
+        $sinFirma = IngresoTaller::factory()->emitido()->create();
+        $servicioSinFirma = ServicioTaller::factory()->create(['ingreso_id' => $sinFirma->id, 'diagnostico_requerido' => false]);
+        Livewire::test(SalidasIndex::class, ['servicioAtencion' => $servicioSinFirma])->assertForbidden();
+
+        $ingreso = IngresoTaller::factory()->emitido()->create(['firmado_en' => now()]);
+        $servicio = ServicioTaller::factory()->create(['ingreso_id' => $ingreso->id, 'diagnostico_requerido' => false]);
+        $formulario = Livewire::test(SalidasIndex::class, ['servicioAtencion' => $servicio])
+            ->set('justificacion', 'Devolución del equipo');
+        Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])->call('decidirDiagnostico', 'si');
+
+        $formulario->call('guardar')->assertForbidden();
+        $this->assertDatabaseEmpty('pases_salida');
+        $this->assertDatabaseMissing('auditorias', ['modelo' => PaseSalida::class]);
     }
 
     private function iniciarSesionTecnico(): void

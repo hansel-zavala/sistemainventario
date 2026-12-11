@@ -5,6 +5,7 @@ namespace App\Livewire\Taller\Ingresos;
 use App\Models\Departamento;
 use App\Models\IngresoTaller;
 use App\Services\IngresosTallerTable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
@@ -210,6 +211,9 @@ class Index extends Component
         ] : []);
         if ($filterErrors->isNotEmpty()) {
             $query->whereRaw('1 = 0');
+        }
+        if ($this->enAtencion) {
+            $query->withExists(['servicio as tiene_pase' => fn (Builder $servicio) => $servicio->has('paseSalida')]);
         }
 
         $ingresos = $query->paginate(12);

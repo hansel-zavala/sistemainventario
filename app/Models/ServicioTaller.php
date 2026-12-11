@@ -70,6 +70,11 @@ class ServicioTaller extends Model
         return $this->hasOne(PaseSalida::class, 'servicio_id');
     }
 
+    public function puedeAvanzarAPase(): bool
+    {
+        return $this->diagnostico_requerido === false || $this->diagnostico !== null || $this->paseSalida !== null;
+    }
+
     public function folio(): string
     {
         return self::formatearFolio($this->id);

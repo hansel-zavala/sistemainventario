@@ -122,10 +122,15 @@
                 @endforeach
                 <td class="px-4 py-3 text-right">
                     @if ($enAtencion)
-                        <a href="{{ route('taller.atencion.ver', $ingreso) }}" class="secondary-button rounded-full whitespace-nowrap"
-                            aria-label="Abrir atención {{ $ingreso->folio ?? 'del borrador '.$ingreso->id }}">
-                            <x-icon name="arrow-right" class="size-4" /> Abrir atención
-                        </a>
+                        <div class="flex flex-wrap items-center justify-end gap-2">
+                            @if ($ingreso->firmado() && $ingreso->tiene_pase)
+                                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Completada</span>
+                            @endif
+                            <a href="{{ route('taller.atencion.ver', $ingreso) }}" class="secondary-button rounded-full whitespace-nowrap"
+                                aria-label="Abrir atención {{ $ingreso->folio ?? 'del borrador '.$ingreso->id }}">
+                                <x-icon name="arrow-right" class="size-4" /> Abrir atención
+                            </a>
+                        </div>
                     @else
                     <div class="flex justify-end gap-1">
                         @if ($ingreso->emitido())

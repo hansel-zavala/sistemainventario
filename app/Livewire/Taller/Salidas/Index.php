@@ -61,6 +61,9 @@ class Index extends Component
     #[Locked]
     public ?ServicioTaller $servicio = null;
 
+    #[Locked]
+    public ?int $servicioAtencionId = null;
+
     /** @var array<string, string|null> */
     #[Locked]
     public array $datosEquipo = [];
@@ -87,10 +90,17 @@ class Index extends Component
         Gate::authorize('acceder-taller');
     }
 
-    public function mount(RegistrarEquipo $registro): void
+    public function mount(RegistrarEquipo $registro, ?ServicioTaller $servicioAtencion = null): void
     {
         $this->visibleColumns = array_keys(PasesSalidaTable::COLUMNS);
         $this->historial = request()->routeIs('taller.salidas.historial');
+
+        if ($servicioAtencion?->exists) {
+            $this->servicioAtencionId = $servicioAtencion->id;
+            $this->abrirPase($servicioAtencion->id, $registro);
+
+            return;
+        }
 
         $servicioId = request()->integer('servicio');
         if (! $this->historial && $servicioId > 0) {
@@ -159,8 +169,9 @@ class Index extends Component
         $this->cerrarPase();
 
         $servicio = ServicioTaller::query()->with('paseSalida:id,servicio_id')->findOrFail($servicioId);
+        $this->autorizarPaseAtencion($servicio);
         if ($servicio->paseSalida !== null) {
-            $this->redirectRoute('taller.salidas.imprimir', $servicio->paseSalida);
+            $this->mostrarPase($servicio->paseSalida, $servicio);
 
             return;
         }
@@ -185,6 +196,7 @@ class Index extends Component
 
     public function editarPase(int $paseId): void
     {
+        abort_if($this->servicioAtencionId !== null, 403);
         $pase = PaseSalida::query()->findOrFail($paseId);
         $this->cerrarPase();
 
@@ -233,13 +245,18 @@ class Index extends Component
             ? $this->crearPase($this->servicio, $campos)
             : $this->guardarEdicion($this->paseEditando->id, $campos);
 
-        $this->redirectRoute('taller.salidas.imprimir', $pase);
+        $this->mostrarPase($pase, $this->servicio);
     }
 
     /** @param array{fecha_salida: string, destino: string, responsable: string, tecnico_asignado: string, justificacion: string} $campos */
     private function crearPase(ServicioTaller $servicio, array $campos): PaseSalida
     {
         return DB::transaction(function () use ($servicio, $campos): PaseSalida {
+            if ($this->servicioAtencionId !== null) {
+                $servicio = ServicioTaller::query()->lockForUpdate()->findOrFail($servicio->id);
+                $this->autorizarPaseAtencion($servicio);
+            }
+
             $pase = $servicio->paseSalida()->createOrFirst(['servicio_id' => $servicio->id], [
                 ...$this->datosEquipo,
                 ...$campos,
@@ -294,6 +311,12 @@ class Index extends Component
 
     public function render(PasesSalidaTable $table): View
     {
+        if ($this->servicioAtencionId !== null) {
+            return view('livewire.taller.salidas.atencion', [
+                'tecnicos' => $this->servicio === null ? [] : $this->tecnicos(),
+            ]);
+        }
+
         if ($this->historial) {
             return $this->renderHistorial();
         }
@@ -341,6 +364,29 @@ class Index extends Component
             'pases' => $pases,
             'tecnicos' => $this->paseEditando === null ? [] : $this->tecnicos(),
         ]);
+    }
+
+    private function autorizarPaseAtencion(ServicioTaller $servicio): void
+    {
+        if ($this->servicioAtencionId === null) {
+            return;
+        }
+
+        abort_unless($servicio->id === $this->servicioAtencionId, 403);
+        $servicio->loadMissing(['ingreso', 'diagnostico:id,servicio_id', 'paseSalida:id,servicio_id']);
+        $ingreso = $servicio->ingreso;
+        abort_unless($ingreso?->emitido() && $ingreso->firmado() && $servicio->puedeAvanzarAPase(), 403);
+    }
+
+    private function mostrarPase(PaseSalida $pase, ?ServicioTaller $servicio): void
+    {
+        if ($this->servicioAtencionId !== null) {
+            $this->redirectRoute('taller.atencion.ver', ['ingreso' => $servicio->ingreso_id, 'etapa' => 'pase']);
+
+            return;
+        }
+
+        $this->redirectRoute('taller.salidas.imprimir', $pase);
     }
 
     /** @return array<array-key, string> */

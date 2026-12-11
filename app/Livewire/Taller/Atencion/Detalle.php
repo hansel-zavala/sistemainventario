@@ -41,7 +41,12 @@ class Detalle extends Component
             abort_unless($ingreso->emitido() && $ingreso->firmado(), 403);
             $servicio = $ingreso->servicio()->lockForUpdate()->first();
             abort_unless($servicio !== null, 409, 'Registra primero la hoja de servicio.');
-            abort_if($servicio->diagnostico()->exists() || $servicio->paseSalida()->exists(), 409, 'La decisión ya no puede cambiarse.');
+            abort_if(
+                $servicio->diagnostico()->lockForUpdate()->first(['id']) !== null
+                    || $servicio->paseSalida()->lockForUpdate()->first(['id']) !== null,
+                409,
+                'La decisión ya no puede cambiarse.',
+            );
 
             $servicio->diagnostico_requerido = $respuesta === 'si';
             RegistrarAuditoria::guardarActualizacion($servicio, ['diagnostico_requerido']);
@@ -64,7 +69,7 @@ class Detalle extends Component
         $pase = $servicio?->paseSalida;
         $diagnosticoRequerido = $servicio?->diagnostico_requerido;
         $puedeDiagnostico = $diagnostico !== null || ($pase === null && $diagnosticoRequerido === true);
-        $puedePase = $pase !== null || $diagnostico !== null || $diagnosticoRequerido === false;
+        $puedePase = $servicio?->puedeAvanzarAPase() ?? false;
         $etapaActual = $this->etapa ?? match (true) {
             ! $puedeContinuar => 'ingreso',
             $puedePase => 'pase',
