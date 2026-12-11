@@ -13,6 +13,28 @@ class ServicioTaller extends Model
     /** @use HasFactory<ServicioTallerFactory> */
     use HasFactory;
 
+    public const CAMPOS_EQUIPO = ['tipo_aparato', 'marca', 'modelo', 'numero_inventario', 'numero_serie', 'descripcion_equipo'];
+
+    public const CAMPOS_HISTORIAL = [
+        'ingreso_id' => 'Ingreso relacionado',
+        'registrado_por' => 'Identificador del usuario que registró la hoja',
+        'departamento' => 'Departamento',
+        'usuario' => 'Usuario solicitante',
+        'entrega_en' => 'Fecha y hora de entrega',
+        'tipo_aparato' => 'Tipo de aparato',
+        'marca' => 'Marca',
+        'modelo' => 'Modelo',
+        'numero_inventario' => 'Número de inventario',
+        'numero_serie' => 'Número de serie',
+        'descripcion_equipo' => 'Descripción del equipo',
+        'falla_reportada' => 'Falla reportada',
+        'accesorios' => 'Accesorios',
+        'trabajo_realizado' => 'Trabajo realizado',
+        'tecnico_asignado' => 'Técnico asignado',
+        'recibido_por' => 'Recibido por',
+        'recepcion_en' => 'Fecha y hora de recepción',
+    ];
+
     protected $table = 'servicios_taller';
 
     protected $fillable = [

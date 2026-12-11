@@ -15,18 +15,25 @@
         <header class="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
             <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink"><x-icon name="audit" /></span>
             <div class="min-w-0 grow">
-                <h2 id="titulo-servicio" class="text-lg font-semibold">Nueva hoja de servicio</h2>
-                <p class="text-xs text-muted">Registra la atención técnica y los trabajos realizados al equipo.</p>
+                <h2 id="titulo-servicio" class="text-lg font-semibold">{{ $servicioEditando ? 'Editar hoja '.$servicioEditando->folio() : 'Nueva hoja de servicio' }}</h2>
+                @unless ($servicioEditando)
+                    <p class="text-xs text-muted">Registra la atención técnica y los trabajos realizados al equipo.</p>
+                @endunless
             </div>
             <button type="button" x-ref="cerrarServicio" wire:click="cerrarHoja" wire:loading.attr="disabled" wire:target="guardar"
                 aria-label="Cerrar hoja de servicio" class="icon-button rounded-full"><x-icon name="close" class="size-4" /></button>
         </header>
 
         <div class="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-4 sm:px-5">
+            @error('servicio')
+                <p role="alert" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ $message }}</p>
+            @enderror
+            @if (! $servicioEditando || $equipoSoloLectura)
             <section aria-labelledby="origen-servicio" class="rounded-xl border border-line bg-canvas/60 p-3 sm:p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 id="origen-servicio" class="flex items-center gap-2 text-sm font-semibold">
-                        <x-icon name="audit" class="size-4 text-accent-ink" /> Ingreso o equipo relacionado <span class="text-xs font-normal text-muted">Opcional</span>
+                        <x-icon name="audit" class="size-4 text-accent-ink" /> Ingreso o equipo relacionado
+                        @unless ($servicioEditando)<span class="text-xs font-normal text-muted">Opcional</span>@endunless
                     </h3>
                     @if ($equipoSoloLectura)<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Vinculado</span>@endif
                 </div>
@@ -46,7 +53,9 @@
                     </div>
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                         <p class="flex items-center gap-1.5 text-xs text-muted"><x-icon name="lock" class="size-3.5" /> Datos precargados {{ $fuenteEquipo }}. La información del equipo está protegida.</p>
-                        <button type="button" wire:click="{{ $ingreso ? 'quitarIngreso' : 'quitarEquipoInventario' }}" wire:loading.attr="disabled" class="secondary-button rounded-full">Quitar vínculo</button>
+                        @unless ($servicioEditando)
+                            <button type="button" wire:click="{{ $ingreso ? 'quitarIngreso' : 'quitarEquipoInventario' }}" wire:loading.attr="disabled" class="secondary-button rounded-full">Quitar vínculo</button>
+                        @endunless
                     </div>
                 @else
                     <label for="servicio-buscar-referencia" class="mt-2 block text-xs text-muted">Busca por folio de ingreso o número de inventario.</label>
@@ -78,6 +87,7 @@
                     @endif
                 @endif
             </section>
+            @endif
 
             @foreach ([
                 'entrega' => ['Información de entrega', 'Datos del departamento y usuario solicitante.', 'audit', ['departamento' => ['Departamento', 'select', null, true], 'usuario' => ['Nombre del usuario', 'text', 255, true], 'entrega_en' => ['Fecha y hora de entrega', 'datetime-local', null, true]]],
@@ -162,7 +172,7 @@
             <div class="ml-auto flex flex-wrap justify-end gap-2">
                 <button type="button" wire:click="cerrarHoja" wire:loading.attr="disabled" wire:target="guardar" class="secondary-button rounded-full">Cancelar</button>
                 <button type="submit" wire:loading.attr="disabled" wire:target="guardar, seleccionarIngreso, quitarIngreso, seleccionarEquipoInventario, quitarEquipoInventario" class="primary-button rounded-full">
-                    <x-icon name="save" class="size-4" /> Guardar hoja de servicio
+                    <x-icon name="save" class="size-4" /> {{ $servicioEditando ? 'Guardar cambios' : 'Guardar hoja de servicio' }}
                 </button>
             </div>
         </footer>

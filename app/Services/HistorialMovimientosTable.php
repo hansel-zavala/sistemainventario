@@ -7,6 +7,7 @@ use App\Models\Equipo;
 use App\Models\Herramienta;
 use App\Models\IngresoTaller;
 use App\Models\Insumo;
+use App\Models\ServicioTaller;
 use App\Models\Tinta;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -23,11 +24,23 @@ class HistorialMovimientosTable
 
     public const FUENTE_INGRESOS = 'auditoria_ingreso';
 
-    private const TIPOS_INGRESO = ['creacion_ingreso' => 'Creación de ingreso', 'edicion_ingreso' => 'Edición de ingreso'];
+    public const FUENTE_SERVICIOS = 'auditoria_servicio';
 
-    public const TYPES = ['apertura' => 'Apertura', 'entrada' => 'Entrada', 'salida' => 'Salida', 'prestamo' => 'Préstamo', 'devolucion' => 'Devolución', 'recarga' => 'Recarga', ...self::TIPOS_INGRESO];
+    private const MODELOS_TALLER = [
+        self::FUENTE_INGRESOS => IngresoTaller::class,
+        self::FUENTE_SERVICIOS => ServicioTaller::class,
+    ];
 
-    public const ITEMS = ['equipo' => 'Equipo tecnológico', 'herramienta' => 'Herramienta', 'insumo' => 'Insumo', 'tinta' => 'Tinta', 'ingreso_taller' => 'Ingreso de taller'];
+    public const TYPES = [
+        'apertura' => 'Apertura', 'entrada' => 'Entrada', 'salida' => 'Salida', 'prestamo' => 'Préstamo', 'devolucion' => 'Devolución', 'recarga' => 'Recarga',
+        'creacion_ingreso' => 'Creación de ingreso', 'edicion_ingreso' => 'Edición de ingreso',
+        'creacion_servicio' => 'Creación de servicio', 'edicion_servicio' => 'Edición de servicio',
+    ];
+
+    public const ITEMS = [
+        'equipo' => 'Equipo tecnológico', 'herramienta' => 'Herramienta', 'insumo' => 'Insumo', 'tinta' => 'Tinta',
+        'ingreso_taller' => 'Ingreso de taller', 'servicio_taller' => 'Hoja de servicio',
+    ];
 
     public const COLUMNS = ['fecha' => 'Fecha', 'tipo' => 'Movimiento', 'articulo' => 'Artículo', 'cantidad' => 'Cantidad', 'responsable' => 'Responsable', 'detalle' => 'Detalles'];
 
@@ -51,11 +64,18 @@ class HistorialMovimientosTable
         ];
     }
 
+    public static function esFuenteTaller(string $fuente): bool
+    {
+        return isset(self::MODELOS_TALLER[$fuente]);
+    }
+
     public function query(array $filters): Builder
     {
         $events = $this->events();
         if (Gate::allows('acceder-taller')) {
-            $events->unionAll($this->intakeEvents());
+            foreach (array_keys(self::MODELOS_TALLER) as $fuente) {
+                $events->unionAll($this->workshopEvents($fuente));
+            }
         }
 
         $query = DB::query()->fromSub($events, 'eventos')
@@ -97,19 +117,20 @@ class HistorialMovimientosTable
             ->where('eventos.origen_id', $id)
             ->first();
 
-        if ($event !== null && $source === self::FUENTE_INGRESOS) {
-            $audit = Auditoria::query()->where('modelo', IngresoTaller::class)->find($id);
+        if ($event !== null && self::esFuenteTaller($source)) {
+            $modelo = self::MODELOS_TALLER[$source];
+            $audit = Auditoria::query()->where('modelo', $modelo)->find($id);
             if ($audit === null) {
                 return null;
             }
 
             $event->campos = [];
-            foreach (IngresoTaller::CAMPOS_HISTORIAL as $campo => $etiqueta) {
+            foreach ($modelo::CAMPOS_HISTORIAL as $campo => $etiqueta) {
                 if (array_key_exists($campo, $audit->valores_nuevos ?? [])) {
                     $event->campos[] = [
                         'etiqueta' => $etiqueta,
-                        'anterior' => $this->intakeValue($campo, $audit->valores_anteriores[$campo] ?? null),
-                        'nuevo' => $this->intakeValue($campo, $audit->valores_nuevos[$campo]),
+                        'anterior' => $this->workshopValue($campo, $audit->valores_anteriores[$campo] ?? null),
+                        'nuevo' => $this->workshopValue($campo, $audit->valores_nuevos[$campo]),
                     ];
                 }
             }
@@ -224,43 +245,54 @@ class HistorialMovimientosTable
         return $value === null ? '' : number_format((float) $value, 2, '.', '');
     }
 
-    private function intakeValue(string $campo, string|int|bool|null $valor): string
+    private function workshopValue(string $campo, string|int|bool|null $valor): string
     {
         if ($valor === null || $valor === '') {
             return 'Sin registrar';
         }
 
         return match ($campo) {
-            'fecha_ingreso' => Carbon::parse($valor)->setTimezone(config('app.timezone'))->format('d/m/Y H:i'),
+            'fecha_ingreso', 'entrega_en', 'recepcion_en' => Carbon::parse($valor)->setTimezone(config('app.timezone'))->format('d/m/Y H:i'),
             'alta_inventario', 'autoriza_respaldo' => $valor ? 'Sí' : 'No',
             default => (string) $valor,
         };
     }
 
-    private function intakeEvents(): Builder
+    private function workshopEvents(string $fuente): Builder
     {
-        $reference = $this->concat("'Ingreso #'", 'a.registro_id');
-        $identifiers = $this->concat($reference, "' '", "COALESCE(i.folio, '')");
+        $eventos = DB::table('auditorias as a')
+            ->where('a.modelo', self::MODELOS_TALLER[$fuente])
+            ->whereIn('a.accion', ['creacion', 'actualizacion']);
 
-        return DB::table('auditorias as a')
-            ->leftJoin('ingresos_taller as i', 'i.id', '=', 'a.registro_id')
-            ->where('a.modelo', IngresoTaller::class)
-            ->whereIn('a.accion', ['creacion', 'actualizacion'])
-            ->selectRaw("
+        if ($fuente === self::FUENTE_INGRESOS) {
+            $eventos->leftJoin('ingresos_taller as i', 'i.id', '=', 'a.registro_id');
+            $referencia = $this->concat("'Ingreso #'", 'a.registro_id');
+            $articulo = "COALESCE(i.folio, {$referencia})";
+            $identificadores = $this->concat($referencia, "' '", "COALESCE(i.folio, '')");
+            $tipo = 'ingreso';
+        } else {
+            $id = $this->concat("''", 'a.registro_id');
+            $folio = $this->concat("SUBSTR('000000', 1, CASE WHEN LENGTH({$id}) < 6 THEN 6 - LENGTH({$id}) ELSE 0 END)", $id);
+            $articulo = $this->concat("'Hoja '", $folio);
+            $identificadores = $this->concat("'Servicio #'", $id, "' '", $folio);
+            $tipo = 'servicio';
+        }
+
+        return $eventos->selectRaw("
                 a.created_at AS fecha,
-                CASE WHEN a.accion = 'creacion' THEN 'creacion_ingreso' ELSE 'edicion_ingreso' END AS tipo,
-                'ingreso_taller' AS tipo_item,
+                CASE WHEN a.accion = 'creacion' THEN ? ELSE ? END AS tipo,
+                ? AS tipo_item,
                 a.registro_id AS item_id,
-                COALESCE(i.folio, {$reference}) AS articulo,
+                {$articulo} AS articulo,
                 NULL AS cantidad,
                 '' AS unidad,
                 NULL AS anterior,
                 NULL AS posterior,
                 a.usuario_id AS responsable_id,
-                CASE WHEN a.accion = 'creacion' THEN 'Datos iniciales del ingreso' ELSE 'Cambios del ingreso' END AS detalle,
+                CASE WHEN a.accion = 'creacion' THEN ? ELSE ? END AS detalle,
                 a.id AS origen_id,
                 ? AS fuente,
-                {$identifiers} AS identificadores,
+                {$identificadores} AS identificadores,
                 a.registro_id AS referencia_id,
                 NULL AS observaciones,
                 NULL AS departamento,
@@ -271,7 +303,10 @@ class HistorialMovimientosTable
                 NULL AS color,
                 NULL AS nivel_anterior,
                 NULL AS nivel_posterior
-            ", [self::FUENTE_INGRESOS]);
+            ", [
+            'creacion_'.$tipo, 'edicion_'.$tipo, $tipo.'_taller',
+            'Datos iniciales del '.$tipo, 'Cambios del '.$tipo, $fuente,
+        ]);
     }
 
     private function concat(string ...$expressions): string

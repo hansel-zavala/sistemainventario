@@ -9,6 +9,7 @@ use App\Models\Marca;
 use App\Models\ServicioTaller;
 use App\Models\TipoEquipo;
 use App\Models\User;
+use App\Services\RegistrarAuditoria;
 use App\Services\RegistrarCatalogoEquipo;
 use App\Services\RegistrarEquipo;
 use App\Services\RegistrarIngresoTaller;
@@ -16,10 +17,12 @@ use App\Services\ServiciosTallerTable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator as Validador;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -35,6 +38,10 @@ class Index extends Component
     private const FILTERS = ['departamento', 'tecnico', 'estado', 'desde', 'hasta'];
 
     private const IDENTIFICADORES_EQUIPO = ['numero_inventario', 'numero_serie'];
+
+    private const FORMATO_FECHA = 'Y-m-d\TH:i';
+
+    private const TECNICO_HISTORICO = 'guardado';
 
     private const CATALOGOS_RAPIDOS = [
         'departamento' => 'departamento',
@@ -90,6 +97,15 @@ class Index extends Component
 
     #[Locked]
     public ?ServicioTaller $servicioGuardado = null;
+
+    #[Locked]
+    public ?ServicioTaller $servicioEditando = null;
+
+    #[Locked]
+    public ?string $versionEdicion = null;
+
+    #[Locked]
+    public bool $servicioEditado = false;
 
     #[Locked]
     public bool $servicioYaExistia = false;
@@ -185,9 +201,26 @@ class Index extends Component
     public function nuevaHoja(): void
     {
         $this->cerrarHoja();
-        $this->reset('servicioGuardado', 'servicioYaExistia');
+        $this->reset('servicioGuardado', 'servicioYaExistia', 'servicioEditado');
         $this->token = (string) Str::uuid();
         $this->tecnicoId = (string) Auth::id();
+    }
+
+    public function editarHoja(int $servicioId): void
+    {
+        $servicio = ServicioTaller::query()->findOrFail($servicioId);
+        $this->cerrarHoja();
+        $this->reset('servicioGuardado', 'servicioYaExistia', 'servicioEditado');
+        $this->servicioEditando = $servicio;
+        $this->versionEdicion = $this->version($servicio);
+        $this->token = $servicio->token;
+        $this->ingreso = $servicio->ingreso;
+        $campos = array_diff(array_keys(ServicioTaller::CAMPOS_HISTORIAL), ['ingreso_id', 'registrado_por', 'tecnico_asignado']);
+        $this->datos = $servicio->only($campos);
+        $this->datos['entrega_en'] = $servicio->entrega_en->format(self::FORMATO_FECHA);
+        $this->datos['recepcion_en'] = $servicio->recepcion_en?->format(self::FORMATO_FECHA);
+        $tecnico = $this->tecnicosDisponibles()->where('name', $servicio->tecnico_asignado)->orderBy('id')->value('id');
+        $this->tecnicoId = $tecnico === null ? self::TECNICO_HISTORICO : (string) $tecnico;
     }
 
     public function crearDesdeIngreso(int $ingresoId): void
@@ -198,7 +231,7 @@ class Index extends Component
 
     public function cerrarHoja(): void
     {
-        $this->reset('token', 'ingreso', 'equipoInventario', 'buscarReferencia', 'datos', 'tecnicoId');
+        $this->reset('token', 'ingreso', 'equipoInventario', 'buscarReferencia', 'datos', 'tecnicoId', 'servicioEditando', 'versionEdicion');
         $this->cerrarModalCatalogo();
         $this->resetValidation();
     }
@@ -231,7 +264,7 @@ class Index extends Component
 
     public function seleccionarIngreso(int $ingresoId): void
     {
-        abort_if($this->token === null || $this->tieneReferencia(), 409);
+        abort_if($this->token === null || $this->servicioEditando !== null || $this->tieneReferencia(), 409);
 
         $ingreso = IngresoTaller::query()->whereNotNull('folio')->findOrFail($ingresoId);
         $servicio = $ingreso->servicio()->first();
@@ -256,6 +289,7 @@ class Index extends Component
 
     public function quitarIngreso(): void
     {
+        abort_if($this->servicioEditando !== null, 409);
         if ($this->ingreso === null) {
             return;
         }
@@ -273,7 +307,7 @@ class Index extends Component
 
     public function seleccionarEquipoInventario(int $equipoId, RegistrarIngresoTaller $registro): void
     {
-        abort_if($this->token === null || $this->tieneReferencia(), 409);
+        abort_if($this->token === null || $this->servicioEditando !== null || $this->tieneReferencia(), 409);
 
         $equipo = Equipo::query()->with('departamento:id,nombre')->findOrFail($equipoId);
         $datosInventario = $registro->datosInventario($equipo);
@@ -309,7 +343,7 @@ class Index extends Component
     public function guardar(): void
     {
         abort_if($this->token === null, 409);
-        $servicioExistente = $this->ingreso?->servicio()->first();
+        $servicioExistente = $this->servicioEditando === null ? $this->ingreso?->servicio()->first() : null;
         if ($servicioExistente !== null) {
             $this->mostrarHoja($servicioExistente, yaExistia: $servicioExistente->token !== $this->token);
 
@@ -322,7 +356,7 @@ class Index extends Component
         $reglas = [
             'datos.departamento' => ['required', 'string', 'max:255', Rule::in(array_keys($opciones['departamento']))],
             'datos.usuario' => ['required', 'string', 'max:255'],
-            'datos.entrega_en' => ['required', 'date_format:Y-m-d\TH:i'],
+            'datos.entrega_en' => ['required', 'date_format:'.self::FORMATO_FECHA],
             'datos.tipo_aparato' => ['nullable', 'string', 'max:100'],
             'datos.marca' => ['nullable', 'string', 'max:100'],
             'datos.modelo' => ['nullable', 'string', 'max:100'],
@@ -334,10 +368,12 @@ class Index extends Component
             'datos.trabajo_realizado' => ['required', 'string', 'max:3000'],
             'tecnicoId' => ['required', Rule::in(array_keys($opciones['tecnico_asignado']))],
             'datos.recibido_por' => ['nullable', 'string', 'max:255'],
-            'datos.recepcion_en' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'datos.recepcion_en' => ['nullable', 'date_format:'.self::FORMATO_FECHA],
         ];
         if (! $this->tieneReferencia()) {
-            $reglas['datos.descripcion_equipo'][] = 'max:2000';
+            if (($this->datos['descripcion_equipo'] ?? null) !== $this->servicioEditando?->descripcion_equipo) {
+                $reglas['datos.descripcion_equipo'][] = 'max:2000';
+            }
             foreach (['tipo_aparato', 'marca'] as $campo) {
                 $reglas['datos.'.$campo][] = Rule::in(array_keys($opciones[$campo]));
             }
@@ -365,13 +401,27 @@ class Index extends Component
             'max' => 'Usa hasta :max caracteres.',
         ]);
 
+        $datos = array_map(static fn ($valor) => $valor === '' ? null : $valor, $validado['datos']);
+        $datos['tecnico_asignado'] = $opciones['tecnico_asignado'][$validado['tecnicoId']];
+        if ($this->servicioEditando !== null) {
+            $this->guardarEdicion($this->servicioEditando->id, $datos);
+
+            return;
+        }
+
         try {
-            $servicio = ServicioTaller::query()->createOrFirst(['token' => $this->token], [
-                ...$validado['datos'],
-                'tecnico_asignado' => $opciones['tecnico_asignado'][$validado['tecnicoId']],
-                'ingreso_id' => $this->ingreso?->id,
-                'registrado_por' => Auth::id(),
-            ]);
+            $servicio = DB::transaction(function () use ($datos): ServicioTaller {
+                $servicio = ServicioTaller::query()->createOrFirst(['token' => $this->token], [
+                    ...$datos,
+                    'ingreso_id' => $this->ingreso?->id,
+                    'registrado_por' => Auth::id(),
+                ]);
+                if ($servicio->wasRecentlyCreated) {
+                    RegistrarAuditoria::creacion($servicio->refresh(), array_keys(ServicioTaller::CAMPOS_HISTORIAL));
+                }
+
+                return $servicio;
+            }, 3);
         } catch (UniqueConstraintViolationException $exception) {
             $servicioExistente = $this->ingreso?->servicio()->useWritePdo()->first();
             if ($servicioExistente === null) {
@@ -386,10 +436,45 @@ class Index extends Component
         $this->mostrarHoja($servicio);
     }
 
-    private function mostrarHoja(ServicioTaller $servicio, bool $yaExistia = false): void
+    /** @param array<string, string|null> $datos */
+    private function guardarEdicion(int $servicioId, array $datos): void
+    {
+        $servicio = DB::transaction(function () use ($servicioId, $datos): ServicioTaller {
+            $servicio = ServicioTaller::query()->lockForUpdate()->findOrFail($servicioId);
+            $datos = array_filter(
+                $datos,
+                fn (?string $valor, string $campo): bool => $valor !== null || $servicio->getRawOriginal($campo) !== '',
+                ARRAY_FILTER_USE_BOTH,
+            );
+            foreach (['entrega_en', 'recepcion_en'] as $campo) {
+                if (array_key_exists($campo, $datos) && $datos[$campo] === $servicio->{$campo}?->format(self::FORMATO_FECHA)) {
+                    unset($datos[$campo]);
+                }
+            }
+
+            $servicio->fill($datos);
+            if ($servicio->isDirty() && $this->versionEdicion !== $this->version($servicio)) {
+                throw ValidationException::withMessages(['servicio' => 'La hoja cambió mientras la editabas. Vuelve a abrirla para revisar los datos actuales.']);
+            }
+
+            RegistrarAuditoria::guardarActualizacion($servicio, array_keys(ServicioTaller::CAMPOS_HISTORIAL));
+
+            return $servicio;
+        }, 3);
+
+        $this->mostrarHoja($servicio, editado: true);
+    }
+
+    private function version(ServicioTaller $servicio): string
+    {
+        return hash('sha256', json_encode($servicio->getRawOriginal(), JSON_THROW_ON_ERROR));
+    }
+
+    private function mostrarHoja(ServicioTaller $servicio, bool $yaExistia = false, bool $editado = false): void
     {
         $this->servicioGuardado = $servicio;
         $this->servicioYaExistia = $yaExistia;
+        $this->servicioEditado = $editado;
         $this->cerrarHoja();
         $this->resetPage();
     }
@@ -408,7 +493,7 @@ class Index extends Component
         $opciones = $table->opcionesFiltros();
 
         $referencia = trim($this->buscarReferencia);
-        $busquedaActiva = $this->token !== null && ! $this->tieneReferencia() && $referencia !== '';
+        $busquedaActiva = $this->token !== null && $this->servicioEditando === null && ! $this->tieneReferencia() && $referencia !== '';
         $ingresosEncontrados = $busquedaActiva
             ? IngresoTaller::query()->whereNotNull('folio')->doesntHave('servicio')->whereLike('folio', '%'.mb_substr($referencia, 0, 100).'%')
                 ->latest('id')->limit(8)->get(['id', 'folio', 'departamento_nombre', 'tipo_equipo'])
@@ -436,7 +521,7 @@ class Index extends Component
 
     private function mensajeIdentificadorDuplicado(string $campo, string $valor): ?string
     {
-        if (blank(trim($valor))) {
+        if (blank(trim($valor)) || $valor === $this->servicioEditando?->{$campo}) {
             return null;
         }
 
@@ -446,9 +531,13 @@ class Index extends Component
         };
         $numeroInventario = $equipo->value('numero_inventario');
 
-        return $numeroInventario === null
-            ? null
-            : "Este equipo ya existe. Selecciónalo en la búsqueda con el número de inventario {$numeroInventario}.";
+        if ($numeroInventario === null) {
+            return null;
+        }
+
+        return $this->servicioEditando === null
+            ? "Este equipo ya existe. Selecciónalo en la búsqueda con el número de inventario {$numeroInventario}."
+            : "Este identificador corresponde al equipo de inventario {$numeroInventario}.";
     }
 
     private function validarCatalogoRapido(string $tipo): string
@@ -474,10 +563,18 @@ class Index extends Component
         if (filled($departamentoVinculado) && ! isset($departamentos[$departamentoVinculado])) {
             $departamentos[$departamentoVinculado] = $departamentoVinculado;
         }
+        $tecnicos = $this->tecnicosDisponibles()->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
+        if ($this->servicioEditando !== null) {
+            $departamentoGuardado = $this->servicioEditando->departamento;
+            $departamentos[$departamentoGuardado] ??= $departamentoGuardado;
+            if (! in_array($this->servicioEditando->tecnico_asignado, $tecnicos, true)) {
+                $tecnicos[self::TECNICO_HISTORICO] = $this->servicioEditando->tecnico_asignado;
+            }
+        }
 
         return [
             'departamento' => $departamentos,
-            'tecnico_asignado' => $this->tecnicosDisponibles()->orderBy('name')->orderBy('id')->pluck('name', 'id')->all(),
+            'tecnico_asignado' => $tecnicos,
             ...($this->tieneReferencia() ? [] : $this->opcionesEquipo()),
         ];
     }
@@ -485,10 +582,18 @@ class Index extends Component
     /** @return array{tipo_aparato: array<array-key, string>, marca: array<array-key, string>} */
     private function opcionesEquipo(): array
     {
-        return [
+        $opciones = [
             'tipo_aparato' => TipoEquipo::query()->where('activo', true)->orderBy('nombre')->pluck('nombre', 'nombre')->all(),
             'marca' => Marca::query()->where('activo', true)->orderBy('nombre')->pluck('nombre', 'nombre')->all(),
         ];
+        foreach ($opciones as $campo => $valores) {
+            $guardado = $this->servicioEditando?->{$campo};
+            if (filled($guardado) && ! isset($valores[$guardado])) {
+                $opciones[$campo][$guardado] = $guardado;
+            }
+        }
+
+        return $opciones;
     }
 
     /** @return array<string, string|null> */
@@ -497,6 +602,10 @@ class Index extends Component
         $ingreso = $this->ingreso;
         if ($ingreso === null) {
             return array_diff_key($this->equipoInventario, ['departamento' => true]);
+        }
+
+        if ($this->servicioEditando !== null) {
+            return $this->servicioEditando->only(ServicioTaller::CAMPOS_EQUIPO);
         }
 
         return [

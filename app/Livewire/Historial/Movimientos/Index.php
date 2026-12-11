@@ -63,7 +63,7 @@ class Index extends Component
     public function verDetalle(string $fuente, int $id): void
     {
         abort_unless(Auth::check(), 403);
-        if ($fuente === HistorialMovimientosTable::FUENTE_INGRESOS) {
+        if (HistorialMovimientosTable::esFuenteTaller($fuente)) {
             Gate::authorize('acceder-taller');
         }
 

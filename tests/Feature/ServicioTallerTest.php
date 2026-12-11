@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Historial\Movimientos\Index as HistorialMovimientosIndex;
 use App\Livewire\Taller\Servicio\Index;
+use App\Models\Auditoria;
 use App\Models\Departamento;
 use App\Models\Equipo;
 use App\Models\IngresoTaller;
@@ -10,6 +12,7 @@ use App\Models\Marca;
 use App\Models\ServicioTaller;
 use App\Models\TipoEquipo;
 use App\Models\User;
+use App\Services\HistorialMovimientosTable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
@@ -110,6 +113,91 @@ class ServicioTallerTest extends TestCase
         $this->assertDatabaseHas(Departamento::class, ['nombre' => 'Tesorería', 'sigla' => 'TES', 'activo' => true]);
         $this->assertSame('000002', $hoja->folio());
         $this->assertDatabaseCount('ingresos_taller', 3);
+    }
+
+    public function test_service_history_shows_the_original_data_and_only_the_edited_fields(): void
+    {
+        $tecnico = $this->iniciarSesionTecnico();
+        $ingreso = IngresoTaller::factory()->emitido()->create([
+            'marca' => 'Marca de recepción', 'tecnico_id' => $tecnico->id, 'entregado_por' => 'Usuario solicitante inicial',
+        ]);
+
+        Livewire::test(Index::class)->call('crearDesdeIngreso', $ingreso->id)
+            ->set('datos.entrega_en', '2026-12-07T15:30')->set('datos.trabajo_realizado', 'Trabajo inicial')
+            ->call('guardar')->assertHasNoErrors();
+        $hoja = ServicioTaller::query()->sole();
+        $ingreso->update(['marca' => 'Marca corregida en ingreso']);
+        Livewire::test(Index::class)
+            ->assertSeeHtml('aria-label="Editar hoja '.$hoja->folio().'"')
+            ->call('editarHoja', $hoja->id)->assertSee('Guardar cambios')
+            ->assertSet('datos.trabajo_realizado', 'Trabajo inicial')
+            ->assertSet('datos.marca', 'Marca de recepción')
+            ->set('datos.trabajo_realizado', '')->call('guardar')->assertHasErrors('datos.trabajo_realizado')
+            ->set('datos.trabajo_realizado', 'Trabajo corregido')
+            ->set('datos.marca', 'Marca alterada desde el formulario')
+            ->call('guardar')->assertHasNoErrors()->assertSee('Cambios guardados en la hoja '.$hoja->folio());
+
+        $hoja->refresh();
+        $this->assertSame($ingreso->id, $hoja->ingreso_id);
+        $this->assertSame('Marca de recepción', $hoja->marca);
+        $this->assertSame('Trabajo corregido', $hoja->trabajo_realizado);
+        $this->assertDatabaseCount('servicios_taller', 1);
+        $auditorias = Auditoria::query()->where('modelo', ServicioTaller::class)->orderBy('id')->get();
+        $this->assertCount(2, $auditorias);
+        [$creacion, $edicion] = $auditorias->all();
+        $this->assertSame('creacion', $creacion->accion);
+        $this->assertSame(array_keys(ServicioTaller::CAMPOS_HISTORIAL), array_keys($creacion->valores_nuevos));
+        $this->assertSame('Trabajo inicial', $creacion->valores_nuevos['trabajo_realizado']);
+        $this->assertNull($creacion->valores_nuevos['recepcion_en']);
+        $this->assertSame('actualizacion', $edicion->accion);
+        $this->assertSame($tecnico->id, $edicion->usuario_id);
+        $this->assertSame(['trabajo_realizado' => 'Trabajo inicial'], $edicion->valores_anteriores);
+        $this->assertSame(['trabajo_realizado' => 'Trabajo corregido'], $edicion->valores_nuevos);
+
+        $fuente = HistorialMovimientosTable::FUENTE_SERVICIOS;
+        Livewire::test(HistorialMovimientosIndex::class)->set('buscar', $hoja->folio())
+            ->set('filtroTipo', 'creacion_servicio')->assertSeeHtml("verDetalle('{$fuente}', {$creacion->id})")
+            ->call('verDetalle', $fuente, $creacion->id)->assertSee('Datos de la hoja')
+            ->assertSee('Usuario solicitante inicial')->assertSee('Trabajo inicial')->assertDontSee('Trabajo corregido')
+            ->call('cerrarDetalle')->set('filtroTipo', 'edicion_servicio')
+            ->call('verDetalle', $fuente, $edicion->id)
+            ->assertSeeHtmlInOrder(['Campos editados', 'Trabajo realizado', 'Anterior', 'Trabajo inicial', 'Nuevo', 'Trabajo corregido'])
+            ->assertDontSee('Usuario solicitante inicial');
+        $exportar = route('historial.movimientos.exportar', [
+            'buscar' => $hoja->folio(), 'filtroArticuloTipo' => 'servicio_taller', 'columns' => ['tipo', 'articulo'], 'format' => 'print',
+        ]);
+        $this->get($exportar)->assertOk()->assertSee('Creación de servicio')->assertSee('Edición de servicio');
+
+        $this->iniciarSesion(User::factory()->create(['activo' => true]));
+        Livewire::test(HistorialMovimientosIndex::class)->set('buscar', $hoja->folio())
+            ->assertDontSeeHtml("verDetalle('{$fuente}', {$edicion->id})")
+            ->call('verDetalle', $fuente, $edicion->id)->assertForbidden();
+        $this->get($exportar)->assertOk()->assertDontSee('Creación de servicio')->assertDontSee('Edición de servicio');
+    }
+
+    public function test_independent_service_edit_preserves_historical_values_and_rejects_stale_changes(): void
+    {
+        $this->iniciarSesionTecnico();
+        $hoja = ServicioTaller::factory()->create([
+            'departamento' => 'Departamento histórico', 'tecnico_asignado' => 'Técnico histórico', 'marca' => 'Marca histórica',
+            'entrega_en' => '2026-12-07 15:30:59', 'trabajo_realizado' => 'Trabajo original', 'descripcion_equipo' => '',
+        ]);
+        $edicionAnterior = Livewire::test(Index::class)->call('editarHoja', $hoja->id);
+
+        Livewire::test(Index::class)->call('editarHoja', $hoja->id)
+            ->assertSee('Técnico histórico')->assertSet('datos.marca', 'Marca histórica')
+            ->call('guardar')->assertHasNoErrors();
+        $this->assertDatabaseEmpty('auditorias');
+
+        Livewire::test(Index::class)->call('editarHoja', $hoja->id)
+            ->set('datos.trabajo_realizado', 'Trabajo actualizado')->call('guardar')->assertHasNoErrors();
+        $edicionAnterior->set('datos.trabajo_realizado', 'Trabajo obsoleto')
+            ->call('guardar')->assertHasErrors('servicio');
+
+        $hoja->refresh();
+        $this->assertSame('2026-12-07 15:30:59', $hoja->getRawOriginal('entrega_en'));
+        $this->assertSame('Trabajo actualizado', $hoja->trabajo_realizado);
+        $this->assertSame(['trabajo_realizado' => 'Trabajo actualizado'], Auditoria::query()->sole()->valores_nuevos);
     }
 
     public function test_inventory_equipment_prefills_a_service_without_an_intake_and_protects_its_data(): void

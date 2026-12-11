@@ -18,6 +18,8 @@
                 <x-icon :name="$servicioYaExistia ? 'info' : 'check'" class="size-4" />
                 @if ($servicioYaExistia)
                     Este ingreso ya tiene una hoja de servicio. Hoja {{ $servicioGuardado->folio() }}.
+                @elseif ($servicioEditado)
+                    Cambios guardados en la hoja {{ $servicioGuardado->folio() }}.
                 @else
                     Hoja {{ $servicioGuardado->folio() }} registrada.
                 @endif
@@ -111,9 +113,16 @@
                             <x-icon name="plus" class="size-4" /> Crear hoja de servicio
                         </button>
                     @else
-                        <a href="{{ route('taller.servicio.imprimir', $servicio->servicio_id) }}" class="icon-button rounded-full" aria-label="Ver e imprimir hoja {{ $values['folio'] }}" title="Ver e imprimir hoja">
-                            <x-icon name="printer" />
-                        </a>
+                        <div class="flex justify-end gap-1">
+                            <button type="button" wire:click="editarHoja({{ $servicio->servicio_id }})"
+                                wire:loading.attr="disabled" wire:target="editarHoja" aria-haspopup="dialog"
+                                aria-label="Editar hoja {{ $values['folio'] }}" title="Editar hoja" class="icon-button text-accent">
+                                <x-icon name="edit" />
+                            </button>
+                            <a href="{{ route('taller.servicio.imprimir', $servicio->servicio_id) }}" class="icon-button rounded-full" aria-label="Ver e imprimir hoja {{ $values['folio'] }}" title="Ver e imprimir hoja">
+                                <x-icon name="printer" />
+                            </a>
+                        </div>
                     @endif
                 </td>
             </tr>

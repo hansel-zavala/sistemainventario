@@ -10,6 +10,7 @@ use App\Models\Herramienta;
 use App\Models\IngresoTaller;
 use App\Models\Insumo;
 use App\Models\Marca;
+use App\Models\ServicioTaller;
 use App\Models\Tinta;
 use App\Models\TipoEquipo;
 use App\Models\UnidadMedida;
@@ -27,6 +28,7 @@ class AuditoriasTable
         User::class => 'Usuarios',
         Equipo::class => 'Equipos tecnológicos',
         IngresoTaller::class => 'Ingresos de taller',
+        ServicioTaller::class => 'Hojas de servicio',
         Herramienta::class => 'Herramientas',
         Insumo::class => 'Insumos',
         Tinta::class => 'Tinta',

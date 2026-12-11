@@ -33,6 +33,8 @@
             'recarga' => ['titulo' => 'Recarga de tinta', 'icono' => 'refill', 'fondo' => 'bg-indigo-100', 'texto' => 'text-indigo-800'],
             'creacion_ingreso' => ['titulo' => 'Creación de ingreso', 'icono' => 'entry', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
             'edicion_ingreso' => ['titulo' => 'Edición de ingreso', 'icono' => 'edit', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
+            'creacion_servicio' => ['titulo' => 'Creación de servicio', 'icono' => 'audit', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
+            'edicion_servicio' => ['titulo' => 'Edición de servicio', 'icono' => 'edit', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
         ];
         $indicadorGenerico = ['titulo' => 'Movimiento de inventario', 'icono' => 'movements', 'fondo' => 'bg-neutral-state', 'texto' => 'text-neutral-state-ink'];
     @endphp
@@ -83,6 +85,7 @@
 
         @forelse ($eventosHistorial as $evento)
             @php($indicador = $indicadores[$evento->tipo] ?? $indicadorGenerico)
+            @php($esTaller = \App\Services\HistorialMovimientosTable::esFuenteTaller($evento->fuente))
             <tr wire:key="historial-{{ $evento->fuente }}-{{ $evento->origen_id }}" class="hover:bg-table-hover">
                 <td class="whitespace-nowrap px-5 py-4 text-muted">{{ \Illuminate\Support\Carbon::parse($evento->fecha)->format('d/m/Y H:i') }}</td>
                 <td class="px-5 py-4">
@@ -95,7 +98,7 @@
                     <div class="mt-1 text-xs text-muted">{{ \App\Services\HistorialMovimientosTable::ITEMS[$evento->tipo_item] ?? 'Artículo' }}</div>
                 </td>
                 <td class="px-5 py-4">
-                    @if ($evento->fuente === \App\Services\HistorialMovimientosTable::FUENTE_INGRESOS)
+                    @if ($esTaller)
                         <span class="text-muted" aria-label="No aplica">—</span>
                     @else
                         <div class="font-semibold text-ink">{{ number_format((float) $evento->cantidad, 2, '.', '') }}</div>
@@ -107,7 +110,7 @@
                     @if ($evento->anterior !== null && $evento->posterior !== null)
                         <div class="text-xs text-muted">Existencia anterior: {{ number_format((float) $evento->anterior, 2, '.', '') }}</div>
                         <div class="mt-1 text-xs text-muted">Existencia posterior: {{ number_format((float) $evento->posterior, 2, '.', '') }}</div>
-                    @elseif ($evento->fuente !== \App\Services\HistorialMovimientosTable::FUENTE_INGRESOS)
+                    @elseif (! $esTaller)
                         <div class="text-xs text-muted">Sin saldo de inventario registrado en esta operación.</div>
                     @endif
                     @if ($evento->detalle !== '')

@@ -2,8 +2,10 @@
     $idMovimiento = 'movimiento-'.$movimiento->fuente.'-'.$movimiento->origen_id;
     $fecha = \Illuminate\Support\Carbon::parse($movimiento->fecha);
     $tipo = \App\Services\HistorialMovimientosTable::TYPES[$movimiento->tipo] ?? $movimiento->tipo;
-    $esIngreso = $movimiento->fuente === \App\Services\HistorialMovimientosTable::FUENTE_INGRESOS;
-    $esEdicionIngreso = $movimiento->tipo === 'edicion_ingreso';
+    $esTaller = \App\Services\HistorialMovimientosTable::esFuenteTaller($movimiento->fuente);
+    $esServicio = $movimiento->fuente === \App\Services\HistorialMovimientosTable::FUENTE_SERVICIOS;
+    $esEdicionTaller = $esTaller && str_starts_with($movimiento->tipo, 'edicion_');
+    $referenciaTaller = $esServicio ? $movimiento->articulo : 'Ingreso #'.$movimiento->referencia_id;
     $tipoArticulo = \App\Services\HistorialMovimientosTable::ITEMS[$movimiento->tipo_item] ?? 'Artículo';
     $iconoArticulo = match ($movimiento->tipo_item) {
         'equipo' => 'monitor',
@@ -58,12 +60,12 @@
     };
     $informacionOperacion = array_filter($informacionOperacion, static fn ($valor): bool => filled($valor));
     $descripcion = filled($movimiento->observaciones) ? $movimiento->observaciones : 'Sin descripción registrada.';
-    $textoCopia = $esIngreso ? implode("\n", [
+    $textoCopia = $esTaller ? implode("\n", [
         $tipo,
-        'Ingreso #'.$movimiento->referencia_id,
+        $referenciaTaller,
         $fecha->format('d/m/Y H:i'),
         $responsable,
-        ...array_map(static fn (array $campo): string => $campo['etiqueta'].': '.($esEdicionIngreso ? $campo['anterior'].' → ' : '').$campo['nuevo'], $movimiento->campos),
+        ...array_map(static fn (array $campo): string => $campo['etiqueta'].': '.($esEdicionTaller ? $campo['anterior'].' → ' : '').$campo['nuevo'], $movimiento->campos),
     ]) : implode("\n", [
         $indicador['titulo'],
         'Fecha: '.$fecha->format('d/m/Y H:i'),
@@ -140,11 +142,11 @@
                 </time>
             </section>
 
-            @if ($esIngreso)
+            @if ($esTaller)
                 <dl class="grid grid-cols-2 gap-3 rounded-xl border border-line p-3">
                     <div>
                         <dt class="text-xs text-muted">Referencia</dt>
-                        <dd class="mt-0.5 text-sm font-medium">Ingreso #{{ $movimiento->referencia_id }}</dd>
+                        <dd class="mt-0.5 text-sm font-medium">{{ $referenciaTaller }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-muted">Usuario responsable</dt>
@@ -152,13 +154,13 @@
                     </div>
                 </dl>
                 <section aria-labelledby="detalle-movimiento-campos" class="space-y-2">
-                    <h3 id="detalle-movimiento-campos" class="text-sm font-semibold">{{ $esEdicionIngreso ? 'Campos editados' : 'Datos del ingreso' }}</h3>
+                    <h3 id="detalle-movimiento-campos" class="text-sm font-semibold">{{ $esEdicionTaller ? 'Campos editados' : ($esServicio ? 'Datos de la hoja' : 'Datos del ingreso') }}</h3>
                     <dl class="divide-y divide-line rounded-xl border border-line px-3">
                         @foreach ($movimiento->campos as $campo)
                             <div class="grid gap-1 py-2 sm:grid-cols-3 sm:gap-3">
                                 <dt class="text-xs font-medium text-muted">{{ $campo['etiqueta'] }}</dt>
-                                <dd @class(['text-sm whitespace-pre-wrap wrap-anywhere', 'sm:col-span-2' => ! $esEdicionIngreso])>@if ($esEdicionIngreso)<span class="block text-xs text-muted">Anterior</span>{{ $campo['anterior'] }}@else{{ $campo['nuevo'] }}@endif</dd>
-                                @if ($esEdicionIngreso)
+                                <dd @class(['text-sm whitespace-pre-wrap wrap-anywhere', 'sm:col-span-2' => ! $esEdicionTaller])>@if ($esEdicionTaller)<span class="block text-xs text-muted">Anterior</span>{{ $campo['anterior'] }}@else{{ $campo['nuevo'] }}@endif</dd>
+                                @if ($esEdicionTaller)
                                     <dd class="text-sm whitespace-pre-wrap wrap-anywhere"><span class="block text-xs text-muted">Nuevo</span>{{ $campo['nuevo'] }}</dd>
                                 @endif
                             </div>
