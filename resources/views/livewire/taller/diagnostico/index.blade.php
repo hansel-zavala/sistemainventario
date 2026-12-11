@@ -103,10 +103,17 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     @if ($hoja->diagnostico_exists)
-                        <a href="{{ route('taller.diagnostico.imprimir', $hoja) }}" class="secondary-button rounded-full whitespace-nowrap"
-                            aria-label="Ver diagnóstico de la hoja {{ $hoja->folio() }}">
-                            <x-icon name="printer" /> Ver diagnóstico
-                        </a>
+                        <div class="flex items-center justify-end gap-1">
+                            <button type="button" wire:click="editarDiagnostico({{ $hoja->id }})" wire:loading.attr="disabled"
+                                wire:target="editarDiagnostico" aria-haspopup="dialog" aria-label="Editar diagnóstico de la hoja {{ $hoja->folio() }}"
+                                title="Editar diagnóstico" class="icon-button text-accent">
+                                <x-icon name="edit" />
+                            </button>
+                            <a href="{{ route('taller.diagnostico.imprimir', $hoja) }}" class="icon-button rounded-full"
+                                aria-label="Ver diagnóstico de la hoja {{ $hoja->folio() }}" title="Ver diagnóstico">
+                                <x-icon name="printer" />
+                            </a>
+                        </div>
                     @else
                         <button type="button" wire:click="abrirDiagnostico({{ $hoja->id }})" wire:loading.attr="disabled" wire:target="abrirDiagnostico"
                             aria-haspopup="dialog" aria-label="Crear diagnóstico para la hoja {{ $hoja->folio() }}" class="secondary-button rounded-full whitespace-nowrap">

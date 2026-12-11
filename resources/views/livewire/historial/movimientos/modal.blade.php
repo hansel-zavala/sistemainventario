@@ -3,9 +3,16 @@
     $fecha = \Illuminate\Support\Carbon::parse($movimiento->fecha);
     $tipo = \App\Services\HistorialMovimientosTable::TYPES[$movimiento->tipo] ?? $movimiento->tipo;
     $esTaller = \App\Services\HistorialMovimientosTable::esFuenteTaller($movimiento->fuente);
-    $esServicio = $movimiento->fuente === \App\Services\HistorialMovimientosTable::FUENTE_SERVICIOS;
     $esEdicionTaller = $esTaller && str_starts_with($movimiento->tipo, 'edicion_');
-    $referenciaTaller = $esServicio ? $movimiento->articulo : 'Ingreso #'.$movimiento->referencia_id;
+    $referenciaTaller = $movimiento->fuente === \App\Services\HistorialMovimientosTable::FUENTE_INGRESOS
+        ? 'Ingreso #'.$movimiento->referencia_id
+        : $movimiento->articulo;
+    $tituloDatosTaller = match ($movimiento->fuente) {
+        \App\Services\HistorialMovimientosTable::FUENTE_SERVICIOS => 'Datos de la hoja',
+        \App\Services\HistorialMovimientosTable::FUENTE_DIAGNOSTICOS => 'Datos del diagnóstico',
+        \App\Services\HistorialMovimientosTable::FUENTE_PASES => 'Datos del pase de salida',
+        default => 'Datos del ingreso',
+    };
     $tipoArticulo = \App\Services\HistorialMovimientosTable::ITEMS[$movimiento->tipo_item] ?? 'Artículo';
     $iconoArticulo = match ($movimiento->tipo_item) {
         'equipo' => 'monitor',
@@ -154,7 +161,7 @@
                     </div>
                 </dl>
                 <section aria-labelledby="detalle-movimiento-campos" class="space-y-2">
-                    <h3 id="detalle-movimiento-campos" class="text-sm font-semibold">{{ $esEdicionTaller ? 'Campos editados' : ($esServicio ? 'Datos de la hoja' : 'Datos del ingreso') }}</h3>
+                    <h3 id="detalle-movimiento-campos" class="text-sm font-semibold">{{ $esEdicionTaller ? 'Campos editados' : $tituloDatosTaller }}</h3>
                     <dl class="divide-y divide-line rounded-xl border border-line px-3">
                         @foreach ($movimiento->campos as $campo)
                             <div class="grid gap-1 py-2 sm:grid-cols-3 sm:gap-3">

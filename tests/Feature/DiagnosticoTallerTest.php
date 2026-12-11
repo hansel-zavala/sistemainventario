@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Historial\Movimientos\Index as HistorialMovimientosIndex;
 use App\Livewire\Taller\Diagnostico\Index;
+use App\Models\Auditoria;
 use App\Models\DiagnosticoTaller;
 use App\Models\Equipo;
 use App\Models\IngresoTaller;
 use App\Models\ServicioTaller;
 use App\Models\User;
+use App\Services\HistorialMovimientosTable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -190,6 +193,7 @@ class DiagnosticoTallerTest extends TestCase
             ->call('guardar')->assertHasErrors(['fecha' => 'date_format', 'tecnicoId' => 'in', 'descripcionFallo' => 'required']);
 
         $this->assertDatabaseCount(DiagnosticoTaller::class, 0);
+        $this->assertDatabaseEmpty('auditorias');
     }
 
     public function test_two_open_forms_keep_the_first_diagnosis_and_support_legacy_inventory_and_technician(): void
@@ -212,6 +216,91 @@ class DiagnosticoTallerTest extends TestCase
             'servicio_id' => $servicio->id, 'descripcion_fallo' => 'Primera revisión.', 'descripcion_equipo' => null,
             'color' => 'Gris', 'tecnico_asignado' => 'Técnico histórico',
         ]);
+        $this->assertSame('creacion', Auditoria::query()->where('modelo', DiagnosticoTaller::class)->sole()->accion);
+    }
+
+    public function test_diagnosis_history_preserves_original_data_and_reports_only_changed_fields(): void
+    {
+        $tecnico = $this->tecnico();
+        $this->iniciarSesion($tecnico);
+        $servicio = ServicioTaller::factory()->create([
+            'departamento' => 'Mantenimiento', 'marca' => 'Epson', 'tecnico_asignado' => 'Técnico original',
+        ]);
+        Livewire::test(Index::class)->call('abrirDiagnostico', $servicio->id)
+            ->set('fecha', '2026-11-13')->set('descripcionFallo', 'Falla original')
+            ->call('guardar')->assertHasNoErrors();
+        $diagnostico = $servicio->diagnostico()->sole();
+        $servicio->update(['departamento' => 'Otro departamento', 'marca' => 'Otra marca', 'tecnico_asignado' => 'Otro técnico']);
+
+        $editor = $this->tecnico('Técnico editor');
+        $this->iniciarSesion($editor);
+        Livewire::test(Index::class)
+            ->assertSeeHtml('aria-label="Editar diagnóstico de la hoja '.$servicio->folio().'"')
+            ->assertSeeHtml('aria-label="Ver diagnóstico de la hoja '.$servicio->folio().'" title="Ver diagnóstico"')
+            ->assertDontSeeText('Ver diagnóstico')
+            ->call('editarDiagnostico', $servicio->id)
+            ->assertSee('Guardar cambios')->assertSee('Mantenimiento')->assertSee('Epson')
+            ->assertSet('fecha', '2026-11-13')->assertSet('descripcionFallo', 'Falla original')
+            ->set('fecha', '2026-11-14')->set('descripcionFallo', 'Falla corregida')
+            ->call('guardar')->assertHasNoErrors()->assertSee('Cambios del diagnóstico guardados.');
+
+        $diagnostico->refresh();
+        $this->assertSame($tecnico->id, $diagnostico->registrado_por);
+        $this->assertSame('Epson', $diagnostico->marca);
+        $this->assertSame('Mantenimiento', $diagnostico->departamento);
+        $this->assertSame('Técnico original', $diagnostico->tecnico_asignado);
+        $this->assertDatabaseCount(DiagnosticoTaller::class, 1);
+        $eventos = Auditoria::query()->where('modelo', DiagnosticoTaller::class)->orderBy('id')->get();
+        $this->assertCount(2, $eventos);
+        [$creacion, $edicion] = $eventos->all();
+        $this->assertSame('creacion', $creacion->accion);
+        $this->assertSame(array_keys(DiagnosticoTaller::CAMPOS_HISTORIAL), array_keys($creacion->valores_nuevos));
+        $this->assertSame('Falla original', $creacion->valores_nuevos['descripcion_fallo']);
+        $this->assertNull($creacion->valores_nuevos['numero_serie']);
+        $this->assertSame('actualizacion', $edicion->accion);
+        $this->assertSame($editor->id, $edicion->usuario_id);
+        $this->assertSame(['fecha', 'descripcion_fallo'], array_keys($edicion->valores_nuevos));
+        $this->assertSame('Falla original', $edicion->valores_anteriores['descripcion_fallo']);
+        $this->assertSame('Falla corregida', $edicion->valores_nuevos['descripcion_fallo']);
+
+        $fuente = HistorialMovimientosTable::FUENTE_DIAGNOSTICOS;
+        Livewire::test(HistorialMovimientosIndex::class)->set('buscar', $servicio->folio())
+            ->set('filtroTipo', 'creacion_diagnostico')->assertSeeHtml("verDetalle('{$fuente}', {$creacion->id})")
+            ->call('verDetalle', $fuente, $creacion->id)->assertSee('Datos del diagnóstico')
+            ->assertSee('13/11/2026')->assertSee('Epson')->assertSee('Falla original')->assertDontSee('Falla corregida')
+            ->call('cerrarDetalle')->set('filtroTipo', 'edicion_diagnostico')
+            ->call('verDetalle', $fuente, $edicion->id)
+            ->assertSeeHtmlInOrder(['Campos editados', 'Fecha del diagnóstico', '13/11/2026', '14/11/2026', 'Descripción del fallo', 'Falla original', 'Falla corregida'])
+            ->assertDontSee('Epson');
+        $this->get(route('taller.diagnostico.imprimir', $servicio))->assertOk()->assertSee('Falla corregida')->assertDontSee('Otra marca');
+
+        $exportacion = route('historial.movimientos.exportar', [
+            'buscar' => $servicio->folio(), 'filtroArticuloTipo' => 'diagnostico_taller', 'columns' => ['tipo', 'articulo'], 'format' => 'print',
+        ]);
+        $this->get($exportacion)->assertOk()->assertSee('Creación de diagnóstico')->assertSee('Edición de diagnóstico');
+        $this->iniciarSesion(User::factory()->create(['activo' => true]));
+        Livewire::test(HistorialMovimientosIndex::class)->set('buscar', $servicio->folio())
+            ->assertDontSeeHtml("verDetalle('{$fuente}', {$edicion->id})")
+            ->call('verDetalle', $fuente, $edicion->id)->assertForbidden();
+        $this->get($exportacion)->assertOk()->assertDontSee('Creación de diagnóstico')->assertDontSee('Edición de diagnóstico');
+    }
+
+    public function test_diagnosis_rejects_stale_edits_and_does_not_audit_unchanged_saves(): void
+    {
+        $this->iniciarSesion($this->tecnico());
+        $diagnostico = DiagnosticoTaller::factory()->create(['descripcion_fallo' => 'Falla pendiente']);
+        $anterior = Livewire::test(Index::class)->call('editarDiagnostico', $diagnostico->servicio_id);
+
+        Livewire::test(Index::class)->call('editarDiagnostico', $diagnostico->servicio_id)
+            ->call('guardar')->assertHasNoErrors()->assertSee('El diagnóstico sigue sin cambios.');
+        $this->assertDatabaseEmpty('auditorias');
+
+        Livewire::test(Index::class)->call('editarDiagnostico', $diagnostico->servicio_id)
+            ->set('descripcionFallo', 'Falla confirmada')->call('guardar')->assertHasNoErrors();
+        $anterior->set('descripcionFallo', 'Falla obsoleta')->call('guardar')->assertHasErrors('diagnostico');
+
+        $this->assertSame('Falla confirmada', $diagnostico->refresh()->descripcion_fallo);
+        $this->assertSame(['descripcion_fallo' => 'Falla confirmada'], Auditoria::query()->sole()->valores_nuevos);
     }
 
     public function test_diagnosis_requires_workshop_access(): void

@@ -11,6 +11,24 @@ class DiagnosticoTaller extends Model
     /** @use HasFactory<DiagnosticoTallerFactory> */
     use HasFactory;
 
+    public const CAMPOS_EQUIPO = ['tipo_aparato', 'marca', 'modelo', 'numero_serie', 'numero_inventario', 'color'];
+
+    public const CAMPOS_HISTORIAL = [
+        'servicio_id' => 'Identificador de la hoja de servicio',
+        'registrado_por' => 'Identificador del usuario que registró el diagnóstico',
+        'fecha' => 'Fecha del diagnóstico',
+        'departamento' => 'Departamento',
+        'tipo_aparato' => 'Tipo de aparato',
+        'marca' => 'Marca',
+        'modelo' => 'Modelo',
+        'numero_inventario' => 'Número de inventario',
+        'numero_serie' => 'Número de serie',
+        'color' => 'Color',
+        'descripcion_equipo' => 'Descripción del equipo',
+        'descripcion_fallo' => 'Descripción del fallo',
+        'tecnico_asignado' => 'Técnico asignado',
+    ];
+
     protected $table = 'diagnosticos_taller';
 
     protected $fillable = [

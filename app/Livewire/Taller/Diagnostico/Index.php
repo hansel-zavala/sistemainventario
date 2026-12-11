@@ -6,11 +6,14 @@ use App\Models\DiagnosticoTaller;
 use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\DiagnosticosTallerTable;
+use App\Services\RegistrarAuditoria;
 use App\Services\RegistrarEquipo;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -23,6 +26,8 @@ class Index extends Component
     use WithPagination;
 
     private const TECNICO_DE_LA_HOJA = 'hoja';
+
+    private const TECNICO_GUARDADO = 'guardado';
 
     public string $buscar = '';
 
@@ -54,6 +59,13 @@ class Index extends Component
     /** @var array<string, string|null> */
     #[Locked]
     public array $equipo = [];
+
+    /** @var array{fecha: string, descripcion_fallo: string, tecnico_asignado: string}|array{} */
+    #[Locked]
+    public array $datosOriginales = [];
+
+    #[Locked]
+    public string $departamentoDiagnostico = '';
 
     #[Locked]
     public ?int $servicioGuardadoId = null;
@@ -135,12 +147,13 @@ class Index extends Component
         $servicio = ServicioTaller::query()->withExists('diagnostico')->findOrFail($servicioId);
 
         if ($servicio->diagnostico_exists) {
-            $this->mostrarResultado($servicioId, creado: false);
+            $this->mostrarResultado($servicioId, 'Esta hoja de servicio ya tiene un diagnóstico.');
 
             return;
         }
 
         $this->servicio = $servicio;
+        $this->departamentoDiagnostico = $servicio->departamento;
         $this->equipo = [
             ...$servicio->only(['tipo_aparato', 'marca', 'modelo', 'numero_serie', 'numero_inventario']),
             'color' => $registro->colorDeHojaServicio($servicio),
@@ -149,9 +162,24 @@ class Index extends Component
         $this->tecnicoId = self::TECNICO_DE_LA_HOJA;
     }
 
+    public function editarDiagnostico(int $servicioId): void
+    {
+        $this->cerrarDiagnostico();
+        $servicio = ServicioTaller::query()->findOrFail($servicioId);
+        $diagnostico = $servicio->diagnostico()->firstOrFail();
+
+        $this->servicio = $servicio;
+        $this->departamentoDiagnostico = $diagnostico->departamento;
+        $this->equipo = $diagnostico->only(DiagnosticoTaller::CAMPOS_EQUIPO);
+        $this->datosOriginales = $this->datosEditables($diagnostico);
+        $this->fecha = $this->datosOriginales['fecha'];
+        $this->descripcionFallo = $this->datosOriginales['descripcion_fallo'];
+        $this->tecnicoId = self::TECNICO_GUARDADO;
+    }
+
     public function cerrarDiagnostico(): void
     {
-        $this->reset('servicio', 'equipo', 'fecha', 'tecnicoId', 'descripcionFallo');
+        $this->reset('servicio', 'equipo', 'fecha', 'tecnicoId', 'descripcionFallo', 'datosOriginales', 'departamentoDiagnostico');
         $this->resetValidation();
     }
 
@@ -174,16 +202,70 @@ class Index extends Component
             'max' => 'Usa hasta :max caracteres.',
         ]);
 
-        $diagnostico = $servicio->diagnostico()->createOrFirst(['servicio_id' => $servicio->id], [
-            ...$this->equipo,
-            'registrado_por' => Auth::id(),
+        $cambios = [
             'fecha' => $datos['fecha'],
-            'departamento' => $servicio->departamento,
             'descripcion_fallo' => $datos['descripcionFallo'],
             'tecnico_asignado' => $tecnicos[$datos['tecnicoId']],
-        ]);
+        ];
+        if ($this->datosOriginales !== []) {
+            $this->guardarEdicion($servicio, $cambios);
 
-        $this->mostrarResultado($servicio->id, $diagnostico->wasRecentlyCreated);
+            return;
+        }
+
+        $diagnostico = DB::transaction(function () use ($servicio, $cambios): DiagnosticoTaller {
+            $diagnostico = $servicio->diagnostico()->createOrFirst(['servicio_id' => $servicio->id], [
+                ...$this->equipo,
+                ...$cambios,
+                'registrado_por' => Auth::id(),
+                'departamento' => $this->departamentoDiagnostico,
+            ]);
+            if ($diagnostico->wasRecentlyCreated) {
+                RegistrarAuditoria::creacion($diagnostico->refresh(), array_keys(DiagnosticoTaller::CAMPOS_HISTORIAL));
+            }
+
+            return $diagnostico;
+        }, 3);
+
+        $this->mostrarResultado($servicio->id, $diagnostico->wasRecentlyCreated
+            ? 'Diagnóstico registrado.'
+            : 'Esta hoja de servicio ya tiene un diagnóstico.');
+    }
+
+    /** @param array{fecha: string, descripcion_fallo: string, tecnico_asignado: string} $datos */
+    private function guardarEdicion(ServicioTaller $servicio, array $datos): void
+    {
+        $actualizado = DB::transaction(function () use ($servicio, $datos): bool {
+            $diagnostico = $servicio->diagnostico()->lockForUpdate()->firstOrFail();
+            $actuales = $this->datosEditables($diagnostico);
+            if ($actuales === $datos) {
+                return false;
+            }
+            if ($actuales !== $this->datosOriginales) {
+                throw ValidationException::withMessages([
+                    'diagnostico' => 'El diagnóstico cambió mientras lo editabas. Vuelve a abrirlo para revisar los datos actuales.',
+                ]);
+            }
+            if ($datos['fecha'] === $actuales['fecha']) {
+                unset($datos['fecha']);
+            }
+
+            return RegistrarAuditoria::guardarActualizacion(
+                $diagnostico->fill($datos), array_keys(DiagnosticoTaller::CAMPOS_HISTORIAL),
+            );
+        }, 3);
+
+        $this->mostrarResultado($servicio->id, $actualizado ? 'Cambios del diagnóstico guardados.' : 'El diagnóstico sigue sin cambios.');
+    }
+
+    /** @return array{fecha: string, descripcion_fallo: string, tecnico_asignado: string} */
+    private function datosEditables(DiagnosticoTaller $diagnostico): array
+    {
+        return [
+            'fecha' => $diagnostico->fecha->toDateString(),
+            'descripcion_fallo' => $diagnostico->descripcion_fallo,
+            'tecnico_asignado' => $diagnostico->tecnico_asignado,
+        ];
     }
 
     public function render(DiagnosticosTallerTable $table): View
@@ -211,18 +293,25 @@ class Index extends Component
         ]);
     }
 
-    private function mostrarResultado(int $servicioId, bool $creado): void
+    private function mostrarResultado(int $servicioId, string $mensaje): void
     {
         $this->cerrarDiagnostico();
         $this->servicioGuardadoId = $servicioId;
-        session()->flash('mensaje', $creado ? 'Diagnóstico registrado.' : 'Esta hoja de servicio ya tiene un diagnóstico.');
+        session()->flash('mensaje', $mensaje);
     }
 
     /** @return array<array-key, string> */
     private function tecnicos(ServicioTaller $servicio): array
     {
-        return [self::TECNICO_DE_LA_HOJA => $servicio->tecnico_asignado] + User::disponiblesParaTaller()
+        $opciones = [self::TECNICO_DE_LA_HOJA => $servicio->tecnico_asignado] + User::disponiblesParaTaller()
             ->where('name', '<>', $servicio->tecnico_asignado)
             ->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
+        if ($this->datosOriginales === []) {
+            return $opciones;
+        }
+
+        $guardado = $this->datosOriginales['tecnico_asignado'];
+
+        return [self::TECNICO_GUARDADO => $guardado] + array_diff($opciones, [$guardado]);
     }
 }

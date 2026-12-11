@@ -5,11 +5,13 @@ namespace App\Services;
 use App\Models\Auditoria;
 use App\Models\Categoria;
 use App\Models\Departamento;
+use App\Models\DiagnosticoTaller;
 use App\Models\Equipo;
 use App\Models\Herramienta;
 use App\Models\IngresoTaller;
 use App\Models\Insumo;
 use App\Models\Marca;
+use App\Models\PaseSalida;
 use App\Models\ServicioTaller;
 use App\Models\Tinta;
 use App\Models\TipoEquipo;
@@ -29,6 +31,8 @@ class AuditoriasTable
         Equipo::class => 'Equipos tecnológicos',
         IngresoTaller::class => 'Ingresos de taller',
         ServicioTaller::class => 'Hojas de servicio',
+        DiagnosticoTaller::class => 'Diagnósticos técnicos',
+        PaseSalida::class => 'Pases de salida',
         Herramienta::class => 'Herramientas',
         Insumo::class => 'Insumos',
         Tinta::class => 'Tinta',

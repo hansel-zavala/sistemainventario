@@ -35,6 +35,10 @@
             'edicion_ingreso' => ['titulo' => 'Edición de ingreso', 'icono' => 'edit', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
             'creacion_servicio' => ['titulo' => 'Creación de servicio', 'icono' => 'audit', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
             'edicion_servicio' => ['titulo' => 'Edición de servicio', 'icono' => 'edit', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
+            'creacion_diagnostico' => ['titulo' => 'Creación de diagnóstico', 'icono' => 'search', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
+            'edicion_diagnostico' => ['titulo' => 'Edición de diagnóstico', 'icono' => 'edit', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
+            'creacion_pase_salida' => ['titulo' => 'Creación de pase de salida', 'icono' => 'exit', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
+            'edicion_pase_salida' => ['titulo' => 'Edición de pase de salida', 'icono' => 'edit', 'fondo' => 'bg-accent-soft', 'texto' => 'text-accent-ink'],
         ];
         $indicadorGenerico = ['titulo' => 'Movimiento de inventario', 'icono' => 'movements', 'fondo' => 'bg-neutral-state', 'texto' => 'text-neutral-state-ink'];
     @endphp

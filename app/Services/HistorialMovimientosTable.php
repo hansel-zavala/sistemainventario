@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Models\Auditoria;
+use App\Models\DiagnosticoTaller;
 use App\Models\Equipo;
 use App\Models\Herramienta;
 use App\Models\IngresoTaller;
 use App\Models\Insumo;
+use App\Models\PaseSalida;
 use App\Models\ServicioTaller;
 use App\Models\Tinta;
 use Illuminate\Database\Query\Builder;
@@ -26,20 +28,29 @@ class HistorialMovimientosTable
 
     public const FUENTE_SERVICIOS = 'auditoria_servicio';
 
+    public const FUENTE_DIAGNOSTICOS = 'auditoria_diagnostico';
+
+    public const FUENTE_PASES = 'auditoria_pase_salida';
+
     private const MODELOS_TALLER = [
         self::FUENTE_INGRESOS => IngresoTaller::class,
         self::FUENTE_SERVICIOS => ServicioTaller::class,
+        self::FUENTE_DIAGNOSTICOS => DiagnosticoTaller::class,
+        self::FUENTE_PASES => PaseSalida::class,
     ];
 
     public const TYPES = [
         'apertura' => 'Apertura', 'entrada' => 'Entrada', 'salida' => 'Salida', 'prestamo' => 'Préstamo', 'devolucion' => 'Devolución', 'recarga' => 'Recarga',
         'creacion_ingreso' => 'Creación de ingreso', 'edicion_ingreso' => 'Edición de ingreso',
         'creacion_servicio' => 'Creación de servicio', 'edicion_servicio' => 'Edición de servicio',
+        'creacion_diagnostico' => 'Creación de diagnóstico', 'edicion_diagnostico' => 'Edición de diagnóstico',
+        'creacion_pase_salida' => 'Creación de pase de salida', 'edicion_pase_salida' => 'Edición de pase de salida',
     ];
 
     public const ITEMS = [
         'equipo' => 'Equipo tecnológico', 'herramienta' => 'Herramienta', 'insumo' => 'Insumo', 'tinta' => 'Tinta',
-        'ingreso_taller' => 'Ingreso de taller', 'servicio_taller' => 'Hoja de servicio',
+        'ingreso_taller' => 'Ingreso de taller', 'servicio_taller' => 'Hoja de servicio', 'diagnostico_taller' => 'Diagnóstico técnico',
+        'pase_salida_taller' => 'Pase de salida',
     ];
 
     public const COLUMNS = ['fecha' => 'Fecha', 'tipo' => 'Movimiento', 'articulo' => 'Artículo', 'cantidad' => 'Cantidad', 'responsable' => 'Responsable', 'detalle' => 'Detalles'];
@@ -253,6 +264,7 @@ class HistorialMovimientosTable
 
         return match ($campo) {
             'fecha_ingreso', 'entrega_en', 'recepcion_en' => Carbon::parse($valor)->setTimezone(config('app.timezone'))->format('d/m/Y H:i'),
+            'fecha', 'fecha_salida' => Carbon::parse($valor)->setTimezone(config('app.timezone'))->format('d/m/Y'),
             'alta_inventario', 'autoriza_respaldo' => $valor ? 'Sí' : 'No',
             default => (string) $valor,
         };
@@ -270,12 +282,27 @@ class HistorialMovimientosTable
             $articulo = "COALESCE(i.folio, {$referencia})";
             $identificadores = $this->concat($referencia, "' '", "COALESCE(i.folio, '')");
             $tipo = 'ingreso';
-        } else {
-            $id = $this->concat("''", 'a.registro_id');
-            $folio = $this->concat("SUBSTR('000000', 1, CASE WHEN LENGTH({$id}) < 6 THEN 6 - LENGTH({$id}) ELSE 0 END)", $id);
+            $nombre = 'ingreso';
+        } elseif ($fuente === self::FUENTE_SERVICIOS) {
+            $folio = $this->folioNumerico('a.registro_id');
             $articulo = $this->concat("'Hoja '", $folio);
-            $identificadores = $this->concat("'Servicio #'", $id, "' '", $folio);
+            $identificadores = $this->concat("'Servicio #'", 'a.registro_id', "' '", $folio);
             $tipo = 'servicio';
+            $nombre = 'servicio';
+        } elseif ($fuente === self::FUENTE_DIAGNOSTICOS) {
+            $eventos->leftJoin('diagnosticos_taller as d', 'd.id', '=', 'a.registro_id');
+            $folio = $this->folioNumerico('d.servicio_id');
+            $articulo = $this->concat("'Diagnóstico #'", 'a.registro_id');
+            $identificadores = $this->concat($articulo, "' '", "COALESCE({$folio}, '')");
+            $tipo = 'diagnostico';
+            $nombre = 'diagnóstico';
+        } else {
+            $eventos->leftJoin('pases_salida as ps', 'ps.id', '=', 'a.registro_id');
+            $folio = $this->folioNumerico('ps.servicio_id');
+            $articulo = $this->concat("'PS-'", $this->folioNumerico('a.registro_id'));
+            $identificadores = $this->concat($articulo, "' '", "COALESCE({$folio}, '')");
+            $tipo = 'pase_salida';
+            $nombre = 'pase de salida';
         }
 
         return $eventos->selectRaw("
@@ -305,8 +332,15 @@ class HistorialMovimientosTable
                 NULL AS nivel_posterior
             ", [
             'creacion_'.$tipo, 'edicion_'.$tipo, $tipo.'_taller',
-            'Datos iniciales del '.$tipo, 'Cambios del '.$tipo, $fuente,
+            'Datos iniciales del '.$nombre, 'Cambios del '.$nombre, $fuente,
         ]);
+    }
+
+    private function folioNumerico(string $columna): string
+    {
+        $id = $this->concat("''", $columna);
+
+        return $this->concat("SUBSTR('000000', 1, CASE WHEN LENGTH({$id}) < 6 THEN 6 - LENGTH({$id}) ELSE 0 END)", $id);
     }
 
     private function concat(string ...$expressions): string
