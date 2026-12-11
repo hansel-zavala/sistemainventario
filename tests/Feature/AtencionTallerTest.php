@@ -320,6 +320,71 @@ class AtencionTallerTest extends TestCase
         $this->assertDatabaseMissing('auditorias', ['modelo' => PaseSalida::class]);
     }
 
+    public function test_workshop_list_and_export_show_the_current_stage_and_filter_completed_work(): void
+    {
+        $this->iniciarSesionTecnico();
+        $sinFirma = IngresoTaller::factory()->emitido()->create();
+        $sinServicio = IngresoTaller::factory()->emitido()->create(['firmado_en' => now()]);
+        $porDiagnosticar = IngresoTaller::factory()->emitido()->create(['firmado_en' => now()]);
+        ServicioTaller::factory()->create(['ingreso_id' => $porDiagnosticar->id, 'diagnostico_requerido' => true]);
+        $diagnosticado = IngresoTaller::factory()->emitido()->create(['firmado_en' => now()]);
+        $hojaDiagnosticada = ServicioTaller::factory()->create(['ingreso_id' => $diagnosticado->id, 'diagnostico_requerido' => true]);
+        DiagnosticoTaller::factory()->create(['servicio_id' => $hojaDiagnosticada->id]);
+        $sinDiagnostico = IngresoTaller::factory()->emitido()->create(['firmado_en' => now()]);
+        ServicioTaller::factory()->create(['ingreso_id' => $sinDiagnostico->id, 'diagnostico_requerido' => false]);
+        $completada = IngresoTaller::factory()->emitido()->create(['firmado_en' => now()]);
+        $hojaCompletada = ServicioTaller::factory()->create(['ingreso_id' => $completada->id]);
+        PaseSalida::factory()->create(['servicio_id' => $hojaCompletada->id]);
+
+        $this->get(route('taller.atencion.index'))->assertOk()
+            ->assertSee('Etapa actual')->assertSee('Estado de atención')
+            ->assertSee('Mostrando 6 de 6 atenciones')
+            ->assertSee($porDiagnosticar->folio)->assertSee($completada->folio);
+        $this->get(route('taller.atencion.index', ['estadoAtencion' => 'en_proceso']))->assertOk()
+            ->assertSee('Mostrando 5 de 5 atenciones')->assertSee('Estado de atención: En proceso')
+            ->assertSee($sinFirma->folio)->assertSee($sinDiagnostico->folio)->assertDontSee($completada->folio);
+        $this->get(route('taller.atencion.index', ['estadoAtencion' => 'completadas']))->assertOk()
+            ->assertSee('Mostrando 1 de 1 atenciones')->assertSee('Estado de atención: Completadas')
+            ->assertSee($completada->folio)->assertDontSee($diagnosticado->folio);
+        $this->get(route('taller.atencion.index', ['estadoAtencion' => 'completadas', 'q' => $sinServicio->folio]))->assertOk()
+            ->assertSee('Mostrando 0 de 0 atenciones');
+        foreach ([1 => $sinFirma, 2 => $sinServicio, 3 => $porDiagnosticar] as $etapa => $ingreso) {
+            $this->get(route('taller.atencion.index', ['etapaAtencion' => $etapa]))->assertOk()
+                ->assertSee('Mostrando 1 de 1 atenciones')->assertSee($ingreso->folio)->assertDontSee($completada->folio);
+        }
+
+        $this->get(route('taller.atencion.index', ['etapaAtencion' => 4]))->assertOk()
+            ->assertSee('Mostrando 3 de 3 atenciones')->assertSee('Etapa de atención: Pase de salida')
+            ->assertSee($diagnosticado->folio)->assertSee($sinDiagnostico->folio)->assertSee($completada->folio);
+        $this->get(route('taller.atencion.index', ['etapaAtencion' => 4, 'estadoAtencion' => 'en_proceso']))->assertOk()
+            ->assertSee('Mostrando 2 de 2 atenciones')->assertDontSee($completada->folio);
+        $this->get(route('taller.atencion.index', ['etapaAtencion' => 4, 'estadoAtencion' => 'completadas']))->assertOk()
+            ->assertSee('Mostrando 1 de 1 atenciones')->assertSee($completada->folio)->assertDontSee($diagnosticado->folio);
+        $this->get(route('taller.atencion.index', ['etapaAtencion' => 3, 'estadoAtencion' => 'completadas']))->assertOk()
+            ->assertSee('Mostrando 0 de 0 atenciones');
+
+        $exportacion = ['columns' => ['folio', 'estado'], 'format' => 'print', 'sortColumn' => 'estado', 'sortDirection' => 'asc'];
+        $this->get(route('taller.atencion.exportar', [...$exportacion, 'estadoAtencion' => 'en_proceso']))->assertOk()
+            ->assertSeeInOrder([
+                'Etapa actual',
+                $sinFirma->folio, 'Ingreso',
+                $sinServicio->folio, 'Servicio',
+                $porDiagnosticar->folio, 'Diagnóstico',
+                $sinDiagnostico->folio, 'Pase de salida',
+                $diagnosticado->folio, 'Pase de salida',
+            ])
+            ->assertDontSee($completada->folio);
+        $this->get(route('taller.atencion.exportar', [...$exportacion, 'estadoAtencion' => 'completadas']))->assertOk()
+            ->assertSeeInOrder([$completada->folio, 'Completada'])->assertDontSee($porDiagnosticar->folio);
+        $this->get(route('taller.atencion.exportar', [...$exportacion, 'etapaAtencion' => 4, 'estadoAtencion' => 'en_proceso']))->assertOk()
+            ->assertSee($diagnosticado->folio)->assertSee($sinDiagnostico->folio)->assertDontSee($completada->folio)->assertDontSee($porDiagnosticar->folio);
+        $this->getJson(route('taller.atencion.exportar', [...$exportacion, 'etapaAtencion' => 5]))
+            ->assertUnprocessable()->assertJsonValidationErrors('etapaAtencion');
+        $this->getJson(route('taller.atencion.exportar', [...$exportacion, 'estadoAtencion' => 'inventado']))
+            ->assertUnprocessable()->assertJsonValidationErrors('estadoAtencion');
+        $this->get(route('taller.ingresos.index'))->assertOk()->assertDontSee('Etapa actual')->assertDontSee('Estado de atención');
+    }
+
     private function iniciarSesionTecnico(): void
     {
         $usuario = User::factory()->create(['activo' => true]);

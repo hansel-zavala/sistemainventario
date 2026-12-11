@@ -32,16 +32,21 @@
     @endif
 
     @php
-        $columns = \App\Services\IngresosTallerTable::COLUMNS;
+        $columns = \App\Services\IngresosTallerTable::columns($enAtencion);
+        $tablaId = $enAtencion ? 'atencion-taller' : 'ingresos-taller';
         $columnSelects = [
-            'tipo_equipo' => ['tipoEquipo', $typeOptions],
-            'departamento_nombre' => ['departamentoId', $departmentOptions],
-            'estado' => ['filtroEstado', \App\Models\IngresoTaller::ESTADOS_INGRESO],
+            'tipoEquipo' => [$columns['tipo_equipo'], $typeOptions],
+            'departamentoId' => [$columns['departamento_nombre'], $departmentOptions],
+            'filtroEstado' => [$enAtencion ? 'Estado de ingreso' : 'Estado', \App\Models\IngresoTaller::ESTADOS_INGRESO],
         ];
+        if ($enAtencion) {
+            $columnSelects['estadoAtencion'] = ['Estado de atención', \App\Services\IngresosTallerTable::ESTADOS_ATENCION];
+            $columnSelects['etapaAtencion'] = ['Etapa de atención', \App\Services\IngresosTallerTable::ETAPAS_ATENCION];
+        }
         $activeFilters = [];
-        foreach ($columnSelects as $column => [$field, $options]) {
+        foreach ($columnSelects as $field => [$label, $options]) {
             if (isset($options[$filters[$field]])) {
-                $activeFilters[$field] = $columns[$column].': '.$options[$filters[$field]];
+                $activeFilters[$field] = $label.': '.$options[$filters[$field]];
             }
         }
         foreach (['desde' => 'Desde', 'hasta' => 'Hasta'] as $field => $label) {
@@ -51,30 +56,30 @@
         }
     @endphp
 
-    <x-data-table id="ingresos-taller" label="Ingresos registrados" :columns="$columns"
+    <x-data-table :id="$tablaId" :label="$enAtencion ? 'Atenciones de Taller' : 'Ingresos registrados'" :columns="$columns"
         :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)" :export-disabled="$filterErrors->isNotEmpty()"
         search-label="Buscar por folio o número de inventario" search-placeholder="Folio o número de inventario...">
         <x-slot:filters>
-            @foreach ($columnSelects as $column => [$field, $options])
-                <x-searchable-select wire:key="ingresos-taller-filter-{{ $field }}" id="ingresos-taller-filter-{{ $field }}"
-                    :label="$columns[$column]" :options="$options" :model="$field" all-label="Todos"
-                    :class="$column === 'estado' ? 'sm:col-span-2' : ''" />
+            @foreach ($columnSelects as $field => [$label, $options])
+                <x-searchable-select wire:key="{{ $tablaId }}-filter-{{ $field }}" id="{{ $tablaId }}-filter-{{ $field }}"
+                    :label="$label" :options="$options" :model="$field" :all-label="in_array($field, ['estadoAtencion', 'etapaAtencion'], true) ? 'Todas' : 'Todos'"
+                    :class="! $enAtencion && $field === 'filtroEstado' ? 'sm:col-span-2' : ''" />
             @endforeach
-            <x-table-date-filters id="ingresos-taller" :errors="$filterErrors" date-label="fecha de ingreso" />
+            <x-table-date-filters :id="$tablaId" :errors="$filterErrors" date-label="fecha de ingreso" />
         </x-slot:filters>
 
         <x-slot:export>
-            <x-table-export id="ingresos-taller" :action="route('taller.ingresos.exportar')" :buscar="$buscar"
+            <x-table-export :id="$tablaId" :action="route($enAtencion ? 'taller.atencion.exportar' : 'taller.ingresos.exportar')" :buscar="$buscar"
                 :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                 :export-filters="$filters" :show-date-fields="false" />
         </x-slot:export>
 
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
-                <span id="ingresos-taller-filter-error" class="text-red-700">{{ $filterErrors->first() }}</span>
+                <span id="{{ $tablaId }}-filter-error" class="text-red-700">{{ $filterErrors->first() }}</span>
             @else
-                Mostrando {{ $ingresos->count() }} de {{ $ingresos->total() }} ingresos encontrados
+                Mostrando {{ $ingresos->count() }} de {{ $ingresos->total() }} {{ $enAtencion ? 'atenciones' : 'ingresos encontrados' }}
             @endif
         </x-slot:summary>
 
@@ -110,27 +115,30 @@
                                 <span class="whitespace-nowrap text-muted">{{ $ingreso->fecha_ingreso?->format('d/m/Y H:i') ?? 'Pendiente' }}</span>
                                 @break
                             @case('estado')
-                                <span @class([
-                                    'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold',
-                                    'bg-emerald-50 text-emerald-800' => $ingreso->firmado(),
-                                    'bg-amber-50 text-amber-800' => $ingreso->emitido() && ! $ingreso->firmado(),
-                                    'bg-canvas text-muted' => ! $ingreso->emitido() && ! $ingreso->firmado(),
-                                ])>{{ $ingreso->estado() }}</span>
+                                @if ($enAtencion)
+                                    <span @class([
+                                        'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold',
+                                        'bg-emerald-50 text-emerald-800' => \App\Services\IngresosTallerTable::atencionCompletada($ingreso),
+                                        'bg-accent-soft text-accent-ink' => ! \App\Services\IngresosTallerTable::atencionCompletada($ingreso),
+                                    ])>{{ \App\Services\IngresosTallerTable::etapaAtencion($ingreso) }}</span>
+                                @else
+                                    <span @class([
+                                        'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold',
+                                        'bg-emerald-50 text-emerald-800' => $ingreso->firmado(),
+                                        'bg-amber-50 text-amber-800' => $ingreso->emitido() && ! $ingreso->firmado(),
+                                        'bg-canvas text-muted' => ! $ingreso->emitido() && ! $ingreso->firmado(),
+                                    ])>{{ $ingreso->estado() }}</span>
+                                @endif
                                 @break
                         @endswitch
                     </td>
                 @endforeach
                 <td class="px-4 py-3 text-right">
                     @if ($enAtencion)
-                        <div class="flex flex-wrap items-center justify-end gap-2">
-                            @if ($ingreso->firmado() && $ingreso->tiene_pase)
-                                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Completada</span>
-                            @endif
-                            <a href="{{ route('taller.atencion.ver', $ingreso) }}" class="secondary-button rounded-full whitespace-nowrap"
-                                aria-label="Abrir atención {{ $ingreso->folio ?? 'del borrador '.$ingreso->id }}">
-                                <x-icon name="arrow-right" class="size-4" /> Abrir atención
-                            </a>
-                        </div>
+                        <a href="{{ route('taller.atencion.ver', $ingreso) }}" class="secondary-button rounded-full whitespace-nowrap"
+                            aria-label="Abrir atención {{ $ingreso->folio ?? 'del borrador '.$ingreso->id }}">
+                            <x-icon name="arrow-right" class="size-4" /> Abrir atención
+                        </a>
                     @else
                     <div class="flex justify-end gap-1">
                         @if ($ingreso->emitido())

@@ -5,7 +5,6 @@ namespace App\Livewire\Taller\Ingresos;
 use App\Models\Departamento;
 use App\Models\IngresoTaller;
 use App\Services\IngresosTallerTable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
@@ -31,6 +30,12 @@ class Index extends Component
     public string $departamentoId = '';
 
     public string $filtroEstado = '';
+
+    #[Url]
+    public string $estadoAtencion = '';
+
+    #[Url]
+    public string $etapaAtencion = '';
 
     public string $desde = '';
 
@@ -146,14 +151,14 @@ class Index extends Component
 
     public function updating(string $property): void
     {
-        if ($property === 'buscar' || in_array($property, self::FILTERS, true)) {
+        if ($property === 'buscar' || in_array($property, $this->camposFiltro(), true)) {
             $this->resetPage();
         }
     }
 
     public function removeFilter(string $filter): void
     {
-        abort_unless(in_array($filter, self::FILTERS, true), 422);
+        abort_unless(in_array($filter, $this->camposFiltro(), true), 422);
 
         $this->reset($filter);
         $this->resetPage();
@@ -161,8 +166,14 @@ class Index extends Component
 
     public function clearFilters(): void
     {
-        $this->reset(self::FILTERS);
+        $this->reset($this->camposFiltro());
         $this->resetPage();
+    }
+
+    /** @return list<string> */
+    private function camposFiltro(): array
+    {
+        return $this->enAtencion ? [...self::FILTERS, 'estadoAtencion', 'etapaAtencion'] : self::FILTERS;
     }
 
     /** @param array<array-key, mixed> $columns */
@@ -201,21 +212,17 @@ class Index extends Component
 
     public function render(IngresosTallerTable $table): View
     {
-        $filters = $this->only(self::FILTERS);
-        $filterErrors = Validator::make($filters, IngresosTallerTable::filterRules($filters), IngresosTallerTable::FILTER_MESSAGES)->errors();
+        $filters = $this->only($this->camposFiltro());
+        $filterErrors = Validator::make($filters, IngresosTallerTable::filterRules($filters, $this->enAtencion), IngresosTallerTable::FILTER_MESSAGES)->errors();
         $query = $table->query($filterErrors->isEmpty() ? [
             ...$filters,
             'buscar' => $this->buscar,
             'sortColumn' => $this->sortColumn,
             'sortDirection' => $this->sortDirection,
-        ] : []);
+        ] : [], $this->enAtencion);
         if ($filterErrors->isNotEmpty()) {
             $query->whereRaw('1 = 0');
         }
-        if ($this->enAtencion) {
-            $query->withExists(['servicio as tiene_pase' => fn (Builder $servicio) => $servicio->has('paseSalida')]);
-        }
-
         $ingresos = $query->paginate(12);
         $equipmentTypes = IngresoTaller::query()->whereNotNull('tipo_equipo')->where('tipo_equipo', '<>', '')
             ->distinct()->orderBy('tipo_equipo')->pluck('tipo_equipo');
