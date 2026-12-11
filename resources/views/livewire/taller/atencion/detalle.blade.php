@@ -39,19 +39,17 @@
         </ol>
     </nav>
 
+    @if (session('atencion_mensaje'))
+        <p role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            {{ session('atencion_mensaje') }}
+        </p>
+    @endif
+
     @if ($etapaActual === 'ingreso')
-        @if ($ingreso?->emitido())
-            @if ($puedeContinuar)
-                <div class="flex justify-end">
-                    <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="primary-button">
-                        Continuar a Servicio <x-icon name="arrow-right" class="size-4" />
-                    </a>
-                </div>
-            @else
-                <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                    Adjunta la hoja de ingreso firmada para continuar a Servicio.
-                </p>
-            @endif
+        @if ($ingreso?->emitido() && ! $puedeContinuar)
+            <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                Adjunta la hoja de ingreso firmada para continuar a Servicio.
+            </p>
         @endif
         <livewire:taller.ingresos.formulario :ingreso="$ingreso" :en-atencion="true" :key="'atencion-ingreso-'.($ingresoId ?? 'nuevo')" />
     @elseif ($etapaActual === 'servicio' && $servicio === null)
@@ -77,15 +75,20 @@
                 </div>
             </section>
         @endif
+    @elseif ($etapaActual === 'diagnostico' && $diagnostico === null)
+        <div class="flex justify-end">
+            <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="secondary-button">Cambiar decisión</a>
+        </div>
+        <livewire:taller.diagnostico.index :servicio-atencion="$servicio" :key="'atencion-diagnostico-'.$servicio->id" />
     @elseif ($etapaActual === 'diagnostico')
         <section aria-labelledby="diagnostico-atencion" class="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
             <h2 id="diagnostico-atencion" class="text-lg font-semibold">Diagnóstico</h2>
-            @if ($diagnostico)
+            <div class="flex flex-wrap gap-2">
                 <a href="{{ route('taller.diagnostico.imprimir', $servicio) }}" class="secondary-button rounded-full">Ver diagnóstico</a>
-            @else
-                <p class="text-sm text-muted">Diagnóstico pendiente de registrar.</p>
-                <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="secondary-button">Cambiar decisión</a>
-            @endif
+                <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'pase']) }}" class="primary-button">
+                    Continuar a Pase de salida <x-icon name="arrow-right" class="size-4" />
+                </a>
+            </div>
         </section>
     @else
         <section aria-labelledby="pase-atencion" class="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">

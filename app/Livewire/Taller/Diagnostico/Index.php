@@ -56,6 +56,9 @@ class Index extends Component
     #[Locked]
     public ?ServicioTaller $servicio = null;
 
+    #[Locked]
+    public ?int $servicioAtencionId = null;
+
     /** @var array<string, string|null> */
     #[Locked]
     public array $equipo = [];
@@ -81,9 +84,13 @@ class Index extends Component
         Gate::authorize('acceder-taller');
     }
 
-    public function mount(): void
+    public function mount(RegistrarEquipo $registro, ?ServicioTaller $servicioAtencion = null): void
     {
         $this->visibleColumns = array_keys(DiagnosticosTallerTable::COLUMNS);
+        if ($servicioAtencion?->exists) {
+            $this->servicioAtencionId = $servicioAtencion->id;
+            $this->abrirDiagnostico($servicioAtencion->id, $registro);
+        }
     }
 
     public function updating(string $property): void
@@ -145,9 +152,10 @@ class Index extends Component
     {
         $this->cerrarDiagnostico();
         $servicio = ServicioTaller::query()->withExists('diagnostico')->findOrFail($servicioId);
+        $this->autorizarDiagnosticoAtencion($servicio);
 
         if ($servicio->diagnostico_exists) {
-            $this->mostrarResultado($servicioId, 'Esta hoja de servicio ya tiene un diagnóstico.');
+            $this->mostrarResultado($servicio, 'Esta hoja de servicio ya tiene un diagnóstico.');
 
             return;
         }
@@ -164,6 +172,7 @@ class Index extends Component
 
     public function editarDiagnostico(int $servicioId): void
     {
+        abort_if($this->servicioAtencionId !== null, 403);
         $this->cerrarDiagnostico();
         $servicio = ServicioTaller::query()->findOrFail($servicioId);
         $diagnostico = $servicio->diagnostico()->firstOrFail();
@@ -214,6 +223,11 @@ class Index extends Component
         }
 
         $diagnostico = DB::transaction(function () use ($servicio, $cambios): DiagnosticoTaller {
+            if ($this->servicioAtencionId !== null) {
+                $servicio = ServicioTaller::query()->lockForUpdate()->findOrFail($servicio->id);
+                $this->autorizarDiagnosticoAtencion($servicio);
+            }
+
             $diagnostico = $servicio->diagnostico()->createOrFirst(['servicio_id' => $servicio->id], [
                 ...$this->equipo,
                 ...$cambios,
@@ -227,7 +241,7 @@ class Index extends Component
             return $diagnostico;
         }, 3);
 
-        $this->mostrarResultado($servicio->id, $diagnostico->wasRecentlyCreated
+        $this->mostrarResultado($servicio, $diagnostico->wasRecentlyCreated
             ? 'Diagnóstico registrado.'
             : 'Esta hoja de servicio ya tiene un diagnóstico.');
     }
@@ -255,7 +269,7 @@ class Index extends Component
             );
         }, 3);
 
-        $this->mostrarResultado($servicio->id, $actualizado ? 'Cambios del diagnóstico guardados.' : 'El diagnóstico sigue sin cambios.');
+        $this->mostrarResultado($servicio, $actualizado ? 'Cambios del diagnóstico guardados.' : 'El diagnóstico sigue sin cambios.');
     }
 
     /** @return array{fecha: string, descripcion_fallo: string, tecnico_asignado: string} */
@@ -270,6 +284,14 @@ class Index extends Component
 
     public function render(DiagnosticosTallerTable $table): View
     {
+        $formulario = [
+            'equipoPrecargado' => $this->servicio === null ? [] : (new DiagnosticoTaller($this->equipo))->datosEquipo(),
+            'tecnicos' => $this->servicio === null ? [] : $this->tecnicos($this->servicio),
+        ];
+        if ($this->servicioAtencionId !== null) {
+            return view('livewire.taller.diagnostico.atencion', $formulario);
+        }
+
         $filters = $this->only(DiagnosticosTallerTable::FILTERS);
         $filterErrors = Validator::make($filters, DiagnosticosTallerTable::filterRules($filters), DiagnosticosTallerTable::FILTER_MESSAGES)->errors();
         $query = $table->query($filterErrors->isEmpty() ? [
@@ -288,15 +310,33 @@ class Index extends Component
             'filters' => $filters,
             'filterErrors' => $filterErrors,
             'filterOptions' => $table->filterOptions(),
-            'equipoPrecargado' => $this->servicio === null ? [] : (new DiagnosticoTaller($this->equipo))->datosEquipo(),
-            'tecnicos' => $this->servicio === null ? [] : $this->tecnicos($this->servicio),
+            ...$formulario,
         ]);
     }
 
-    private function mostrarResultado(int $servicioId, string $mensaje): void
+    private function autorizarDiagnosticoAtencion(ServicioTaller $servicio): void
     {
+        if ($this->servicioAtencionId === null) {
+            return;
+        }
+
+        abort_unless($servicio->id === $this->servicioAtencionId && $servicio->diagnostico_requerido === true, 403);
+        $ingreso = $servicio->ingreso;
+        abort_unless($ingreso?->emitido() && $ingreso->firmado(), 403);
+        abort_if($servicio->paseSalida()->exists() && ! $servicio->diagnostico()->exists(), 409);
+    }
+
+    private function mostrarResultado(ServicioTaller $servicio, string $mensaje): void
+    {
+        if ($this->servicioAtencionId !== null) {
+            session()->flash('atencion_mensaje', $mensaje);
+            $this->redirectRoute('taller.atencion.ver', ['ingreso' => $servicio->ingreso_id, 'etapa' => 'pase']);
+
+            return;
+        }
+
         $this->cerrarDiagnostico();
-        $this->servicioGuardadoId = $servicioId;
+        $this->servicioGuardadoId = $servicio->id;
         session()->flash('mensaje', $mensaje);
     }
 

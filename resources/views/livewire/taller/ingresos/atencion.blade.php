@@ -6,7 +6,7 @@
             </h2>
 
             @if ($ingreso?->emitido() && ! $editable)
-                <div class="flex flex-wrap gap-2">
+                <div class="ml-auto flex flex-wrap justify-end gap-2">
                     @if ($ingreso->firmado())
                         <a href="{{ route('taller.ingresos.firmado', $ingreso) }}" class="secondary-button rounded-full">
                             <x-icon name="download" class="size-4" /> Descargar hoja firmada
@@ -20,6 +20,11 @@
                     <a href="{{ route('taller.ingresos.imprimir', $ingreso) }}" target="_blank" rel="noopener" class="secondary-button rounded-full">
                         <x-icon name="printer" class="size-4" /> Imprimir hoja
                     </a>
+                    @if ($ingreso->firmado())
+                        <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="primary-button">
+                            Continuar a Servicio <x-icon name="arrow-right" class="size-4" />
+                        </a>
+                    @endif
                 </div>
             @endif
         </header>
