@@ -381,7 +381,7 @@ class Index extends Component
     private function mostrarPase(PaseSalida $pase, ?ServicioTaller $servicio): void
     {
         if ($this->servicioAtencionId !== null) {
-            $this->redirectRoute('taller.atencion.ver', ['ingreso' => $servicio->ingreso_id, 'etapa' => 'pase']);
+            $this->redirectRoute('taller.atencion.ver', ['ingreso' => $servicio->ingreso_id, 'etapa' => 'documentos']);
 
             return;
         }

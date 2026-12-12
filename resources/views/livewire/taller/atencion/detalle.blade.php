@@ -8,10 +8,10 @@
     </x-page-header>
 
     <nav aria-label="Etapas de la atención" class="rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-6">
-        <ol class="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-0">
+        <ol class="grid grid-cols-2 gap-4 sm:grid-cols-5 sm:gap-0">
             @foreach ($etapas as $clave => [$nombre, $estado, $completada, $disponible])
                 @php($actual = $etapaActual === $clave)
-                <li class="relative min-w-0 text-center" @if ($actual) aria-current="step" @endif>
+                <li class="relative min-w-0 text-center last:col-span-2 sm:last:col-span-1" @if ($actual) aria-current="step" @endif>
                     @unless ($loop->last)
                         <span aria-hidden="true" class="absolute top-5 left-[calc(50%+1.5rem)] hidden h-px w-[calc(100%-3rem)] bg-line sm:block"></span>
                     @endunless
@@ -90,6 +90,8 @@
                 </a>
             </div>
         </section>
+    @elseif ($etapaActual === 'documentos')
+        @include('livewire.taller.atencion.documentos')
     @elseif ($pase === null)
         @if ($puedeCambiarDecision)
             <div class="flex justify-end">
@@ -104,7 +106,10 @@
                 <x-icon name="check" class="size-4" /> Atención completada.
             </p>
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('taller.salidas.imprimir', $pase) }}" target="_blank" rel="noopener" class="primary-button">
+                <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'documentos']) }}" class="primary-button">
+                    Ver documentos <x-icon name="arrow-right" class="size-4" />
+                </a>
+                <a href="{{ route('taller.salidas.imprimir', $pase) }}" target="_blank" rel="noopener" class="secondary-button rounded-full">
                     <x-icon name="printer" class="size-4" /> Imprimir pase de salida
                 </a>
                 <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="secondary-button rounded-full">Imprimir hoja de servicio</a>

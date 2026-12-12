@@ -45,6 +45,7 @@ class AtencionTallerTest extends TestCase
             route('taller.atencion.index'),
             route('taller.atencion.nueva'),
             route('taller.atencion.ver', $ingreso),
+            route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'documentos']),
         ];
 
         foreach ($rutas as $ruta) {
@@ -65,7 +66,7 @@ class AtencionTallerTest extends TestCase
         $this->get(route('taller.atencion.index'))->assertOk()->assertSee('Atención de Taller')
             ->assertSee(route('taller.atencion.nueva'));
         $this->get(route('taller.atencion.nueva'))->assertOk()
-            ->assertSeeInOrder(['aria-label="Etapas de la atención"', 'aria-current="step"', 'Ingreso', 'Servicio', 'Diagnóstico', 'Pase de salida'], false)
+            ->assertSeeInOrder(['aria-label="Etapas de la atención"', 'aria-current="step"', 'Ingreso', 'Servicio', 'Diagnóstico', 'Pase de salida', 'Documentos'], false)
             ->assertSee('Guardar borrador');
 
         $formulario = Livewire::test(Formulario::class, ['enAtencion' => true])
@@ -110,11 +111,15 @@ class AtencionTallerTest extends TestCase
 
         $this->get(route('taller.atencion.ver', $ingreso))->assertOk()
             ->assertSee('Sin diagnóstico registrado')
+            ->assertDontSee('Imprimir diagnóstico')
             ->assertSee(route('taller.servicio.imprimir', $servicio))
             ->assertSee(route('taller.salidas.imprimir', $pase));
         Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])
             ->assertDontSee('¿Se realizará un diagnóstico a este equipo?')
             ->call('decidirDiagnostico', 'si')->assertStatus(409);
+        $ingreso->firmado_en = null;
+        $ingreso->save();
+        $this->get(route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'documentos']))->assertForbidden();
     }
 
     public function test_signed_workflow_saves_one_linked_service_and_then_requests_a_decision(): void
@@ -257,7 +262,9 @@ class AtencionTallerTest extends TestCase
     public function test_issuing_the_pass_finishes_both_workflow_paths_and_offers_printing(string $respuesta): void
     {
         $this->iniciarSesionTecnico();
-        $ingreso = IngresoTaller::factory()->emitido()->create(['firmado_en' => now()]);
+        $ingreso = IngresoTaller::factory()->emitido()->create();
+        Storage::fake(RegistrarIngresoTaller::DISCO_FIRMAS)->put('hoja-firmada.pdf', '%PDF-1.4');
+        $ingreso->forceFill(['firmado_en' => now(), 'archivo_firmado' => 'hoja-firmada.pdf'])->save();
         $servicio = ServicioTaller::factory()->create([
             'ingreso_id' => $ingreso->id,
             'departamento' => 'Catastro',
@@ -265,7 +272,9 @@ class AtencionTallerTest extends TestCase
             'marca' => 'Brother',
         ]);
         $urlPase = route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'pase']);
+        $urlDocumentos = route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'documentos']);
         $this->get($urlPase)->assertForbidden();
+        $this->get($urlDocumentos)->assertForbidden();
         Livewire::test(SalidasIndex::class, ['servicioAtencion' => $servicio])->assertForbidden();
         Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])->call('decidirDiagnostico', $respuesta);
         $servicio->refresh();
@@ -278,13 +287,14 @@ class AtencionTallerTest extends TestCase
         }
 
         $this->get($urlPase)->assertOk()->assertSee('Emitir pase')->assertDontSee('Atención completada.');
+        $this->get($urlDocumentos)->assertForbidden();
         $formulario = Livewire::test(SalidasIndex::class, ['servicioAtencion' => $servicio])
             ->assertSet('destino', 'Catastro')->assertSet('responsable', 'Ana Flores');
         $reintento = Livewire::test(SalidasIndex::class, ['servicioAtencion' => $servicio]);
         $formulario->call('guardar')->assertHasErrors('justificacion');
         $this->assertDatabaseEmpty('pases_salida');
-        $formulario->set('justificacion', 'Devolución del equipo')->call('guardar')->assertHasNoErrors()->assertRedirect($urlPase);
-        $reintento->set('justificacion', 'Otro envío')->call('guardar')->assertHasNoErrors()->assertRedirect($urlPase);
+        $formulario->set('justificacion', 'Devolución del equipo')->call('guardar')->assertHasNoErrors()->assertRedirect($urlDocumentos);
+        $reintento->set('justificacion', 'Otro envío')->call('guardar')->assertHasNoErrors()->assertRedirect($urlDocumentos);
 
         $pase = PaseSalida::query()->sole();
         $this->assertSame($servicio->id, $pase->servicio_id);
@@ -294,11 +304,23 @@ class AtencionTallerTest extends TestCase
         $this->assertSame('creacion', $auditoria->accion);
         $this->assertSame($pase->id, $auditoria->registro_id);
         $impresion = route('taller.salidas.imprimir', $pase);
-        $this->get(route('taller.atencion.ver', $ingreso))->assertOk()
+        $documentos = $this->get(route('taller.atencion.ver', $ingreso))->assertOk()
+            ->assertSee('Documentos de la atención')
             ->assertSee($respuesta === 'si' ? 'Registrado' : 'Omitido')
-            ->assertSee('Atención completada.')->assertSee($pase->folio())->assertSee($impresion)
+            ->assertSee('Atención completada.')->assertSee($impresion)
+            ->assertSeeInOrder(['Imprimir hoja de ingreso', 'Descargar copia firmada', 'Imprimir hoja de servicio', 'Diagnóstico', 'Imprimir pase de salida'])
+            ->assertSee(route('taller.ingresos.imprimir', $ingreso))
+            ->assertSee(route('taller.ingresos.firmado', $ingreso))
+            ->assertSee(route('taller.servicio.imprimir', $servicio))
             ->assertSee('Imprimir pase de salida')->assertDontSee('Emitir pase');
-        $this->get(route('taller.atencion.index'))->assertOk()->assertSee('Completada');
+        if ($respuesta === 'si') {
+            $documentos->assertSee(route('taller.diagnostico.imprimir', $servicio))->assertSee('Imprimir diagnóstico');
+        } else {
+            $documentos->assertDontSee(route('taller.diagnostico.imprimir', $servicio))->assertDontSee('Imprimir diagnóstico');
+        }
+        $this->get($urlPase)->assertOk()->assertSee($pase->folio())->assertSee($urlDocumentos)->assertSee('Ver documentos');
+        $this->get(route('taller.atencion.index'))->assertOk()->assertSee('Completada')->assertSee(route('taller.atencion.ver', $ingreso));
+        $this->get(route('taller.ingresos.firmado', $ingreso))->assertDownload($ingreso->folio.'-firmado.pdf');
         $this->get($impresion)->assertOk()->assertSee($pase->folio())->assertSee('Imprimir / Guardar como PDF');
     }
 

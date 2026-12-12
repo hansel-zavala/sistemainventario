@@ -70,8 +70,10 @@ class Detalle extends Component
         $diagnosticoRequerido = $servicio?->diagnostico_requerido;
         $puedeDiagnostico = $diagnostico !== null || ($pase === null && $diagnosticoRequerido === true);
         $puedePase = $servicio?->puedeAvanzarAPase() ?? false;
+        $puedeDocumentos = $puedeContinuar && $pase !== null;
         $etapaActual = $this->etapa ?? match (true) {
             ! $puedeContinuar => 'ingreso',
+            $puedeDocumentos => 'documentos',
             $puedePase => 'pase',
             $puedeDiagnostico => 'diagnostico',
             default => 'servicio',
@@ -79,6 +81,7 @@ class Detalle extends Component
         abort_if($etapaActual !== 'ingreso' && ! $puedeContinuar, 403, 'Adjunta la hoja de ingreso firmada para continuar a Servicio.');
         abort_if($etapaActual === 'diagnostico' && ! $puedeDiagnostico, 403);
         abort_if($etapaActual === 'pase' && ! $puedePase, 403);
+        abort_if($etapaActual === 'documentos' && ! $puedeDocumentos, 403, 'Emite el pase de salida para abrir los documentos.');
 
         $puedeCambiarDecision = $servicio !== null && $diagnostico === null && $pase === null;
         $estadoDiagnostico = match (true) {
@@ -93,10 +96,11 @@ class Detalle extends Component
             'servicio' => ['Servicio', $servicio ? 'Registrado' : ($puedeContinuar ? 'Por registrar' : 'Requiere firma'), $servicio !== null, $puedeContinuar],
             'diagnostico' => ['Diagnóstico', $estadoDiagnostico, $diagnostico !== null, $puedeContinuar && $puedeDiagnostico],
             'pase' => ['Pase de salida', $pase ? 'Emitido' : 'Pendiente', $pase !== null, $puedeContinuar && $puedePase],
+            'documentos' => ['Documentos', $puedeDocumentos ? 'Disponibles' : 'Requiere pase', false, $puedeDocumentos],
         ];
 
         return view('livewire.taller.atencion.detalle', compact(
-            'ingreso', 'puedeContinuar', 'servicio', 'diagnostico', 'pase', 'etapas', 'etapaActual', 'puedeCambiarDecision', 'diagnosticoRequerido',
+            'ingreso', 'puedeContinuar', 'servicio', 'diagnostico', 'pase', 'etapas', 'etapaActual', 'puedeCambiarDecision', 'diagnosticoRequerido', 'estadoDiagnostico',
         ));
     }
 }
