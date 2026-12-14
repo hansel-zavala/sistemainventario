@@ -11,6 +11,7 @@ if (root) {
     const tooltip = root.querySelector('[data-navigation-tooltip]');
     const desktop = window.matchMedia('(min-width: 64rem)');
     const storageKey = `inventory.sidebar.${root.dataset.userId}`;
+    const directLinks = sidebar.querySelectorAll('[data-navigation-link][data-tooltip]');
     const groups = [...root.querySelectorAll('[data-navigation-group]')].map((element) => ({
         element,
         id: element.dataset.groupId,
@@ -53,9 +54,11 @@ if (root) {
             group.panel.hidden = !open || group.element.hidden;
             group.button.setAttribute('aria-expanded', String(open && !group.element.hidden));
         });
-        const dashboard = root.querySelector('nav > [data-navigation-link]');
-        dashboard.hidden = Boolean(query) && !normalize(dashboard.textContent).includes(query);
-        empty.hidden = matches > 0 || !dashboard.hidden;
+        directLinks.forEach((link) => {
+            link.hidden = Boolean(query) && !normalize(link.textContent).includes(query);
+            if (!link.hidden) matches++;
+        });
+        empty.hidden = matches > 0;
     };
 
     const closeFlyout = (restoreFocus = false) => {

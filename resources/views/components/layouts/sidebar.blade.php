@@ -33,6 +33,13 @@
                     $groupId = $group['icon'];
                     $active = collect($group['items'])->contains(fn ($item) => request()->routeIs($item[3] ?? $item[0]));
                 @endphp
+                @if ($group['direct'] ?? false)
+                    @php([$route, $label, $icon] = $group['items'][0])
+                    <a data-navigation-link data-tooltip="{{ $label }}" href="{{ route($route) }}" @if($active) aria-current="page" @endif class="nav-link">
+                        <x-icon :name="$icon" /><span class="sidebar-label">{{ $label }}</span>
+                    </a>
+                    @continue
+                @endif
                 <div data-navigation-group data-group-id="{{ $groupId }}" data-active="{{ $active ? 'true' : 'false' }}">
                     <button type="button" data-group-toggle data-tooltip="{{ $group['label'] }}" aria-controls="nav-{{ $groupId }}" aria-expanded="{{ $active ? 'true' : 'false' }}" @class(['nav-link w-full', 'nav-group-active' => $active])>
                         <x-icon :name="$group['icon']" />

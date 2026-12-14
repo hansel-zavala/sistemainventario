@@ -49,10 +49,10 @@ class AdministrarPermisosTest extends TestCase
     public function test_catalogo_inicial_conserva_personalizaciones_incluso_si_se_vacia_un_rol(): void
     {
         $servicio = $this->preparar();
-        $this->assertDatabaseCount('permissions', 124);
-        $this->assertCount(111, $servicio->consultarRol(User::ROL_TECNICO)['habilitados']);
-        $this->assertCount(121, $servicio->consultarRol(User::ROL_ADMINISTRADOR)['habilitados']);
-        $this->assertCount(124, $servicio->consultarRol(User::ROL_SUPERADMINISTRADOR)['habilitados']);
+        $this->assertDatabaseCount('permissions', 136);
+        $this->assertCount(120, $servicio->consultarRol(User::ROL_TECNICO)['habilitados']);
+        $this->assertCount(133, $servicio->consultarRol(User::ROL_ADMINISTRADOR)['habilitados']);
+        $this->assertCount(136, $servicio->consultarRol(User::ROL_SUPERADMINISTRADOR)['habilitados']);
         $this->assertSame([], $servicio->consultarRol(User::ROL_SUPERADMINISTRADOR)['editables']);
 
         $tecnico = $this->cuenta(User::ROL_TECNICO);
@@ -61,7 +61,7 @@ class AdministrarPermisosTest extends TestCase
         $servicio->actualizarRol(User::ROL_ADMINISTRADOR, [], ['auditoria.exportar']);
         $this->seed(PermissionSeeder::class);
 
-        $this->assertDatabaseCount('permissions', 124);
+        $this->assertDatabaseCount('permissions', 136);
         $this->assertSame([], $servicio->consultarRol(User::ROL_TECNICO)['habilitados']);
         $this->assertSame([self::CONSULTAR], $servicio->consultarUsuario($tecnico->id)['directos']);
         $this->assertNotContains('auditoria.exportar', $servicio->consultarRol(User::ROL_ADMINISTRADOR)['habilitados']);
@@ -81,7 +81,7 @@ class AdministrarPermisosTest extends TestCase
         $estado = $servicio->consultarUsuario($primero->id);
         $this->assertSame([self::EXPORTAR], $estado['directos']);
         $this->assertContains(self::CONSULTAR, $estado['heredados']);
-        $this->assertCount(111, $estado['efectivos']);
+        $this->assertCount(120, $estado['efectivos']);
         $this->assertTrue($primero->fresh()->can(self::EXPORTAR));
         $this->assertFalse($segundo->fresh()->can(self::EXPORTAR));
 
@@ -89,7 +89,7 @@ class AdministrarPermisosTest extends TestCase
         $estado = $servicio->consultarUsuario($primero->id);
         $this->assertSame([self::EXPORTAR], $estado['directos']);
         $this->assertNotContains(self::EXPORTAR, $estado['editables']);
-        $this->assertCount(111, $estado['efectivos']);
+        $this->assertCount(120, $estado['efectivos']);
 
         $servicio->restablecerUsuario($primero->id);
         $this->assertSame([], $servicio->consultarUsuario($primero->id)['directos']);
@@ -132,7 +132,7 @@ class AdministrarPermisosTest extends TestCase
             $this->assertStringContainsString(self::CONSULTAR, $error->errors()['permisos'][0]);
         }
 
-        $this->assertCount(111, $servicio->consultarRol(User::ROL_TECNICO)['habilitados']);
+        $this->assertCount(120, $servicio->consultarRol(User::ROL_TECNICO)['habilitados']);
     }
 
     #[TestWith([['dashboard.ver'], ['dashboard.ver']])]

@@ -1,0 +1,53 @@
+<div class="space-y-6">
+    <x-page-header section="Seguimiento y control" title="Reportes" icon="chart-column"
+        description="Genera y consulta informes de las operaciones del sistema." />
+
+    <section class="rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-5" aria-label="Catálogo de reportes">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h2 class="flex items-center gap-3 text-base font-semibold text-ink">
+                Reportes disponibles
+                <span class="rounded-full bg-accent-soft px-3 py-1 text-sm text-accent-ink">{{ $total }}</span>
+            </h2>
+            @if ($total)
+                <label class="relative w-full sm:max-w-sm">
+                    <span class="sr-only">Buscar un reporte</span>
+                    <x-icon name="search" class="pointer-events-none absolute top-3 left-3 text-muted" />
+                    <input type="search" wire:model.live.debounce.300ms="buscar" maxlength="200" placeholder="Buscar un reporte..."
+                        class="min-h-11 w-full rounded-lg border border-field-border bg-field pr-3 pl-10 text-sm text-ink">
+                </label>
+            @endif
+        </div>
+        @if ($total)
+            <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Categorías">
+                @foreach (['' => ['Todos', 'catalog']] + $categorias as $clave => [$nombre, $icono])
+                    <button type="button" wire:key="categoria-{{ $clave }}" wire:click="$set('categoria', '{{ $clave }}')"
+                        aria-pressed="{{ $categoria === $clave ? 'true' : 'false' }}"
+                        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent">
+                        <x-icon :name="$icono" class="size-4" /> {{ $nombre }}
+                    </button>
+                @endforeach
+            </div>
+        @endif
+        @if (! $reportes)
+            <div role="status" class="mt-5 flex flex-col items-center gap-2 border-t border-line px-3 py-12 text-center">
+                <span class="mb-2 rounded-2xl bg-accent-soft p-4 text-accent-ink">
+                    <x-icon :name="$total ? 'search' : 'chart-column'" class="size-8" />
+                </span>
+                <h3 class="font-semibold text-ink">{{ $total ? 'No se encontraron reportes.' : 'No hay reportes disponibles' }}</h3>
+                <p class="text-sm text-muted">{{ $total ? 'Intenta realizar otra búsqueda o cambiar la categoría.' : 'Aquí aparecerán los reportes habilitados para tu cuenta.' }}</p>
+                @if ($total)
+                    <button type="button" wire:click="limpiar" class="secondary-button mt-2 rounded-full">Limpiar filtros</button>
+                @endif
+            </div>
+        @endif
+    </section>
+
+    <span wire:loading role="status" class="text-sm text-muted">Buscando reportes…</span>
+    @if ($reportes)
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-live="polite">
+            @foreach ($reportes as $reporte)
+                <x-reportes.tarjeta :reporte="$reporte" wire:key="reporte-{{ $reporte->clave }}" />
+            @endforeach
+        </div>
+    @endif
+</div>

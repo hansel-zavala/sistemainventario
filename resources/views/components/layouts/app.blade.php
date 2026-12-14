@@ -35,6 +35,10 @@
         ]];
     }
 
+    $navigation[] = ['label' => 'Seguimiento y control', 'icon' => 'chart-column', 'direct' => true, 'items' => [
+        ['reportes.index', 'Reportes', 'chart-column', 'reportes.*', 'permiso' => 'reportes.ver'],
+    ]];
+
     if (auth()->user()->puedeAdministrarSistema()) {
         $navigation[] = ['label' => 'Administración', 'icon' => 'shield', 'items' => [
             ['administracion.usuarios', 'Usuarios', 'users', 'permiso' => 'usuarios.ver'],

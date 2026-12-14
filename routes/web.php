@@ -40,6 +40,8 @@ use App\Livewire\Movimientos\Devoluciones\Index as DevolucionesIndex;
 use App\Livewire\Movimientos\Entradas\Index as EntradasIndex;
 use App\Livewire\Movimientos\Prestamos\Index as PrestamosIndex;
 use App\Livewire\Movimientos\Salidas\Index as SalidasIndex;
+use App\Livewire\Reportes\Generar as GenerarReporte;
+use App\Livewire\Reportes\Index as ReportesIndex;
 use App\Livewire\Taller\Atencion\Detalle as AtencionTallerDetalle;
 use App\Livewire\Taller\Diagnostico\Index as DiagnosticoTallerIndex;
 use App\Livewire\Taller\Ingresos\Formulario as IngresoTallerFormulario;
@@ -107,6 +109,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/', function () {
         return redirect()->route(auth()->user()->rutaInicio());
+    });
+
+    Route::prefix('reportes')->name('reportes.')->middleware('can:reportes.ver')->group(function (): void {
+        Route::get('/', ReportesIndex::class)->name('index');
+        Route::get('/generar/{tipo}', GenerarReporte::class)->where('tipo', '[a-z0-9.-]+')->name('generar');
     });
 
     Route::get('/dashboard', function () {

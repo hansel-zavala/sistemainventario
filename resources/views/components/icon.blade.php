@@ -2,6 +2,7 @@
 
 @php
     $paths = [
+        'chart-column' => 'M3 3v18h18 M8 16v-5 M13 16V4 M18 16V8',
         'dashboard' => 'M3 3h7v7H3z M14 3h7v4h-7z M14 11h7v10h-7z M3 14h7v7H3z',
         'inventory' => 'm3 7 9-4 9 4-9 4-9-4v10l9 4 9-4V7 M12 11v10 M7.5 5l9 4',
         'monitor' => 'M4 3h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1 M8 21h8 M12 17v4 M3 13h18',

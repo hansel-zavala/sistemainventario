@@ -40,6 +40,10 @@ final class CatalogoPermisos
         'taller.servicio' => ['Servicio de Taller', ['ver', 'crear', 'editar', 'decidir-diagnostico', 'imprimir', 'exportar']],
         'taller.diagnostico' => ['Diagnósticos de Taller', ['ver', 'crear', 'editar', 'imprimir', 'exportar']],
         'taller.pases' => ['Pases de salida de Taller', ['ver', 'crear', 'editar', 'historial', 'imprimir', 'exportar']],
+        'reportes' => ['Reportes', [
+            'ver', 'inventario', 'movimientos', 'taller', 'departamentos', 'administrativos', 'auditoria',
+            'pdf', 'excel', 'historial', 'historial-global', 'descargar',
+        ]],
         'usuarios' => ['Usuarios', [
             'ver', 'exportar', 'crear', 'editar', 'activar', 'desactivar', 'cambiar-contrasena', 'gestionar-roles',
         ]],
@@ -49,6 +53,18 @@ final class CatalogoPermisos
     ];
 
     private const ACCIONES = [
+        'reportes.ver' => ['Acceder a Reportes', 'Abrir el catálogo de reportes.'],
+        'reportes.inventario' => ['Inventario', 'Consultar reportes de inventario.'],
+        'reportes.movimientos' => ['Movimientos', 'Consultar reportes de movimientos.'],
+        'reportes.taller' => ['Taller', 'Consultar reportes de taller.'],
+        'reportes.departamentos' => ['Departamentos', 'Consultar reportes por departamento.'],
+        'reportes.administrativos' => ['Administrativos', 'Consultar reportes administrativos.'],
+        'reportes.auditoria' => ['Auditoría', 'Consultar reportes de auditoría.'],
+        'reportes.pdf' => ['Exportar PDF', 'Generar reportes en PDF.'],
+        'reportes.excel' => ['Exportar Excel', 'Generar reportes en Excel.'],
+        'reportes.historial' => ['Historial propio', 'Consultar los reportes generados por la propia cuenta.'],
+        'reportes.historial-global' => ['Historial global', 'Consultar reportes generados por otros usuarios.'],
+        'reportes.descargar' => ['Descargar archivos', 'Descargar documentos autorizados del historial.'],
         'ver' => ['Consultar', 'Abrir la página y consultar los datos de %s.'],
         'detalle' => ['Ver detalle', 'Consultar la ficha completa de un registro de %s.'],
         'historial' => ['Consultar historial', 'Revisar el historial de %s.'],
@@ -106,6 +122,7 @@ final class CatalogoPermisos
                     'alcance' => match (true) {
                         in_array($clave, ['roles.gestionar', 'usuarios.gestionar-roles'], true) => 'exclusivo',
                         $clave === self::DELEGACION => 'delegacion',
+                        in_array($clave, ['reportes.administrativos', 'reportes.auditoria', 'reportes.historial-global'], true) => 'administrativo',
                         in_array($prefijo, ['usuarios', 'auditoria'], true) => 'administrativo',
                         default => 'operativo',
                     },
