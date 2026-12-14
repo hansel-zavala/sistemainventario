@@ -65,10 +65,12 @@
                 </label>
             @endforeach
         </x-slot:filters>
-        <x-slot:export>
-            <x-table-export id="historial-movimientos" :action="route('historial.movimientos.exportar')" :buscar="$buscar"
-                :visible-columns="array_keys(\App\Services\HistorialMovimientosTable::EXPORT_COLUMNS)" :export-filters="$filters" :show-date-fields="false" />
-        </x-slot:export>
+        @if (auth()->user()->can('historial.movimientos.exportar'))
+            <x-slot:export>
+                <x-table-export id="historial-movimientos" :action="route('historial.movimientos.exportar')" :buscar="$buscar"
+                    :visible-columns="array_keys(\App\Services\HistorialMovimientosTable::EXPORT_COLUMNS)" :export-filters="$filters" :show-date-fields="false" />
+            </x-slot:export>
+        @endif
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
                 <span id="historial-filter-error" class="text-red-700">{{ $filterErrors->first() }}</span>
@@ -122,13 +124,15 @@
                     @endif
                 </td>
                 <td class="px-5 py-4 text-right">
-                    <button type="button" id="movimiento-{{ $evento->fuente }}-{{ $evento->origen_id }}"
-                        wire:click="verDetalle('{{ $evento->fuente }}', {{ $evento->origen_id }})" aria-haspopup="dialog"
-                        wire:loading.attr="disabled" wire:target="verDetalle, cerrarDetalle"
-                        aria-label="Ver detalle de {{ $evento->articulo }}"
-                        class="whitespace-nowrap rounded-lg border border-field-border px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">
-                        Ver detalle
-                    </button>
+                    @if (auth()->user()->can('historial.movimientos.detalle'))
+                        <button type="button" id="movimiento-{{ $evento->fuente }}-{{ $evento->origen_id }}"
+                            wire:click="verDetalle('{{ $evento->fuente }}', {{ $evento->origen_id }})" aria-haspopup="dialog"
+                            wire:loading.attr="disabled" wire:target="verDetalle, cerrarDetalle"
+                            aria-label="Ver detalle de {{ $evento->articulo }}"
+                            class="whitespace-nowrap rounded-lg border border-field-border px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">
+                            Ver detalle
+                        </button>
+                    @endif
                 </td>
             </tr>
         @empty

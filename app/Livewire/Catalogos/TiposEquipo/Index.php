@@ -8,8 +8,10 @@ use App\Services\RegistrarAuditoria;
 use App\Services\TiposEquipoTable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -25,6 +27,11 @@ class Index extends Component
     public string $sortColumn = '';
 
     public string $sortDirection = '';
+
+    public function boot(): void
+    {
+        Gate::authorize('catalogos.tipos-equipo.ver');
+    }
 
     public function setVisibleColumns(array $columns): void
     {
@@ -73,8 +80,10 @@ class Index extends Component
 
     public string $filtroEstado = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
+    #[Locked]
     public ?int $tipoEquipoId = null;
 
     public string $nombre = '';
@@ -96,6 +105,7 @@ class Index extends Component
 
     public function crearTipoEquipo(): void
     {
+        Gate::authorize('catalogos.tipos-equipo.crear');
         $this->resetFormulario();
 
         $this->mostrarModal = true;
@@ -103,6 +113,7 @@ class Index extends Component
 
     public function editarTipoEquipo(int $id): void
     {
+        Gate::authorize('catalogos.tipos-equipo.editar');
         $tipoEquipo = TipoEquipo::findOrFail($id);
 
         $this->tipoEquipoId = $tipoEquipo->id;
@@ -164,6 +175,10 @@ class Index extends Component
 
     public function guardarTipoEquipo(): void
     {
+        Gate::authorize($this->tipoEquipoId === null ? 'catalogos.tipos-equipo.crear' : 'catalogos.tipos-equipo.editar');
+        if ($this->tipoEquipoId === null && ! $this->activoTipoEquipo) {
+            Gate::authorize('catalogos.tipos-equipo.desactivar');
+        }
         $this->validate();
 
         $nombreNormalizado = trim($this->nombre);
@@ -224,6 +239,9 @@ class Index extends Component
                     'activo',
                 ]);
             } else {
+                if ((bool) $tipoEquipo->activo !== (bool) $datos['activo']) {
+                    Gate::authorize($datos['activo'] ? 'catalogos.tipos-equipo.activar' : 'catalogos.tipos-equipo.desactivar');
+                }
                 $tipoEquipo->fill($datos);
                 RegistrarAuditoria::guardarActualizacion($tipoEquipo);
             }
@@ -241,7 +259,10 @@ class Index extends Component
                 ]);
             }
 
-            $tipoEquipo->categorias()->sync($categorias->all());
+            if ($tipoEquipo->categorias()->pluck('categorias.id')->sort()->values()->all() !== $categorias->sort()->values()->all()) {
+                Gate::authorize('catalogos.tipos-equipo.vincular-categoria');
+                $tipoEquipo->categorias()->sync($categorias->all());
+            }
 
             return true;
         }, 3);
@@ -281,6 +302,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $tipoEquipo->activo;
+            Gate::authorize($estadoAnterior ? 'catalogos.tipos-equipo.desactivar' : 'catalogos.tipos-equipo.activar');
             $nuevoEstado = ! $estadoAnterior;
 
             /* Actualizar estado. */
@@ -310,6 +332,10 @@ class Index extends Component
 
     public function render()
     {
+        if ($this->mostrarModal) {
+            Gate::authorize($this->tipoEquipoId === null ? 'catalogos.tipos-equipo.crear' : 'catalogos.tipos-equipo.editar');
+        }
+
         $tiposEquipo = app(TiposEquipoTable::class)->query([
             'buscar' => $this->buscar,
             'filtroEstado' => $this->filtroEstado,

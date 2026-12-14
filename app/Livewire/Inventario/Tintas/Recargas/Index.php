@@ -12,9 +12,11 @@ use App\Services\RecargasTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -39,6 +41,7 @@ class Index extends Component
 
     public string $buscar = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
     public string $equipoId = '';
@@ -46,6 +49,11 @@ class Index extends Component
     public string $observaciones = '';
 
     public array $detalles = [];
+
+    public function boot(): void
+    {
+        Gate::authorize('inventario.recargas.ver');
+    }
 
     public function updating(string $property): void
     {
@@ -70,6 +78,7 @@ class Index extends Component
 
     public function nuevaRecarga(): void
     {
+        Gate::authorize('inventario.recargas.registrar');
         $this->resetFormulario();
 
         $this->agregarDetalle();
@@ -95,6 +104,7 @@ class Index extends Component
 
     public function agregarDetalle(): void
     {
+        Gate::authorize('inventario.recargas.registrar');
         $this->detalles[] = [
             'tinta_id' => '',
             'porcentaje_antes' => '0',
@@ -104,6 +114,7 @@ class Index extends Component
 
     public function eliminarDetalle(int $indice): void
     {
+        Gate::authorize('inventario.recargas.registrar');
         if (count($this->detalles) <= 1) {
             return;
         }
@@ -198,6 +209,7 @@ class Index extends Component
 
     public function guardarRecarga(): void
     {
+        Gate::authorize('inventario.recargas.registrar');
         $this->validate();
 
         /*
@@ -423,6 +435,10 @@ class Index extends Component
 
     public function render(RecargasTable $table): View
     {
+        if ($this->mostrarModal) {
+            Gate::authorize('inventario.recargas.registrar');
+        }
+
         $filters = [
             'filtroEquipo' => $this->filtroEquipo, 'filtroColor' => $this->filtroColor,
             'filtroUsuario' => $this->filtroUsuario, 'desde' => $this->desde, 'hasta' => $this->hasta, 'orden' => $this->orden,

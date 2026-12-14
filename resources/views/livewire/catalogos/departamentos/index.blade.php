@@ -3,13 +3,15 @@
     <x-page-header class="mb-6" section="Catálogos" icon="building"
         title="Departamentos" description="Administración de departamentos de procedencia.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="crearDepartamento"
-                class="primary-button"
-            >
-                + Nuevo departamento
-            </button>
+            @if (auth()->user()->can('catalogos.departamentos.crear'))
+                <button
+                    type="button"
+                    wire:click="crearDepartamento"
+                    class="primary-button"
+                >
+                    + Nuevo departamento
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -41,11 +43,13 @@
         :collapsible-filters="true"
         :active-filter-count="$activeStatus === null ? 0 : 1"
     >
-        <x-slot:export>
-            <x-table-export id="departamentos" :action="route('catalogos.departamentos.exportar')"
-                :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado]" />
-        </x-slot:export>
+        @if (auth()->user()->can('catalogos.departamentos.exportar'))
+            <x-slot:export>
+                <x-table-export id="departamentos" :action="route('catalogos.departamentos.exportar')"
+                    :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado]" />
+            </x-slot:export>
+        @endif
         <x-slot:filters>
             <x-searchable-select id="departamentos-filter-filtroEstado" label="Estado"
                 :options="$statusOptions" model="filtroEstado" all-label="Todos" class="sm:col-span-2" />
@@ -81,13 +85,17 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     <div class="flex justify-end gap-1">
-                        <button type="button" wire:click="editarDepartamento({{ $departamento->id }})" class="icon-button text-accent-ink"
-                            title="Editar departamento" aria-label="Editar departamento {{ $departamento->nombre }}"><x-icon name="edit" /></button>
-                        <button type="button" wire:click="cambiarEstado({{ $departamento->id }})" wire:loading.attr="disabled"
-                            wire:confirm="¿Desea {{ $departamento->activo ? 'desactivar' : 'activar' }} el departamento {{ $departamento->nombre }}?"
-                            class="icon-button {{ $departamento->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                            title="{{ $departamento->activo ? 'Desactivar departamento' : 'Activar departamento' }}"
-                            aria-label="{{ $departamento->activo ? 'Desactivar' : 'Activar' }} departamento {{ $departamento->nombre }}"><x-icon name="power" /></button>
+                        @if (auth()->user()->can('catalogos.departamentos.editar'))
+                            <button type="button" wire:click="editarDepartamento({{ $departamento->id }})" class="icon-button text-accent-ink"
+                                title="Editar departamento" aria-label="Editar departamento {{ $departamento->nombre }}"><x-icon name="edit" /></button>
+                        @endif
+                        @if (auth()->user()->can($departamento->activo ? 'catalogos.departamentos.desactivar' : 'catalogos.departamentos.activar'))
+                            <button type="button" wire:click="cambiarEstado({{ $departamento->id }})" wire:loading.attr="disabled"
+                                wire:confirm="¿Desea {{ $departamento->activo ? 'desactivar' : 'activar' }} el departamento {{ $departamento->nombre }}?"
+                                class="icon-button {{ $departamento->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
+                                title="{{ $departamento->activo ? 'Desactivar departamento' : 'Activar departamento' }}"
+                                aria-label="{{ $departamento->activo ? 'Desactivar' : 'Activar' }} departamento {{ $departamento->nombre }}"><x-icon name="power" /></button>
+                        @endif
                     </div>
                 </td>
             </tr>

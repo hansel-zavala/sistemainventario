@@ -11,9 +11,11 @@ use App\Services\MovimientosTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -40,6 +42,7 @@ class Index extends Component
 
     public string $filtroEstado = DevolucionesTable::DEFAULT_STATE;
 
+    #[Locked]
     public bool $mostrarModal = false;
 
     public ?int $prestamoId = null;
@@ -49,6 +52,11 @@ class Index extends Component
     public array $cantidades = [];
 
     public array $observacionesDetalle = [];
+
+    public function boot(): void
+    {
+        Gate::authorize('movimientos.devoluciones.ver');
+    }
 
     public function updating(string $property): void
     {
@@ -73,6 +81,7 @@ class Index extends Component
 
     public function abrirDevolucion(int $id): void
     {
+        Gate::authorize('movimientos.devoluciones.registrar');
         $prestamo = Prestamo::query()
             ->whereKey($id)
             ->where('estado', 'activo')
@@ -137,6 +146,7 @@ class Index extends Component
 
     public function guardarDevolucion(): void
     {
+        Gate::authorize('movimientos.devoluciones.registrar');
         if ($this->prestamoId === null) {
             $this->addError(
                 'seleccionados',
@@ -364,6 +374,10 @@ class Index extends Component
 
     public function render(DevolucionesTable $table): View
     {
+        if ($this->mostrarModal) {
+            Gate::authorize('movimientos.devoluciones.registrar');
+        }
+
         $filters = [
             'tipoArticulo' => $this->tipoArticulo,
             'filtroEstado' => $this->filtroEstado,

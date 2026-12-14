@@ -64,20 +64,24 @@
                     <ul class="mt-2 space-y-1">
                         @foreach ($ingresosEncontrados as $resultado)
                             <li wire:key="resultado-servicio-ingreso-{{ $resultado->id }}">
-                                <button type="button" wire:click="seleccionarIngreso({{ $resultado->id }})" wire:loading.attr="disabled"
-                                    class="w-full cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 text-left text-sm wrap-anywhere hover:bg-accent-soft">
-                                    <span class="font-semibold text-accent-ink">Ingreso {{ $resultado->folio }}</span> · {{ $resultado->tipo_equipo }} · {{ $resultado->departamento_nombre }}
-                                </button>
+                                @if (auth()->user()->can('taller.servicio.crear'))
+                                    <button type="button" wire:click="seleccionarIngreso({{ $resultado->id }})" wire:loading.attr="disabled"
+                                        class="w-full cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 text-left text-sm wrap-anywhere hover:bg-accent-soft">
+                                        <span class="font-semibold text-accent-ink">Ingreso {{ $resultado->folio }}</span> · {{ $resultado->tipo_equipo }} · {{ $resultado->departamento_nombre }}
+                                    </button>
+                                @endif
                             </li>
                         @endforeach
                         @foreach ($equiposEncontrados as $equipoEncontrado)
                             <li wire:key="resultado-servicio-equipo-{{ $equipoEncontrado->id }}">
-                                <button type="button" wire:click="seleccionarEquipoInventario({{ $equipoEncontrado->id }})" wire:loading.attr="disabled"
-                                    class="w-full cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 text-left text-sm wrap-anywhere hover:bg-accent-soft">
-                                    <span class="font-semibold text-accent-ink">Inventario {{ $equipoEncontrado->numero_inventario }}</span>
-                                    · {{ $equipoEncontrado->tipoEquipo->nombre }} · {{ $equipoEncontrado->marca->nombre }} {{ $equipoEncontrado->modelo }}
-                                    · {{ $equipoEncontrado->departamento->nombre }}
-                                </button>
+                                @if (auth()->user()->can('taller.servicio.crear'))
+                                    <button type="button" wire:click="seleccionarEquipoInventario({{ $equipoEncontrado->id }})" wire:loading.attr="disabled"
+                                        class="w-full cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 text-left text-sm wrap-anywhere hover:bg-accent-soft">
+                                        <span class="font-semibold text-accent-ink">Inventario {{ $equipoEncontrado->numero_inventario }}</span>
+                                        · {{ $equipoEncontrado->tipoEquipo->nombre }} · {{ $equipoEncontrado->marca->nombre }} {{ $equipoEncontrado->modelo }}
+                                        · {{ $equipoEncontrado->departamento->nombre }}
+                                    </button>
+                                @endif
                             </li>
                         @endforeach
                     </ul>
@@ -141,7 +145,7 @@
                                         @endforeach
                                     </x-catalogo-select>
                                     @if (isset($catalogosRapidos[$campo]))
-                                        <x-catalogo-rapido-boton :tipo="$catalogosRapidos[$campo]" :titulo="'Agregar '.mb_strtolower($etiqueta)" />
+                                        <x-catalogo-rapido-boton :sin-categoria="true" :tipo="$catalogosRapidos[$campo]" :titulo="'Agregar '.mb_strtolower($etiqueta)" />
                                     @endif
                                 </div>
                             @elseif ($tipo === 'textarea')

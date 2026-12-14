@@ -37,7 +37,7 @@ class CatalogosPorCategoriaTest extends TestCase
 
     public function test_equipment_filters_types_and_brands_and_clears_only_incompatible_options(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         [$computo, $oficina] = Categoria::factory()->count(2)->create(['creado_por' => $user->id]);
         [$portatil, $impresora] = TipoEquipo::factory()->count(2)->create(['creado_por' => $user->id]);
         [$compartida, $inactiva] = Marca::factory()->count(2)->create(['creado_por' => $user->id]);
@@ -62,7 +62,7 @@ class CatalogosPorCategoriaTest extends TestCase
 
     public function test_equipment_registration_requires_every_field(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
 
         Livewire::actingAs($user)->test(Equipos::class)->call('crearEquipo')
             ->set('observaciones', '   ')
@@ -89,7 +89,7 @@ class CatalogosPorCategoriaTest extends TestCase
 
     public function test_equipment_with_missing_details_can_still_be_edited(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         $equipo = Equipo::factory()->create([
             'creado_por' => $user->id,
             'modelo' => null,
@@ -118,7 +118,7 @@ class CatalogosPorCategoriaTest extends TestCase
     public function test_optional_brand_is_filtered_and_an_incompatible_choice_is_rejected(
         string $component, string $action, string $scope, string $table, array $fields,
     ): void {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         [$first, $second] = Categoria::factory()->count(2)->create(['aplica_a' => $scope, 'creado_por' => $user->id]);
         $marca = Marca::factory()->create(['creado_por' => $user->id]);
         $marca->categorias()->attach($first->id);
@@ -146,7 +146,7 @@ class CatalogosPorCategoriaTest extends TestCase
 
     public function test_equipment_requires_active_links_and_accepts_the_configured_pair(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         $categoria = Categoria::factory()->create(['creado_por' => $user->id]);
         $wrongScope = Categoria::factory()->create(['aplica_a' => 'insumo', 'creado_por' => $user->id]);
         $tipo = TipoEquipo::factory()->create(['creado_por' => $user->id]);
@@ -191,7 +191,7 @@ class CatalogosPorCategoriaTest extends TestCase
     public function test_quick_add_requires_a_category_and_links_the_new_option(
         string $component, string $action, string $scope, string $catalog, string $model, string $property,
     ): void {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         $categoria = Categoria::factory()->create(['aplica_a' => $scope, 'creado_por' => $user->id]);
         $form = Livewire::actingAs($user)->test($component)->call('crear'.$action)
             ->call('abrirModalCatalogo', $catalog)
@@ -220,7 +220,7 @@ class CatalogosPorCategoriaTest extends TestCase
     public function test_inventory_can_create_a_category_and_link_existing_options_without_losing_form_data(
         string $component, string $action, string $scope, string $table,
     ): void {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         $otraCategoria = Categoria::factory()->create(['aplica_a' => $scope, 'creado_por' => $user->id]);
         $marca = Marca::factory()->create(['nombre' => 'Marca Zeta', 'creado_por' => $user->id]);
         $otraMarca = Marca::factory()->create(['nombre' => 'Marca Alfa', 'creado_por' => $user->id]);
@@ -287,7 +287,7 @@ class CatalogosPorCategoriaTest extends TestCase
 
     public function test_linking_an_existing_option_is_idempotent_and_requires_an_active_option_and_category(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         $categoria = Categoria::factory()->create(['creado_por' => $user->id]);
         $marca = Marca::factory()->create(['activo' => false, 'creado_por' => $user->id]);
         $form = Livewire::actingAs($user)->test(Equipos::class)
@@ -321,7 +321,7 @@ class CatalogosPorCategoriaTest extends TestCase
 
     public function test_catalogs_assign_multiple_categories_to_one_item_and_limit_equipment_type_assignments(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         [$computo, $oficina] = Categoria::factory()->count(2)->create(['creado_por' => $user->id]);
         $herramienta = Categoria::factory()->create(['aplica_a' => 'herramienta', 'creado_por' => $user->id]);
         $insumo = Categoria::factory()->create(['aplica_a' => 'insumo', 'creado_por' => $user->id]);
@@ -360,7 +360,7 @@ class CatalogosPorCategoriaTest extends TestCase
 
     public function test_migration_backfills_distinct_links_from_all_three_inventory_tables(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         $migration = require database_path('migrations/2026_11_19_130601_create_catalog_category_links.php');
         $migration->down();
 
@@ -389,7 +389,7 @@ class CatalogosPorCategoriaTest extends TestCase
     public function test_existing_assignments_can_be_kept_after_catalog_changes(
         string $component, string $model, string $action,
     ): void {
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         $marca = Marca::factory()->create(['creado_por' => $user->id, 'activo' => false]);
         $registro = $model::factory()->create(['marca_id' => $marca->id, 'creado_por' => $user->id]);
         $registro->categoria->update(['activo' => false]);

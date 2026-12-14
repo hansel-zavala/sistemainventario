@@ -33,7 +33,7 @@ class HerramientasTableTest extends TestCase
     {
         $tool = Herramienta::factory()->create(['nombre' => 'Drill']);
 
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->assertSee('herramientas.visibleColumns', false)->assertSee('Columnas')->assertSee('Exportar')
             ->assertSee(route('inventario.herramientas.exportar'))
             ->assertSee('herramientas-heading-cantidad_actual', false)->assertSee('herramientas-heading-activo', false)
@@ -48,7 +48,7 @@ class HerramientasTableTest extends TestCase
     {
         Herramienta::factory()->create(['nombre' => 'Drill', 'cantidad_actual' => 3]);
 
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->call('setVisibleColumns', ['disponibilidad'])
             ->assertDontSee('herramientas-heading-cantidad_actual', false)->assertSee('3.00')->assertSee('Acciones')
             ->call('toggleColumn', 'disponibilidad')->assertSet('visibleColumns', ['disponibilidad'])
@@ -60,7 +60,7 @@ class HerramientasTableTest extends TestCase
         $a = Herramienta::factory()->create(['nombre' => 'Alpha', 'cantidad_actual' => 10]);
         $z = Herramienta::factory()->create(['nombre' => 'Zulu', 'cantidad_actual' => 2]);
 
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->assertViewHas('herramientas', fn ($rows): bool => $rows->first()->id === $a->id)
             ->call('setPage', 2)->call('sortBy', 'cantidad_actual')->assertSet('paginators.page', 1)
             ->assertViewHas('herramientas', fn ($rows): bool => $rows->first()->id === $z->id)
@@ -78,7 +78,7 @@ class HerramientasTableTest extends TestCase
         $quantity->categoria->update(['nombre' => 'Zulu']);
         $individual->categoria->update(['nombre' => 'Alpha']);
 
-        $component = Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class);
+        $component = Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class);
         foreach (['categoria', 'tipo_control', 'activo'] as $column) {
             $component->call('sortBy', $column)->assertSet('sortDirection', 'asc')
                 ->assertViewHas('herramientas', fn ($rows): bool => $rows->first()->id === $individual->id);
@@ -87,7 +87,7 @@ class HerramientasTableTest extends TestCase
 
     public function test_availability_sorting_accounts_for_partial_returns_and_inactive_tools(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $partial = Herramienta::factory()->create(['nombre' => 'Partial', 'cantidad_actual' => 10.5]);
         $free = Herramienta::factory()->create(['cantidad_actual' => 4]);
         $inactive = Herramienta::factory()->create(['activo' => false, 'cantidad_actual' => 100]);
@@ -108,7 +108,7 @@ class HerramientasTableTest extends TestCase
 
     public function test_tool_movements_include_stock_availability_and_audited_changes_without_duplicate_returns(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $tool = Herramienta::factory()->create(['creado_por' => $user->id]);
         $other = Herramienta::factory()->create();
         foreach (['apertura', 'entrada', 'entrada', 'salida'] as $index => $type) {
@@ -153,7 +153,7 @@ class HerramientasTableTest extends TestCase
 
     public function test_quick_unit_creation_selects_the_unit_without_losing_the_tool_form(): void
     {
-        $component = Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        $component = Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->call('crearHerramienta')->set('nombre', 'Cable de red')->set('tipoControl', 'cantidad')
             ->call('abrirModalCatalogo', 'unidad_medida')->assertSee('Permite cantidades decimales')
             ->set('nuevoNombreCatalogo', 'Metro de cable')->set('nuevoNombrePluralUnidad', 'Metros de cable')
@@ -171,7 +171,7 @@ class HerramientasTableTest extends TestCase
         $match = Herramienta::factory()->create(['nombre' => 'Match', 'tipo_control' => 'individual', 'cantidad_actual' => 1]);
         Herramienta::factory()->create(['nombre' => 'Other', 'activo' => false]);
 
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->set('buscar', 'Match')->set('filtroTipo', 'individual')->set('filtroEstado', 'activo')
             ->assertSee('aria-controls="herramientas-filters"', false)
             ->assertSee('Filtros, 2 activos')->assertSee('Tipo de control: Individual')->assertSee('Estado: Activos')
@@ -194,7 +194,7 @@ class HerramientasTableTest extends TestCase
         $tool = Herramienta::factory()->create();
         $this->loan($tool, 2, 1);
 
-        $component = Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        $component = Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->call('cambiarEstado', $tool->id)->assertHasErrors('estadoHerramienta');
         $this->assertTrue($tool->fresh()->activo);
         PrestamoDetalle::query()->update(['cantidad_devuelta' => 2, 'estado' => 'devuelto']);
@@ -210,7 +210,7 @@ class HerramientasTableTest extends TestCase
     #[TestWith(['toggleColumn'])]
     public function test_unknown_columns_are_rejected(string $method): void
     {
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->call($method, 'unknown')->assertStatus(422);
     }
 

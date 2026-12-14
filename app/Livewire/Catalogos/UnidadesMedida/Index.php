@@ -7,7 +7,9 @@ use App\Services\RegistrarAuditoria;
 use App\Services\UnidadesMedidaTable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -23,6 +25,11 @@ class Index extends Component
     public string $sortColumn = '';
 
     public string $sortDirection = '';
+
+    public function boot(): void
+    {
+        Gate::authorize('catalogos.unidades-medida.ver');
+    }
 
     public function setVisibleColumns(array $columns): void
     {
@@ -71,8 +78,10 @@ class Index extends Component
 
     public string $filtroEstado = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
+    #[Locked]
     public ?int $unidadMedidaId = null;
 
     public string $nombreSingular = '';
@@ -97,6 +106,7 @@ class Index extends Component
 
     public function crearUnidadMedida(): void
     {
+        Gate::authorize('catalogos.unidades-medida.crear');
         $this->resetFormulario();
 
         $this->mostrarModal = true;
@@ -104,6 +114,7 @@ class Index extends Component
 
     public function editarUnidadMedida(int $id): void
     {
+        Gate::authorize('catalogos.unidades-medida.editar');
         $unidad = UnidadMedida::findOrFail($id);
 
         $this->unidadMedidaId = $unidad->id;
@@ -185,6 +196,10 @@ class Index extends Component
 
     public function guardarUnidadMedida(): void
     {
+        Gate::authorize($this->unidadMedidaId === null ? 'catalogos.unidades-medida.crear' : 'catalogos.unidades-medida.editar');
+        if ($this->unidadMedidaId === null && ! $this->activoUnidad) {
+            Gate::authorize('catalogos.unidades-medida.desactivar');
+        }
         $this->validate();
 
         $singular = trim($this->nombreSingular);
@@ -279,6 +294,9 @@ class Index extends Component
                     'activo',
                 ]);
             } else {
+                if ((bool) $unidad->activo !== (bool) $datos['activo']) {
+                    Gate::authorize($datos['activo'] ? 'catalogos.unidades-medida.activar' : 'catalogos.unidades-medida.desactivar');
+                }
                 $unidad->fill($datos);
                 RegistrarAuditoria::guardarActualizacion($unidad);
             }
@@ -327,6 +345,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $unidad->activo;
+            Gate::authorize($estadoAnterior ? 'catalogos.unidades-medida.desactivar' : 'catalogos.unidades-medida.activar');
             $nuevoEstado = ! $estadoAnterior;
 
             /* Actualizar el estado. */
@@ -354,6 +373,10 @@ class Index extends Component
 
     public function render()
     {
+        if ($this->mostrarModal) {
+            Gate::authorize($this->unidadMedidaId === null ? 'catalogos.unidades-medida.crear' : 'catalogos.unidades-medida.editar');
+        }
+
         $unidades = app(UnidadesMedidaTable::class)->query([
             'buscar' => $this->buscar,
             'filtroEstado' => $this->filtroEstado,

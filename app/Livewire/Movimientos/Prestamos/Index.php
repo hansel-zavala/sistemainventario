@@ -15,9 +15,11 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -42,6 +44,7 @@ class Index extends Component
 
     public string $filtroEstado = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
     public string $departamentoDestinoId = '';
@@ -53,6 +56,11 @@ class Index extends Component
     public string $observaciones = '';
 
     public array $activosSeleccionados = [];
+
+    public function boot(): void
+    {
+        Gate::authorize('movimientos.prestamos.ver');
+    }
 
     public function updating(string $property): void
     {
@@ -77,6 +85,7 @@ class Index extends Component
 
     public function nuevoPrestamo(): void
     {
+        Gate::authorize('movimientos.prestamos.registrar');
         $this->resetFormulario();
         $this->resetValidation();
         $this->agregarActivo();
@@ -101,6 +110,7 @@ class Index extends Component
 
     public function agregarActivo(): void
     {
+        Gate::authorize('movimientos.prestamos.registrar');
         $this->activosSeleccionados[] = [
             'tipo' => '',
             'item_id' => '',
@@ -110,6 +120,7 @@ class Index extends Component
 
     public function eliminarActivo(int $indice): void
     {
+        Gate::authorize('movimientos.prestamos.registrar');
         if (count($this->activosSeleccionados) <= 1) {
             return;
         }
@@ -127,6 +138,7 @@ class Index extends Component
         $valor,
         string $clave
     ): void {
+        Gate::authorize('movimientos.prestamos.registrar');
         if (str_ends_with($clave, '.tipo')) {
             $indice = (int) explode('.', $clave)[0];
 
@@ -217,6 +229,7 @@ class Index extends Component
 
     public function guardarPrestamo(): void
     {
+        Gate::authorize('movimientos.prestamos.registrar');
         $this->validate();
 
         $fecha = Carbon::createFromFormat(
@@ -434,6 +447,10 @@ class Index extends Component
 
     public function render(PrestamosTable $table): View
     {
+        if ($this->mostrarModal) {
+            Gate::authorize('movimientos.prestamos.registrar');
+        }
+
         $filters = [
             'tipoArticulo' => $this->tipoArticulo,
             'filtroEstado' => $this->filtroEstado,

@@ -17,6 +17,7 @@ use App\Models\TipoEquipo;
 use App\Models\User;
 use App\Services\HistorialMovimientosTable;
 use App\Services\RegistrarIngresoTaller;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -726,7 +727,9 @@ class IngresosTallerTest extends TestCase
             ->assertDontSeeHtml('<b>Accesorio nuevo</b>');
         $this->get($exportacion)->assertOk()->assertSee($referencia);
 
-        $this->login(User::factory()->create(['activo' => true]));
+        $lector = User::factory()->create(['activo' => true]);
+        $lector->givePermissionTo(['historial.movimientos.ver', 'historial.movimientos.detalle', 'historial.movimientos.exportar']);
+        $this->login($lector);
         Livewire::test(HistorialMovimientosIndex::class)
             ->set('buscar', $referencia)->assertDontSeeHtml("verDetalle('{$fuente}', {$creacion->id})")
             ->call('verDetalle', $fuente, $creacion->id)->assertForbidden();
@@ -758,8 +761,10 @@ class IngresosTallerTest extends TestCase
             ->set('buscar', $primero->folio)->assertSee($primero->folio)->assertDontSee($segundo->folio);
         Livewire::test(EquiposIndex::class)->call('verEquipo', $equipo->id)
             ->assertSee('Historial técnico')->assertSee($primero->folio)->assertSee($segundo->folio)->assertSee($directo->folio);
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(EquiposIndex::class)->call('verEquipo', $equipo->id)
-            ->assertSee('Historial técnico')->assertDontSee($primero->folio)->assertDontSee($segundo->folio);
+        $lector = User::factory()->create(['activo' => true]);
+        $lector->givePermissionTo(['inventario.equipos.ver', 'inventario.equipos.detalle', 'inventario.equipos.historial']);
+        Livewire::actingAs($lector)->test(EquiposIndex::class)->call('verEquipo', $equipo->id)
+            ->assertDontSee('Historial técnico')->assertDontSee($primero->folio)->assertDontSee($segundo->folio);
     }
 
     public function test_an_existing_signed_intake_can_register_equipment_and_keep_its_signed_document_and_history(): void
@@ -802,6 +807,7 @@ class IngresosTallerTest extends TestCase
     private function usuario(string $rol): User
     {
         $usuario = User::factory()->create(['activo' => true]);
+        $this->seed(PermissionSeeder::class);
         $usuario->assignRole(Role::findOrCreate($rol));
 
         return $usuario;

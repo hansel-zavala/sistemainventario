@@ -6,6 +6,7 @@ use App\Livewire\Administracion\Auditorias\Index;
 use App\Models\Auditoria;
 use App\Models\Equipo;
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -36,7 +37,8 @@ class AuditoriasTableTest extends TestCase
     public function test_audit_table_and_details_share_the_action_colors(string $model, string $action, string $color, array $text): void
     {
         $admin = User::factory()->create(['activo' => true]);
-        $admin->assignRole(Role::create(['name' => 'Administrador']));
+        $this->seed(PermissionSeeder::class);
+        $admin->assignRole('Administrador');
         $audit = Auditoria::create([
             'modelo' => $model,
             'registro_id' => $admin->id,
@@ -44,8 +46,8 @@ class AuditoriasTableTest extends TestCase
             'usuario_id' => $admin->id,
         ]);
 
-        $backgroundClass = "bg-{$color}-100";
-        $textClass = 'text-'.$color.($color === 'slate' ? '-700' : '-800');
+        $backgroundClass = $color === 'slate' ? 'bg-neutral-state' : "bg-{$color}-100";
+        $textClass = $color === 'slate' ? 'text-neutral-state-ink' : "text-{$color}-800";
 
         Livewire::actingAs($admin)->test(Index::class)
             ->assertSeeHtml("{$backgroundClass} {$textClass}")
@@ -56,7 +58,8 @@ class AuditoriasTableTest extends TestCase
     public function test_admin_can_filter_and_export_all_summary_rows_without_private_details(): void
     {
         $admin = User::factory()->create(['name' => 'Ana Responsable', 'activo' => true]);
-        $admin->assignRole(Role::create(['name' => 'Administrador']));
+        $this->seed(PermissionSeeder::class);
+        $admin->assignRole('Administrador');
         $this->post(route('login.store'), ['email' => $admin->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
         foreach (range(101, 111) as $record) {
             Auditoria::create(['modelo' => Equipo::class, 'registro_id' => $record, 'accion' => 'creacion',

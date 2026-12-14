@@ -2,9 +2,11 @@
     <x-page-header section="Gestión de taller" icon="audit"
         title="Servicio" description="Registra el trabajo de Informática y emite la hoja de servicio.">
         <x-slot:actions>
-            <button type="button" wire:click="nuevaHoja" wire:loading.attr="disabled" wire:target="nuevaHoja" aria-haspopup="dialog" class="primary-button">
-                <x-icon name="plus" class="size-4" /> Nueva hoja de servicio
-            </button>
+            @if (auth()->user()->can('taller.servicio.crear'))
+                <button type="button" wire:click="nuevaHoja" wire:loading.attr="disabled" wire:target="nuevaHoja" aria-haspopup="dialog" class="primary-button">
+                    <x-icon name="plus" class="size-4" /> Nueva hoja de servicio
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -24,9 +26,11 @@
                     Hoja {{ $servicioGuardado->folio() }} registrada.
                 @endif
             </p>
-            <a href="{{ route('taller.servicio.imprimir', $servicioGuardado) }}" class="secondary-button rounded-full">
-                <x-icon name="printer" class="size-4" /> Ver e imprimir copias
-            </a>
+            @if (auth()->user()->can('taller.servicio.imprimir'))
+                <a href="{{ route('taller.servicio.imprimir', $servicioGuardado) }}" class="secondary-button rounded-full">
+                    <x-icon name="printer" class="size-4" /> Ver e imprimir copias
+                </a>
+            @endif
         </div>
     @endif
 
@@ -48,11 +52,13 @@
             <x-table-date-filters id="servicios-taller" :errors="$filterErrors" date-label="fecha de entrega" />
         </x-slot:filters>
 
-        <x-slot:export>
-            <x-table-export id="servicios-taller" :action="route('taller.servicio.exportar')" :buscar="$buscar"
-                :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :export-filters="$filters" :show-date-fields="false" />
-        </x-slot:export>
+        @if (auth()->user()->can('taller.servicio.exportar'))
+            <x-slot:export>
+                <x-table-export id="servicios-taller" :action="route('taller.servicio.exportar')" :buscar="$buscar"
+                    :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :export-filters="$filters" :show-date-fields="false" />
+            </x-slot:export>
+        @endif
 
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
@@ -107,21 +113,27 @@
                 @endforeach
                 <td class="px-4 py-3 text-right">
                     @if ($pendiente)
-                        <button type="button" wire:click="crearDesdeIngreso({{ $servicio->ingreso_id }})" wire:loading.attr="disabled"
-                            aria-haspopup="dialog" aria-label="Crear hoja de servicio para {{ $servicio->folio_ingreso }}"
-                            class="secondary-button rounded-full whitespace-nowrap">
-                            <x-icon name="plus" class="size-4" /> Crear hoja de servicio
-                        </button>
+                        @if (auth()->user()->can('taller.servicio.crear'))
+                            <button type="button" wire:click="crearDesdeIngreso({{ $servicio->ingreso_id }})" wire:loading.attr="disabled"
+                                aria-haspopup="dialog" aria-label="Crear hoja de servicio para {{ $servicio->folio_ingreso }}"
+                                class="secondary-button rounded-full whitespace-nowrap">
+                                <x-icon name="plus" class="size-4" /> Crear hoja de servicio
+                            </button>
+                        @endif
                     @else
                         <div class="flex justify-end gap-1">
-                            <button type="button" wire:click="editarHoja({{ $servicio->servicio_id }})"
-                                wire:loading.attr="disabled" wire:target="editarHoja" aria-haspopup="dialog"
-                                aria-label="Editar hoja {{ $values['folio'] }}" title="Editar hoja" class="icon-button text-accent">
-                                <x-icon name="edit" />
-                            </button>
-                            <a href="{{ route('taller.servicio.imprimir', $servicio->servicio_id) }}" class="icon-button rounded-full" aria-label="Ver e imprimir hoja {{ $values['folio'] }}" title="Ver e imprimir hoja">
-                                <x-icon name="printer" />
-                            </a>
+                            @if (auth()->user()->can('taller.servicio.editar'))
+                                <button type="button" wire:click="editarHoja({{ $servicio->servicio_id }})"
+                                    wire:loading.attr="disabled" wire:target="editarHoja" aria-haspopup="dialog"
+                                    aria-label="Editar hoja {{ $values['folio'] }}" title="Editar hoja" class="icon-button text-accent">
+                                    <x-icon name="edit" />
+                                </button>
+                            @endif
+                            @if (auth()->user()->can('taller.servicio.imprimir'))
+                                <a href="{{ route('taller.servicio.imprimir', $servicio->servicio_id) }}" class="icon-button rounded-full" aria-label="Ver e imprimir hoja {{ $values['folio'] }}" title="Ver e imprimir hoja">
+                                    <x-icon name="printer" />
+                                </a>
+                            @endif
                         </div>
                     @endif
                 </td>

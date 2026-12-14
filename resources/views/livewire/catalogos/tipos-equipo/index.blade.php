@@ -3,13 +3,15 @@
     <x-page-header class="mb-6" section="Catálogos" icon="devices"
         title="Tipos de equipo" description="Administración de los tipos de equipos tecnológicos.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="crearTipoEquipo"
-                class="primary-button"
-            >
-                + Nuevo tipo
-            </button>
+            @if (auth()->user()->can('catalogos.tipos-equipo.crear'))
+                <button
+                    type="button"
+                    wire:click="crearTipoEquipo"
+                    class="primary-button"
+                >
+                    + Nuevo tipo
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -41,11 +43,13 @@
         :collapsible-filters="true"
         :active-filter-count="$activeStatus === null ? 0 : 1"
     >
-        <x-slot:export>
-            <x-table-export id="tipos-equipo" :action="route('catalogos.tipos-equipo.exportar')"
-                :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado]" />
-        </x-slot:export>
+        @if (auth()->user()->can('catalogos.tipos-equipo.exportar'))
+            <x-slot:export>
+                <x-table-export id="tipos-equipo" :action="route('catalogos.tipos-equipo.exportar')"
+                    :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado]" />
+            </x-slot:export>
+        @endif
         <x-slot:filters>
             <x-searchable-select id="tipos-equipo-filter-filtroEstado" label="Estado"
                 :options="$statusOptions" model="filtroEstado" all-label="Todos" class="sm:col-span-2" />
@@ -81,13 +85,17 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     <div class="flex justify-end gap-1">
-                        <button type="button" wire:click="editarTipoEquipo({{ $tipoEquipo->id }})" class="icon-button text-accent-ink"
-                            title="Editar tipo de equipo" aria-label="Editar tipo de equipo {{ $tipoEquipo->nombre }}"><x-icon name="edit" /></button>
-                        <button type="button" wire:click="cambiarEstado({{ $tipoEquipo->id }})" wire:loading.attr="disabled"
-                            wire:confirm="¿Desea {{ $tipoEquipo->activo ? 'desactivar' : 'activar' }} el tipo de equipo {{ $tipoEquipo->nombre }}?"
-                            class="icon-button {{ $tipoEquipo->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                            title="{{ $tipoEquipo->activo ? 'Desactivar tipo de equipo' : 'Activar tipo de equipo' }}"
-                            aria-label="{{ $tipoEquipo->activo ? 'Desactivar' : 'Activar' }} tipo de equipo {{ $tipoEquipo->nombre }}"><x-icon name="power" /></button>
+                        @if (auth()->user()->can('catalogos.tipos-equipo.editar'))
+                            <button type="button" wire:click="editarTipoEquipo({{ $tipoEquipo->id }})" class="icon-button text-accent-ink"
+                                title="Editar tipo de equipo" aria-label="Editar tipo de equipo {{ $tipoEquipo->nombre }}"><x-icon name="edit" /></button>
+                        @endif
+                        @if (auth()->user()->can($tipoEquipo->activo ? 'catalogos.tipos-equipo.desactivar' : 'catalogos.tipos-equipo.activar'))
+                            <button type="button" wire:click="cambiarEstado({{ $tipoEquipo->id }})" wire:loading.attr="disabled"
+                                wire:confirm="¿Desea {{ $tipoEquipo->activo ? 'desactivar' : 'activar' }} el tipo de equipo {{ $tipoEquipo->nombre }}?"
+                                class="icon-button {{ $tipoEquipo->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
+                                title="{{ $tipoEquipo->activo ? 'Desactivar tipo de equipo' : 'Activar tipo de equipo' }}"
+                                aria-label="{{ $tipoEquipo->activo ? 'Desactivar' : 'Activar' }} tipo de equipo {{ $tipoEquipo->nombre }}"><x-icon name="power" /></button>
+                        @endif
                     </div>
                 </td>
             </tr>

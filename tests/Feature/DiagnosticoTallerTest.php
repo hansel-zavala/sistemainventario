@@ -11,6 +11,7 @@ use App\Models\IngresoTaller;
 use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\HistorialMovimientosTable;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -278,7 +279,9 @@ class DiagnosticoTallerTest extends TestCase
             'buscar' => $servicio->folio(), 'filtroArticuloTipo' => 'diagnostico_taller', 'columns' => ['tipo', 'articulo'], 'format' => 'print',
         ]);
         $this->get($exportacion)->assertOk()->assertSee('Creación de diagnóstico')->assertSee('Edición de diagnóstico');
-        $this->iniciarSesion(User::factory()->create(['activo' => true]));
+        $lector = User::factory()->create(['activo' => true]);
+        $lector->givePermissionTo(['historial.movimientos.ver', 'historial.movimientos.detalle', 'historial.movimientos.exportar']);
+        $this->iniciarSesion($lector);
         Livewire::test(HistorialMovimientosIndex::class)->set('buscar', $servicio->folio())
             ->assertDontSeeHtml("verDetalle('{$fuente}', {$edicion->id})")
             ->call('verDetalle', $fuente, $edicion->id)->assertForbidden();
@@ -322,6 +325,7 @@ class DiagnosticoTallerTest extends TestCase
     private function tecnico(string $nombre = 'Técnico actual'): User
     {
         $usuario = User::factory()->create(['activo' => true, 'name' => $nombre]);
+        $this->seed(PermissionSeeder::class);
         $usuario->assignRole(Role::findOrCreate('Técnico'));
 
         return $usuario;

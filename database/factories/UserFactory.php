@@ -3,9 +3,11 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Permission;
 
 /**
  * @extends Factory<User>
@@ -31,6 +33,16 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    public function conRol(string $rol = User::ROL_TECNICO): static
+    {
+        return $this->state(['activo' => true])->afterCreating(function (User $usuario) use ($rol): void {
+            if (! Permission::where('name', 'dashboard.ver')->exists()) {
+                app()->call([new PermissionSeeder, 'run']);
+            }
+            $usuario->assignRole($rol);
+        });
     }
 
     /**

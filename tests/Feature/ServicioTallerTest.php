@@ -13,6 +13,7 @@ use App\Models\ServicioTaller;
 use App\Models\TipoEquipo;
 use App\Models\User;
 use App\Services\HistorialMovimientosTable;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
@@ -168,7 +169,9 @@ class ServicioTallerTest extends TestCase
         ]);
         $this->get($exportar)->assertOk()->assertSee('Creación de servicio')->assertSee('Edición de servicio');
 
-        $this->iniciarSesion(User::factory()->create(['activo' => true]));
+        $lector = User::factory()->create(['activo' => true]);
+        $lector->givePermissionTo(['historial.movimientos.ver', 'historial.movimientos.detalle', 'historial.movimientos.exportar']);
+        $this->iniciarSesion($lector);
         Livewire::test(HistorialMovimientosIndex::class)->set('buscar', $hoja->folio())
             ->assertDontSeeHtml("verDetalle('{$fuente}', {$edicion->id})")
             ->call('verDetalle', $fuente, $edicion->id)->assertForbidden();
@@ -397,6 +400,7 @@ class ServicioTallerTest extends TestCase
     private function iniciarSesionTecnico(): User
     {
         $usuario = User::factory()->create(['activo' => true]);
+        $this->seed(PermissionSeeder::class);
         $usuario->assignRole(Role::findOrCreate('Técnico'));
         $this->iniciarSesion($usuario);
 

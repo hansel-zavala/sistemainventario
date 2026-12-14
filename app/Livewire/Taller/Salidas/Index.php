@@ -87,6 +87,7 @@ class Index extends Component
 
     public function boot(): void
     {
+        Gate::authorize('taller.pases.ver');
         Gate::authorize('acceder-taller');
     }
 
@@ -165,6 +166,7 @@ class Index extends Component
 
     public function abrirPase(int $servicioId, RegistrarEquipo $registro): void
     {
+        Gate::authorize('taller.pases.crear');
         abort_if($this->historial, 409);
         $this->cerrarPase();
 
@@ -196,6 +198,7 @@ class Index extends Component
 
     public function editarPase(int $paseId): void
     {
+        Gate::authorize('taller.pases.editar');
         abort_if($this->servicioAtencionId !== null, 403);
         $pase = PaseSalida::query()->findOrFail($paseId);
         $this->cerrarPase();
@@ -213,6 +216,7 @@ class Index extends Component
 
     public function guardar(): void
     {
+        Gate::authorize($this->paseEditando === null ? 'taller.pases.crear' : 'taller.pases.editar');
         abort_if($this->servicio === null && $this->paseEditando === null, 409);
 
         $tecnicos = $this->tecnicos();
@@ -311,6 +315,9 @@ class Index extends Component
 
     public function render(PasesSalidaTable $table): View
     {
+        if ($this->historial) {
+            Gate::authorize('taller.pases.historial');
+        }
         if ($this->servicioAtencionId !== null) {
             return view('livewire.taller.salidas.atencion', [
                 'tecnicos' => $this->servicio === null ? [] : $this->tecnicos(),

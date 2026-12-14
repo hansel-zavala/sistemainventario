@@ -47,9 +47,11 @@
                             :description-id="$categoriaImpresion === null ? 'tinta-marca-ayuda' : null"
                             :error-id="$errors->has('marcaId') ? 'tinta-marca-error' : null"
                             :input-class="$claseSelector" class="flex-1" />
-                        <button type="button" wire:click="abrirModalCatalogo" aria-label="Nueva marca de impresora" title="Nueva marca de impresora"
-                            @disabled($categoriaImpresion === null)
-                            class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-field-border text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"><x-icon name="plus" class="size-4" /></button>
+                        @if (auth()->user()->can('catalogos.marcas.crear'))
+                            <button type="button" wire:click="abrirModalCatalogo" aria-label="Nueva marca de impresora" title="Nueva marca de impresora"
+                                @disabled($categoriaImpresion === null)
+                                class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-field-border text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"><x-icon name="plus" class="size-4" /></button>
+                        @endif
                     </div>
                     @if ($categoriaImpresion === null)
                         <p id="tinta-marca-ayuda" class="mt-1 text-sm text-muted">Habilita la categoría Equipos de impresión en Catálogos → Categorías o selecciona «Sin marca».</p>
@@ -105,7 +107,7 @@
                 @error('observaciones') <p id="tinta-observaciones-error" class="{{ $claseError }}">{{ $message }}</p> @enderror
             </div>
             <label for="tinta-activa" class="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium">
-                <input id="tinta-activa" type="checkbox" wire:model="activoTinta" class="size-4 accent-accent"
+                <input id="tinta-activa" type="checkbox" wire:model="activoTinta" @disabled(! auth()->user()->can($activoTinta ? 'inventario.tintas.desactivar' : 'inventario.tintas.activar')) class="size-4 accent-accent"
                     @error('activoTinta') aria-invalid="true" aria-describedby="tinta-activa-error" @enderror>
                 Tinta activa
             </label>

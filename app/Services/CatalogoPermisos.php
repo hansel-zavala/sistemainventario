@@ -116,6 +116,29 @@ final class CatalogoPermisos
         return $permisos;
     }
 
+    public static function puedeAbrirCatalogo(string $tipo): bool
+    {
+        $usuario = auth()->user();
+
+        return in_array($tipo, ['marca', 'tipo_equipo'], true)
+            ? $usuario->can(self::catalogoRapido($tipo, true))
+            : $usuario->can(self::catalogoRapido($tipo));
+    }
+
+    public static function catalogoRapido(string $tipo, bool $vincular = false): string
+    {
+        $modulo = match ($tipo) {
+            'tipo_equipo' => 'tipos-equipo',
+            'marca' => 'marcas',
+            'categoria' => 'categorias',
+            'departamento' => 'departamentos',
+            'unidad_medida' => 'unidades-medida',
+            default => abort(422),
+        };
+
+        return 'catalogos.'.$modulo.($vincular ? '.vincular-categoria' : '.crear');
+    }
+
     /** @return list<string> */
     public static function asignables(string $rol, bool $individual = false): array
     {

@@ -8,6 +8,7 @@ use App\Models\Herramienta;
 use App\Models\Marca;
 use App\Models\PrestamoDetalle;
 use App\Models\UnidadMedida;
+use App\Services\CatalogoPermisos;
 use App\Services\HerramientasTable;
 use App\Services\HistorialMovimientosTable;
 use App\Services\MovimientosTable;
@@ -15,6 +16,7 @@ use App\Services\RegistrarAperturaInventario;
 use App\Services\RegistrarAuditoria;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -34,6 +36,11 @@ class Index extends Component
     public string $desde = '';
 
     public string $hasta = '';
+
+    public function boot(): void
+    {
+        Gate::authorize('inventario.herramientas.ver');
+    }
 
     public function updatedDesde(): void
     {
@@ -116,10 +123,13 @@ class Index extends Component
 
     public string $filtroEstado = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
+    #[Locked]
     public bool $mostrarModalCatalogo = false;
 
+    #[Locked]
     public string $tipoCatalogo = '';
 
     public string $nuevoNombreCatalogo = '';
@@ -130,6 +140,7 @@ class Index extends Component
 
     public bool $nuevoPermiteDecimalesUnidad = false;
 
+    #[Locked]
     public ?int $herramientaId = null;
 
     public string $nombre = '';
@@ -181,6 +192,7 @@ class Index extends Component
 
     public function crearHerramienta(): void
     {
+        Gate::authorize('inventario.herramientas.crear');
         $this->cerrarDetalle();
         $this->resetFormulario();
 
@@ -189,6 +201,7 @@ class Index extends Component
 
     public function editarHerramienta(int $id): void
     {
+        Gate::authorize('inventario.herramientas.editar');
         $herramienta = Herramienta::findOrFail($id);
         $this->cerrarDetalle();
 
@@ -229,6 +242,8 @@ class Index extends Component
 
     public function abrirModalCatalogo(string $tipo): void
     {
+        Gate::authorize($this->herramientaId === null ? 'inventario.herramientas.crear' : 'inventario.herramientas.editar');
+        abort_unless(CatalogoPermisos::puedeAbrirCatalogo($tipo), 403);
         $tiposPermitidos = [
             'categoria',
             'marca',
@@ -241,6 +256,7 @@ class Index extends Component
 
         $this->reset('vincularExistente', 'catalogoExistenteId');
         $this->tipoCatalogo = $tipo;
+        $this->vincularExistente = ! Gate::allows(CatalogoPermisos::catalogoRapido($tipo));
         $this->nuevoNombreCatalogo = '';
         $this->nuevoNombrePluralUnidad = '';
         $this->nuevaAbreviaturaUnidad = '';
@@ -322,6 +338,9 @@ class Index extends Component
 
     public function guardarCatalogoRapido(): void
     {
+        Gate::authorize($this->herramientaId === null ? 'inventario.herramientas.crear' : 'inventario.herramientas.editar');
+        abort_unless(CatalogoPermisos::puedeAbrirCatalogo($this->tipoCatalogo), 403);
+        Gate::authorize(CatalogoPermisos::catalogoRapido($this->tipoCatalogo, $this->vincularExistente));
         if ($this->vincularExistente && $this->modeloCatalogoVinculable() !== null) {
             $this->vincularCatalogoRapido();
 
@@ -616,6 +635,10 @@ class Index extends Component
 
     public function guardarHerramienta(): void
     {
+        Gate::authorize($this->herramientaId === null ? 'inventario.herramientas.crear' : 'inventario.herramientas.editar');
+        if ($this->herramientaId === null && ! $this->activoHerramienta) {
+            Gate::authorize('inventario.herramientas.desactivar');
+        }
         $this->validate();
 
         $codigo = trim($this->codigoInterno);
@@ -796,6 +819,9 @@ class Index extends Component
                 ]);
             } else {
 
+                if ((bool) $herramienta->activo !== (bool) $datos['activo']) {
+                    Gate::authorize($datos['activo'] ? 'inventario.herramientas.activar' : 'inventario.herramientas.desactivar');
+                }
                 $herramienta->fill($datos);
 
                 RegistrarAuditoria::guardarActualizacion($herramienta);
@@ -823,6 +849,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $herramienta->activo;
+            Gate::authorize($estadoAnterior ? 'inventario.herramientas.desactivar' : 'inventario.herramientas.activar');
 
             $nuevoEstado = ! $estadoAnterior;
 
@@ -867,6 +894,7 @@ class Index extends Component
 
     public function verHerramienta(int $id): void
     {
+        Gate::authorize('inventario.herramientas.detalle');
         abort_unless(Auth::user()?->activo, 403);
 
         $this->herramientaDetalleId = Herramienta::query()->findOrFail($id, ['id'])->id;
@@ -881,6 +909,10 @@ class Index extends Component
 
     public function render(HerramientasTable $table, HistorialMovimientosTable $historial): View
     {
+        if ($this->mostrarModal) {
+            Gate::authorize($this->herramientaId === null ? 'inventario.herramientas.crear' : 'inventario.herramientas.editar');
+        }
+
         $dateRange = ['desde' => $this->desde, 'hasta' => $this->hasta];
         $dateErrors = Validator::make($dateRange, [
             'desde' => ['nullable', 'date_format:Y-m-d'],
@@ -924,10 +956,11 @@ class Index extends Component
         $herramientaDetalle = null;
         $movimientosHerramienta = null;
         if ($this->herramientaDetalleId !== null) {
+            Gate::authorize('inventario.herramientas.detalle');
             abort_unless(Auth::user()?->activo, 403);
 
             $herramientaDetalle = $table->query([])->with('creador:id,name')->find($this->herramientaDetalleId);
-            if ($herramientaDetalle !== null) {
+            if ($herramientaDetalle !== null && Gate::allows('inventario.herramientas.historial')) {
                 $movimientosHerramienta = $historial->toolTimeline($herramientaDetalle->id);
             }
         }

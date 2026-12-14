@@ -36,7 +36,7 @@ class AuthenticationTest extends TestCase
     public function test_remember_restores_access_without_the_original_session_and_expires_after_eight_hours(): void
     {
         $this->freezeTime();
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $response = $this->post(route('login.store'), [
             'email' => $user->email, 'password' => 'password', 'remember' => 'on',
         ])->assertRedirect(route('dashboard'));
@@ -104,7 +104,7 @@ class AuthenticationTest extends TestCase
     public function test_wrong_credentials_preserve_remember_and_login_is_rate_limited(): void
     {
         $this->freezeTime();
-        $user = User::factory()->create();
+        $user = User::factory()->conRol()->create();
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->post(route('login.store'), ['email' => $user->email, 'password' => 'incorrect', 'remember' => 'on'])
                 ->assertSessionHasErrors('email')->assertSessionHas('_old_input.remember', 'on');

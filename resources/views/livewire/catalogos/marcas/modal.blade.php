@@ -42,8 +42,10 @@
             </section>
 
             <div class="px-4 py-4 sm:px-6">
-                <x-categorias-catalogo :categorias="$categorias" :buscable="true" :mostrar-tipo="true"
-                    descripcion="Elige las categorías donde estará disponible la marca." />
+                @if (auth()->user()->can('catalogos.marcas.vincular-categoria'))
+                    <x-categorias-catalogo :categorias="$categorias" :buscable="true" :mostrar-tipo="true"
+                        descripcion="Elige las categorías donde estará disponible la marca." />
+                @endif
             </div>
 
             <section aria-labelledby="marca-estado" class="space-y-3 px-4 py-4 sm:px-6">
@@ -52,7 +54,7 @@
                 </h3>
 
                 <label for="marca-activo" class="group flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-3 hover:border-accent/40 has-checked:border-accent/25 has-checked:bg-accent-soft">
-                    <input id="marca-activo" type="checkbox" wire:model="activoMarca" @checked($activoMarca)
+                    <input id="marca-activo" type="checkbox" wire:model="activoMarca" @disabled(! auth()->user()->can($activoMarca ? 'catalogos.marcas.desactivar' : 'catalogos.marcas.activar')) @checked($activoMarca)
                         aria-labelledby="marca-activo-etiqueta"
                         aria-describedby="marca-activo-ayuda{{ $errors->has('activoMarca') ? ' marca-activo-error' : '' }}"
                         @error('activoMarca') aria-invalid="true" @enderror class="peer sr-only">

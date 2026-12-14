@@ -3,13 +3,15 @@
     <x-page-header class="mb-6" section="Movimientos de inventario" icon="box-out"
         title="Salidas de inventario" description="Registro de artículos que salen del inventario.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="nuevaSalida"
-                class="primary-button"
-            >
-                + Nueva salida
-            </button>
+            @if (auth()->user()->can('movimientos.salidas.registrar'))
+                <button
+                    type="button"
+                    wire:click="nuevaSalida"
+                    class="primary-button"
+                >
+                    + Nueva salida
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -64,10 +66,12 @@
                 </label>
             @endforeach
         </x-slot:filters>
-        <x-slot:export>
-            <x-table-export id="salidas" :action="route('movimientos.salidas.exportar')" :buscar="$buscar"
-                :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
-        </x-slot:export>
+        @if (auth()->user()->can('movimientos.salidas.exportar'))
+            <x-slot:export>
+                <x-table-export id="salidas" :action="route('movimientos.salidas.exportar')" :buscar="$buscar"
+                    :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
+            </x-slot:export>
+        @endif
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
                 <span id="salidas-filter-error" class="text-red-700">{{ $filterErrors->first() }}</span>

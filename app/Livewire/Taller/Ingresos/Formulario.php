@@ -8,6 +8,7 @@ use App\Models\IngresoTaller;
 use App\Models\Marca;
 use App\Models\TipoEquipo;
 use App\Models\User;
+use App\Services\CatalogoPermisos;
 use App\Services\RegistrarCatalogoEquipo;
 use App\Services\RegistrarEquipo;
 use App\Services\RegistrarIngresoTaller;
@@ -111,12 +112,19 @@ class Formulario extends Component
 
     public function boot(RegistrarCatalogoEquipo $catalogos): void
     {
+        Gate::authorize('taller.ingresos.ver');
         Gate::authorize('acceder-taller');
         $this->catalogos = $catalogos;
     }
 
+    public function hydrate(): void
+    {
+        Gate::authorize($this->ingresoId === null ? 'taller.ingresos.crear' : 'taller.ingresos.detalle');
+    }
+
     public function mount(RegistrarIngresoTaller $registro, ?IngresoTaller $ingreso = null, bool $enModal = false, bool $editar = false, bool $enAtencion = false): void
     {
+        Gate::authorize($ingreso?->exists ? 'taller.ingresos.detalle' : 'taller.ingresos.crear');
         $this->enModal = $enModal;
         $this->enAtencion = $enAtencion;
 
@@ -150,7 +158,7 @@ class Formulario extends Component
         abort_unless(in_array($modo, ['buscar', 'registrar'], true), 422);
 
         if ($modo === 'registrar') {
-            $this->datos['alta_inventario'] ??= '1';
+            $this->datos['alta_inventario'] ??= Gate::allows('taller.ingresos.dar-alta-equipo') ? '1' : '0';
             $this->resetValidation('buscarEquipo');
         }
     }
@@ -183,9 +191,12 @@ class Formulario extends Component
 
     public function abrirModalCatalogo(string $tipo, string $grupo = 'datos'): void
     {
+        Gate::authorize($grupo === 'datosAlta' ? 'taller.ingresos.dar-alta-equipo' : ($this->ingresoId === null ? 'taller.ingresos.crear' : 'taller.ingresos.editar'));
+        abort_unless(CatalogoPermisos::puedeAbrirCatalogo($tipo), 403);
         $this->validarContextoCatalogo($tipo, $grupo);
         $this->cerrarModalCatalogo();
         $this->tipoCatalogo = $tipo;
+        $this->vincularExistente = ! Gate::allows(CatalogoPermisos::catalogoRapido($tipo));
         $this->grupoCatalogo = $grupo;
     }
 
@@ -202,6 +213,9 @@ class Formulario extends Component
 
     public function guardarCatalogoRapido(): void
     {
+        Gate::authorize($this->grupoCatalogo === 'datosAlta' ? 'taller.ingresos.dar-alta-equipo' : ($this->ingresoId === null ? 'taller.ingresos.crear' : 'taller.ingresos.editar'));
+        abort_unless(CatalogoPermisos::puedeAbrirCatalogo($this->tipoCatalogo), 403);
+        Gate::authorize(CatalogoPermisos::catalogoRapido($this->tipoCatalogo, $this->vincularExistente));
         $tipo = $this->tipoCatalogo;
         $grupo = $this->grupoCatalogo;
         $this->validarContextoCatalogo($tipo, $grupo);
@@ -248,6 +262,7 @@ class Formulario extends Component
 
     public function seleccionarEquipo(int $equipoId, RegistrarIngresoTaller $registro): void
     {
+        Gate::authorize($this->ingresoId === null ? 'taller.ingresos.crear' : 'taller.ingresos.editar');
         $this->validarEdicion();
         $equipo = Equipo::query()->findOrFail($equipoId);
         $this->equipoId = $equipo->id;
@@ -266,6 +281,7 @@ class Formulario extends Component
 
     public function capturarOtroEquipo(): void
     {
+        Gate::authorize($this->ingresoId === null ? 'taller.ingresos.crear' : 'taller.ingresos.editar');
         $this->validarEdicion();
         $this->equipoId = null;
         $this->equipoTallerId = null;
@@ -280,17 +296,21 @@ class Formulario extends Component
 
     public function guardarBorrador(RegistrarIngresoTaller $registro): void
     {
+        Gate::authorize($this->ingresoId === null ? 'taller.ingresos.crear' : 'taller.ingresos.editar');
         abort_if($this->ingreso()?->emitido(), 409);
         $this->guardar($registro, emitir: false);
     }
 
     public function emitir(RegistrarIngresoTaller $registro): void
     {
+        Gate::authorize('taller.ingresos.emitir');
+        Gate::authorize($this->ingresoId === null ? 'taller.ingresos.crear' : 'taller.ingresos.editar');
         $this->guardar($registro, emitir: true);
     }
 
     public function corregir(): void
     {
+        Gate::authorize('taller.ingresos.editar');
         $ingreso = $this->ingreso();
         abort_unless($ingreso?->emitido() && ! $ingreso->firmado(), 409);
         $this->cargarIngreso($ingreso);
@@ -309,6 +329,7 @@ class Formulario extends Component
 
     public function adjuntarFirma(RegistrarIngresoTaller $registro): void
     {
+        Gate::authorize('taller.ingresos.adjuntar-firma');
         abort_if($this->corrigiendo || $this->ingresoId === null, 409);
         $this->validate([
             'archivo' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
@@ -327,11 +348,13 @@ class Formulario extends Component
 
     public function updatedBuscarVinculo(): void
     {
+        Gate::authorize('taller.ingresos.vincular-equipo');
         $this->equipoVinculoId = null;
     }
 
     public function seleccionarVinculo(int $equipoId): void
     {
+        Gate::authorize('taller.ingresos.vincular-equipo');
         abort_if($this->corrigiendo || $this->ingresoId === null, 409);
         $this->equipoVinculoId = Equipo::query()->findOrFail($equipoId)->id;
         $this->resetValidation('vinculo');
@@ -339,6 +362,7 @@ class Formulario extends Component
 
     public function vincularInventario(RegistrarIngresoTaller $registro): void
     {
+        Gate::authorize('taller.ingresos.vincular-equipo');
         abort_if($this->corrigiendo || $this->ingresoId === null || $this->equipoVinculoId === null, 409);
         $registro->vincularInventario($this->ingresoId, $this->version, $this->equipoVinculoId);
         $this->equipoVinculoId = null;
@@ -348,6 +372,7 @@ class Formulario extends Component
 
     public function abrirAlta(): void
     {
+        Gate::authorize('taller.ingresos.dar-alta-equipo');
         $ingreso = $this->ingreso();
         abort_unless(! $this->corrigiendo && $ingreso?->emitido() && $ingreso->equipoTaller !== null
             && $ingreso->equipoTaller->equipo_id === null, 409);
@@ -371,6 +396,7 @@ class Formulario extends Component
 
     public function darDeAlta(RegistrarIngresoTaller $registro): void
     {
+        Gate::authorize('taller.ingresos.dar-alta-equipo');
         abort_unless($this->mostrarAlta && ! $this->corrigiendo && $this->ingresoId !== null, 409);
         $this->resetValidation();
 
@@ -381,12 +407,13 @@ class Formulario extends Component
 
     public function render(RegistrarIngresoTaller $registro, RegistrarEquipo $equipos): View
     {
+        Gate::authorize($this->ingresoId === null ? 'taller.ingresos.crear' : 'taller.ingresos.detalle');
         $ingreso = $this->ingreso();
         $editable = ! $ingreso?->emitido() || $this->corrigiendo;
         $busquedaPendiente = $editable && $this->busquedaPendiente();
         $puedeVincular = ! $editable && $ingreso?->equipoTaller !== null && $ingreso->equipoTaller->equipo_id === null;
         $altaEnIngreso = $editable && ! $busquedaPendiente && $this->altaSolicitada();
-        $altaAnterior = $puedeVincular && $this->mostrarAlta;
+        $altaAnterior = Gate::allows('taller.ingresos.dar-alta-equipo') && $puedeVincular && $this->mostrarAlta;
 
         $departamentoId = ($altaAnterior ? $this->datosAlta : $this->datos)['departamento_id'] ?? null;
         $departamentos = $editable || $altaAnterior ? Departamento::query()
@@ -402,7 +429,7 @@ class Formulario extends Component
             ? $this->catalogos->disponiblesParaVincular($this->tipoCatalogo) : collect();
         $resultadosEquipo = $busquedaPendiente && trim($this->buscarEquipo) !== '' ? $registro->buscarInventario($this->buscarEquipo)
             ->with(['tipoEquipo:id,nombre', 'marca:id,nombre'])->limit(8)->get() : collect();
-        $resultadosVinculo = $puedeVincular && trim($this->buscarVinculo) !== '' ? $registro->buscarInventario($this->buscarVinculo)
+        $resultadosVinculo = Gate::allows('taller.ingresos.vincular-equipo') && $puedeVincular && trim($this->buscarVinculo) !== '' ? $registro->buscarInventario($this->buscarVinculo)
             ->with(['tipoEquipo:id,nombre', 'marca:id,nombre'])->limit(8)->get() : collect();
         $equipoVinculo = $puedeVincular && $this->equipoVinculoId !== null ? Equipo::query()->find($this->equipoVinculoId) : null;
         $equipoVinculado = $ingreso?->equipoTaller?->equipo;
@@ -435,6 +462,9 @@ class Formulario extends Component
     private function guardar(RegistrarIngresoTaller $registro, bool $emitir): void
     {
         $this->validarEdicion();
+        if ($this->altaSolicitada()) {
+            Gate::authorize('taller.ingresos.dar-alta-equipo');
+        }
         $this->resetValidation();
 
         if ($emitir && $this->busquedaPendiente()) {

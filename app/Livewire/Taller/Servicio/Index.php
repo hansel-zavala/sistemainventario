@@ -9,6 +9,7 @@ use App\Models\Marca;
 use App\Models\ServicioTaller;
 use App\Models\TipoEquipo;
 use App\Models\User;
+use App\Services\CatalogoPermisos;
 use App\Services\RegistrarAuditoria;
 use App\Services\RegistrarCatalogoEquipo;
 use App\Services\RegistrarEquipo;
@@ -117,6 +118,7 @@ class Index extends Component
 
     public function boot(RegistrarEquipo $registroEquipos): void
     {
+        Gate::authorize('taller.servicio.ver');
         Gate::authorize('acceder-taller');
         $this->registroEquipos = $registroEquipos;
     }
@@ -210,6 +212,7 @@ class Index extends Component
 
     public function nuevaHoja(): void
     {
+        Gate::authorize('taller.servicio.crear');
         $this->cerrarHoja();
         $this->reset('servicioGuardado', 'servicioYaExistia', 'servicioEditado');
         $this->token = (string) Str::uuid();
@@ -218,6 +221,7 @@ class Index extends Component
 
     public function editarHoja(int $servicioId): void
     {
+        Gate::authorize('taller.servicio.editar');
         abort_if($this->ingresoAtencionId !== null, 403);
         $servicio = ServicioTaller::query()->findOrFail($servicioId);
         $this->cerrarHoja();
@@ -236,6 +240,7 @@ class Index extends Component
 
     public function crearDesdeIngreso(int $ingresoId): void
     {
+        Gate::authorize('taller.servicio.crear');
         $this->nuevaHoja();
         $this->seleccionarIngreso($ingresoId);
     }
@@ -249,6 +254,8 @@ class Index extends Component
 
     public function abrirModalCatalogo(string $tipo, string $grupo = 'datos'): void
     {
+        Gate::authorize($this->servicioEditando === null ? 'taller.servicio.crear' : 'taller.servicio.editar');
+        Gate::authorize(CatalogoPermisos::catalogoRapido($tipo));
         abort_unless($grupo === 'datos', 422);
         $this->validarCatalogoRapido($tipo);
         $this->cerrarModalCatalogo();
@@ -263,6 +270,8 @@ class Index extends Component
 
     public function guardarCatalogoRapido(RegistrarCatalogoEquipo $catalogos): void
     {
+        Gate::authorize($this->servicioEditando === null ? 'taller.servicio.crear' : 'taller.servicio.editar');
+        Gate::authorize(CatalogoPermisos::catalogoRapido($this->tipoCatalogo));
         $tipo = $this->tipoCatalogo;
         $campo = $this->validarCatalogoRapido($tipo);
         $this->validate($catalogos->reglas($tipo, false), $catalogos->mensajes());
@@ -275,6 +284,8 @@ class Index extends Component
 
     public function seleccionarIngreso(int $ingresoId): void
     {
+        Gate::authorize('taller.servicio.crear');
+        Gate::authorize('taller.ingresos.ver');
         abort_if($this->token === null || $this->servicioEditando !== null || $this->tieneReferencia(), 409);
 
         $ingreso = IngresoTaller::query()->whereNotNull('folio')->findOrFail($ingresoId);
@@ -319,6 +330,8 @@ class Index extends Component
 
     public function seleccionarEquipoInventario(int $equipoId, RegistrarIngresoTaller $registro): void
     {
+        Gate::authorize('taller.servicio.crear');
+        Gate::authorize('inventario.equipos.ver');
         abort_if($this->token === null || $this->ingresoAtencionId !== null || $this->servicioEditando !== null || $this->tieneReferencia(), 409);
 
         $equipo = Equipo::query()->with('departamento:id,nombre')->findOrFail($equipoId);
@@ -354,6 +367,7 @@ class Index extends Component
 
     public function guardar(): void
     {
+        Gate::authorize($this->servicioEditando === null ? 'taller.servicio.crear' : 'taller.servicio.editar');
         abort_if($this->token === null, 409);
         $this->autorizarIngresoDeAtencion($this->ingreso);
         $servicioExistente = $this->servicioEditando === null ? $this->ingreso?->servicio()->first() : null;
@@ -524,11 +538,11 @@ class Index extends Component
 
         $referencia = trim($this->buscarReferencia);
         $busquedaActiva = $this->token !== null && $this->servicioEditando === null && ! $this->tieneReferencia() && $referencia !== '';
-        $ingresosEncontrados = $busquedaActiva
+        $ingresosEncontrados = $busquedaActiva && Gate::allows('taller.ingresos.ver')
             ? IngresoTaller::query()->whereNotNull('folio')->doesntHave('servicio')->whereLike('folio', '%'.mb_substr($referencia, 0, 100).'%')
                 ->latest('id')->limit(8)->get(['id', 'folio', 'departamento_nombre', 'tipo_equipo'])
             : collect();
-        $equiposEncontrados = $busquedaActiva
+        $equiposEncontrados = $busquedaActiva && Gate::allows('inventario.equipos.ver')
             ? $registro->buscarInventario($referencia)->with(['tipoEquipo:id,nombre', 'marca:id,nombre', 'departamento:id,nombre'])
                 ->limit(8)->get(['id', 'numero_inventario', 'tipo_equipo_id', 'marca_id', 'departamento_id', 'modelo'])
             : collect();

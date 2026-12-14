@@ -95,10 +95,12 @@
             <section aria-labelledby="prestamo-activos-titulo" class="space-y-3 px-4 py-4 sm:px-6">
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <h3 id="prestamo-activos-titulo" class="text-base font-semibold">Activos prestados</h3>
-                    <button type="button" wire:click="agregarActivo" wire:loading.attr="disabled" wire:target="agregarActivo, eliminarActivo, guardarPrestamo"
-                        class="secondary-button border-accent/25 text-accent-ink hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60">
-                        <x-icon name="plus" class="size-4" /> Agregar activo
-                    </button>
+                    @if (auth()->user()->can('movimientos.prestamos.registrar'))
+                        <button type="button" wire:click="agregarActivo" wire:loading.attr="disabled" wire:target="agregarActivo, eliminarActivo, guardarPrestamo"
+                            class="secondary-button border-accent/25 text-accent-ink hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60">
+                            <x-icon name="plus" class="size-4" /> Agregar activo
+                        </button>
+                    @endif
                 </div>
 
                 @error('activosSeleccionados')
@@ -144,11 +146,13 @@
                                 <x-icon name="inventory" class="size-4 text-accent-ink" /> Activo {{ $loop->iteration }}
                             </h4>
                             @if (count($activosSeleccionados) > 1)
-                                <button type="button" wire:click="eliminarActivo({{ $indice }})" wire:loading.attr="disabled"
-                                    wire:target="agregarActivo, eliminarActivo, guardarPrestamo" aria-label="Quitar activo {{ $loop->iteration }}"
-                                    class="min-h-10 shrink-0 cursor-pointer rounded-lg px-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60">
-                                    Quitar
-                                </button>
+                                @if (auth()->user()->can('movimientos.prestamos.registrar'))
+                                    <button type="button" wire:click="eliminarActivo({{ $indice }})" wire:loading.attr="disabled"
+                                        wire:target="agregarActivo, eliminarActivo, guardarPrestamo" aria-label="Quitar activo {{ $loop->iteration }}"
+                                        class="min-h-10 shrink-0 cursor-pointer rounded-lg px-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60">
+                                        Quitar
+                                    </button>
+                                @endif
                             @endif
                         </div>
 

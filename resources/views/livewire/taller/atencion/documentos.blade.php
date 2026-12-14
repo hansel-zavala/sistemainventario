@@ -1,9 +1,9 @@
 @php
     $documentos = [
-        ['Hoja de ingreso', 'Imprimir hoja de ingreso', route('taller.ingresos.imprimir', $ingreso)],
-        ['Hoja de servicio', 'Imprimir hoja de servicio', route('taller.servicio.imprimir', $servicio)],
-        ['Diagnóstico', 'Imprimir diagnóstico', $diagnostico ? route('taller.diagnostico.imprimir', $servicio) : null],
-        ['Pase de salida', 'Imprimir pase de salida', route('taller.salidas.imprimir', $pase)],
+        ['Hoja de ingreso', 'Imprimir hoja de ingreso', (auth()->user()->can('taller.ingresos.imprimir') ? route('taller.ingresos.imprimir', $ingreso) : null)],
+        ['Hoja de servicio', 'Imprimir hoja de servicio', (auth()->user()->can('taller.servicio.imprimir') ? route('taller.servicio.imprimir', $servicio) : null)],
+        ['Diagnóstico', 'Imprimir diagnóstico', $diagnostico ? (auth()->user()->can('taller.diagnostico.imprimir') ? route('taller.diagnostico.imprimir', $servicio) : null) : null],
+        ['Pase de salida', 'Imprimir pase de salida', (auth()->user()->can('taller.pases.imprimir') ? route('taller.salidas.imprimir', $pase) : null)],
     ];
 @endphp
 
@@ -25,9 +25,11 @@
                             <x-icon name="printer" class="size-4" /> {{ $accion }}
                         </a>
                         @if ($loop->first && filled($ingreso->archivo_firmado))
-                            <a href="{{ route('taller.ingresos.firmado', $ingreso) }}" class="secondary-button rounded-full">
-                                <x-icon name="download" class="size-4" /> Descargar copia firmada
-                            </a>
+                            @if (auth()->user()->can('taller.ingresos.descargar-firmado'))
+                                <a href="{{ route('taller.ingresos.firmado', $ingreso) }}" class="secondary-button rounded-full">
+                                    <x-icon name="download" class="size-4" /> Descargar copia firmada
+                                </a>
+                            @endif
                         @endif
                     </div>
                 @else

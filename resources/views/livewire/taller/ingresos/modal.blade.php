@@ -35,14 +35,18 @@
                         wire:loading.attr="disabled" wire:target="guardarBorrador, emitir" class="secondary-button grow rounded-full sm:grow-0">
                         Cancelar
                     </button>
-                    <button type="button" wire:click="guardarBorrador"
-                        wire:loading.attr="disabled" wire:target="guardarBorrador, emitir" class="secondary-button grow rounded-full sm:grow-0">
-                        <x-icon name="save" class="size-4" /> {{ $esBorrador ? 'Guardar cambios' : 'Guardar borrador' }}
-                    </button>
-                    <button type="submit" wire:loading.attr="disabled" wire:target="guardarBorrador, emitir"
-                        class="primary-button w-full rounded-full sm:w-auto">
-                        <x-icon name="audit" class="size-4" /> Emitir hoja de ingreso
-                    </button>
+                    @if (auth()->user()->can($ingresoId ? 'taller.ingresos.editar' : 'taller.ingresos.crear'))
+                        <button type="button" wire:click="guardarBorrador"
+                            wire:loading.attr="disabled" wire:target="guardarBorrador, emitir" class="secondary-button grow rounded-full sm:grow-0">
+                            <x-icon name="save" class="size-4" /> {{ $esBorrador ? 'Guardar cambios' : 'Guardar borrador' }}
+                        </button>
+                    @endif
+                    @if (auth()->user()->can('taller.ingresos.emitir') && auth()->user()->can($ingresoId ? 'taller.ingresos.editar' : 'taller.ingresos.crear'))
+                        <button type="submit" wire:loading.attr="disabled" wire:target="guardarBorrador, emitir"
+                            class="primary-button w-full rounded-full sm:w-auto">
+                            <x-icon name="audit" class="size-4" /> Emitir hoja de ingreso
+                        </button>
+                    @endif
                 </div>
             </footer>
         </form>

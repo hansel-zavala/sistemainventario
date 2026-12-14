@@ -65,29 +65,41 @@
             @unless ($editable)
                 <footer class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-surface px-4 py-3 sm:px-5">
                     @if ($ingreso->firmado())
-                        <a href="{{ route('taller.ingresos.firmado', $ingreso) }}" class="secondary-button rounded-full">
-                            <x-icon name="download" class="size-4" /> Descargar hoja firmada
-                        </a>
+                        @if (auth()->user()->can('taller.ingresos.descargar-firmado'))
+                            <a href="{{ route('taller.ingresos.firmado', $ingreso) }}" class="secondary-button rounded-full">
+                                <x-icon name="download" class="size-4" /> Descargar hoja firmada
+                            </a>
+                        @endif
                     @else
-                        <button type="button" wire:click="corregir" wire:loading.attr="disabled" wire:target="corregir, adjuntarFirma, archivo"
-                            class="secondary-button rounded-full">
-                            <x-icon name="edit" class="size-4" /> Editar ingreso
-                        </button>
+                        @if (auth()->user()->can('taller.ingresos.editar'))
+                            <button type="button" wire:click="corregir" wire:loading.attr="disabled" wire:target="corregir, adjuntarFirma, archivo"
+                                class="secondary-button rounded-full">
+                                <x-icon name="edit" class="size-4" /> Editar ingreso
+                            </button>
+                        @endif
                     @endif
-                    <a href="{{ route('taller.ingresos.imprimir', $ingreso) }}" target="_blank" rel="noopener" class="secondary-button rounded-full">
-                        <x-icon name="printer" class="size-4" /> Imprimir hoja
-                    </a>
+                    @if (auth()->user()->can('taller.ingresos.imprimir'))
+                        <a href="{{ route('taller.ingresos.imprimir', $ingreso) }}" target="_blank" rel="noopener" class="secondary-button rounded-full">
+                            <x-icon name="printer" class="size-4" /> Imprimir hoja
+                        </a>
+                    @endif
                     @if ($servicioDelIngreso)
-                        <a href="{{ route('taller.salidas.index', ['servicio' => $servicioDelIngreso->id]) }}" class="secondary-button rounded-full">
-                            <x-icon name="exit" class="size-4" /> Pase de salida
-                        </a>
-                        <a href="{{ route('taller.servicio.imprimir', $servicioDelIngreso) }}" class="primary-button rounded-full">
-                            <x-icon name="printer" class="size-4" /> Ver e imprimir hoja de servicio
-                        </a>
+                        @if (auth()->user()->can('taller.pases.crear'))
+                            <a href="{{ route('taller.salidas.index', ['servicio' => $servicioDelIngreso->id]) }}" class="secondary-button rounded-full">
+                                <x-icon name="exit" class="size-4" /> Pase de salida
+                            </a>
+                        @endif
+                        @if (auth()->user()->can('taller.servicio.imprimir'))
+                            <a href="{{ route('taller.servicio.imprimir', $servicioDelIngreso) }}" class="primary-button rounded-full">
+                                <x-icon name="printer" class="size-4" /> Ver e imprimir hoja de servicio
+                            </a>
+                        @endif
                     @else
-                        <a href="{{ route('taller.servicio.index', ['ingreso' => $ingreso->id]) }}" class="primary-button rounded-full">
-                            <x-icon name="audit" class="size-4" /> Crear hoja de servicio
-                        </a>
+                        @if (auth()->user()->can('taller.servicio.crear'))
+                            <a href="{{ route('taller.servicio.index', ['ingreso' => $ingreso->id]) }}" class="primary-button rounded-full">
+                                <x-icon name="audit" class="size-4" /> Crear hoja de servicio
+                            </a>
+                        @endif
                     @endif
                 </footer>
             @endunless

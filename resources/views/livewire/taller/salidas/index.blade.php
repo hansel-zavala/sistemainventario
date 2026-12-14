@@ -3,9 +3,11 @@
         title="Pases de salida" description="Emite y vuelve a imprimir pases de equipos con hoja de servicio registrada.">
         @if ($tienePasesAnteriores)
             <x-slot:actions>
-                <a href="{{ route('taller.salidas.historial') }}" class="secondary-button">
-                    <x-icon name="audit" class="size-4" /> Pases anteriores
-                </a>
+                @if (auth()->user()->can('taller.pases.historial'))
+                    <a href="{{ route('taller.salidas.historial') }}" class="secondary-button">
+                        <x-icon name="audit" class="size-4" /> Pases anteriores
+                    </a>
+                @endif
             </x-slot:actions>
         @endif
     </x-page-header>
@@ -39,11 +41,13 @@
             <x-table-date-filters id="pases-salida" :errors="$filterErrors" date-label="fecha de entrega" />
         </x-slot:filters>
 
-        <x-slot:export>
-            <x-table-export id="pases-salida" :action="route('taller.salidas.exportar')" :buscar="$buscar"
-                :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :export-filters="$filters" :show-date-fields="false" />
-        </x-slot:export>
+        @if (auth()->user()->can('taller.pases.exportar'))
+            <x-slot:export>
+                <x-table-export id="pases-salida" :action="route('taller.salidas.exportar')" :buscar="$buscar"
+                    :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :export-filters="$filters" :show-date-fields="false" />
+            </x-slot:export>
+        @endif
 
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
@@ -70,8 +74,10 @@
                     <td wire:key="pase-salida-cell-{{ $hoja->id }}-{{ $column }}" class="px-4 py-3 text-ink">
                         @switch($column)
                             @case('id')
-                                <a href="{{ route('taller.servicio.imprimir', $hoja) }}" class="rounded font-medium whitespace-nowrap hover:text-accent-ink hover:underline"
-                                    aria-label="Ver hoja de servicio {{ $hoja->folio() }}">{{ $hoja->folio() }}</a>
+                                @if (auth()->user()->can('taller.servicio.imprimir'))
+                                    <a href="{{ route('taller.servicio.imprimir', $hoja) }}" class="rounded font-medium whitespace-nowrap hover:text-accent-ink hover:underline"
+                                        aria-label="Ver hoja de servicio {{ $hoja->folio() }}">{{ $hoja->folio() }}</a>
+                                @endif
                                 @break
                             @case('tipo_aparato')
                                 <p class="font-medium">{{ $hoja->tipo_aparato ?: 'Tipo sin registrar' }}</p>
@@ -104,10 +110,12 @@
                     @if ($hoja->paseSalida !== null)
                         @include('livewire.taller.salidas.acciones-pase', ['pase' => $hoja->paseSalida])
                     @else
-                        <button type="button" wire:click="abrirPase({{ $hoja->id }})" wire:loading.attr="disabled" wire:target="abrirPase"
-                            aria-haspopup="dialog" aria-label="Crear pase para la hoja {{ $hoja->folio() }}" class="secondary-button rounded-full whitespace-nowrap">
-                            <x-icon name="plus" /> Crear pase
-                        </button>
+                        @if (auth()->user()->can('taller.pases.crear'))
+                            <button type="button" wire:click="abrirPase({{ $hoja->id }})" wire:loading.attr="disabled" wire:target="abrirPase"
+                                aria-haspopup="dialog" aria-label="Crear pase para la hoja {{ $hoja->folio() }}" class="secondary-button rounded-full whitespace-nowrap">
+                                <x-icon name="plus" /> Crear pase
+                            </button>
+                        @endif
                     @endif
                 </td>
             </tr>

@@ -96,6 +96,7 @@
                             1 => ['Inventario y Taller', 'Se agregará al inventario al emitir la hoja de ingreso.'],
                             0 => ['Solo Taller', 'Se registrará únicamente para su atención técnica.'],
                         ] as $destino => [$etiqueta, $descripcion])
+                            @continue($destino && ! auth()->user()->can('taller.ingresos.dar-alta-equipo'))
                             <label wire:key="destino-ingreso-{{ $destino }}" class="flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2 py-1 text-sm text-ink hover:bg-canvas">
                                 <input type="radio" name="alta_inventario" value="{{ $destino }}" wire:model.live="datos.alta_inventario" @checked($altaEnIngreso === (bool) $destino) class="size-4 shrink-0 accent-accent">
                                 <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

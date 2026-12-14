@@ -6,11 +6,11 @@ use App\Mail\PasswordRecoveryCode;
 use App\Models\Auditoria;
 use App\Models\User;
 use App\Services\RegistrarAuditoria;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class AuthenticationAuditTest extends TestCase
@@ -39,7 +39,7 @@ class AuthenticationAuditTest extends TestCase
                 'email' => $user->email,
                 'password' => 'password',
                 'remember' => 'on',
-            ])->assertRedirect(route('dashboard'));
+            ])->assertRedirect(route('perfil.show'));
 
         $login = Auditoria::where('accion', 'inicio_sesion_exitoso')->sole();
         $this->assertSame('autenticacion', $login->modelo);
@@ -163,7 +163,7 @@ class AuthenticationAuditTest extends TestCase
     public function test_audit_screen_identifies_authentication_events_and_affected_users(): void
     {
         $administrator = User::factory()->create(['activo' => true]);
-        Role::create(['name' => 'Administrador']);
+        $this->seed(PermissionSeeder::class);
         $administrator->assignRole('Administrador');
         $affected = User::factory()->create(['activo' => true]);
         Auditoria::create([

@@ -9,6 +9,7 @@ use App\Models\Equipo;
 use App\Models\IngresoTaller;
 use App\Models\Marca;
 use App\Models\TipoEquipo;
+use App\Services\CatalogoPermisos;
 use App\Services\EquiposTable;
 use App\Services\HistorialMovimientosTable;
 use App\Services\MovimientosTable;
@@ -50,6 +51,11 @@ class Index extends Component
 
     public string $hasta = '';
 
+    public function boot(): void
+    {
+        Gate::authorize('inventario.equipos.ver');
+    }
+
     public function updatedDesde(): void
     {
         $this->resetPage();
@@ -70,16 +76,20 @@ class Index extends Component
 
     public string $buscar = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
+    #[Locked]
     public bool $mostrarModalCatalogo = false;
 
+    #[Locked]
     public string $tipoCatalogo = '';
 
     public string $nuevoNombreCatalogo = '';
 
     public string $nuevaSiglaDepartamento = '';
 
+    #[Locked]
     public ?int $equipoId = null;
 
     #[Locked]
@@ -181,6 +191,7 @@ class Index extends Component
         DB::transaction(function () use ($id): void {
             $equipo = Equipo::query()->whereKey($id)->lockForUpdate()->firstOrFail();
             $anterior = (bool) $equipo->activo;
+            Gate::authorize($anterior ? 'inventario.equipos.desactivar' : 'inventario.equipos.activar');
 
             if ($anterior && $equipo->prestamos()->where('estado', 'prestado')->exists()) {
                 throw ValidationException::withMessages([
@@ -203,6 +214,7 @@ class Index extends Component
 
     public function verEquipo(int $id): void
     {
+        Gate::authorize('inventario.equipos.detalle');
         abort_unless(Auth::user()?->activo, 403);
 
         $this->equipoDetalleId = Equipo::query()->findOrFail($id, ['id'])->id;
@@ -219,6 +231,7 @@ class Index extends Component
 
     public function crearEquipo(): void
     {
+        Gate::authorize('inventario.equipos.crear');
         $this->cerrarDetalle();
         $this->resetFormulario();
 
@@ -227,6 +240,7 @@ class Index extends Component
 
     public function editarEquipo(int $id): void
     {
+        Gate::authorize('inventario.equipos.editar');
         $equipo = Equipo::findOrFail($id);
         $this->cerrarDetalle();
 
@@ -288,12 +302,15 @@ class Index extends Component
 
     public function abrirModalCatalogo(string $tipo): void
     {
+        Gate::authorize($this->equipoId === null ? 'inventario.equipos.crear' : 'inventario.equipos.editar');
+        abort_unless(CatalogoPermisos::puedeAbrirCatalogo($tipo), 403);
         if (! RegistrarCatalogoEquipo::permite($tipo)) {
             return;
         }
 
         $this->reset('vincularExistente', 'catalogoExistenteId');
         $this->tipoCatalogo = $tipo;
+        $this->vincularExistente = ! Gate::allows(CatalogoPermisos::catalogoRapido($tipo));
         $this->nuevoNombreCatalogo = '';
         $this->nuevaSiglaDepartamento = '';
 
@@ -314,6 +331,9 @@ class Index extends Component
 
     public function guardarCatalogoRapido(RegistrarCatalogoEquipo $registro): void
     {
+        Gate::authorize($this->equipoId === null ? 'inventario.equipos.crear' : 'inventario.equipos.editar');
+        abort_unless(CatalogoPermisos::puedeAbrirCatalogo($this->tipoCatalogo), 403);
+        Gate::authorize(CatalogoPermisos::catalogoRapido($this->tipoCatalogo, $this->vincularExistente));
         abort_unless($this->mostrarModalCatalogo && RegistrarCatalogoEquipo::permite($this->tipoCatalogo), 422);
         $vincular = $this->vincularExistente && RegistrarCatalogoEquipo::esVinculable($this->tipoCatalogo);
         $this->validate($registro->reglas($this->tipoCatalogo, $vincular), $registro->mensajes());
@@ -408,6 +428,7 @@ class Index extends Component
 
     public function guardarEquipo(RegistrarEquipo $registro): void
     {
+        Gate::authorize($this->equipoId === null ? 'inventario.equipos.crear' : 'inventario.equipos.editar');
         $this->validate();
 
         $datos = [];
@@ -452,6 +473,10 @@ class Index extends Component
 
     public function render(HistorialMovimientosTable $historial): View
     {
+        if ($this->mostrarModal) {
+            Gate::authorize($this->equipoId === null ? 'inventario.equipos.crear' : 'inventario.equipos.editar');
+        }
+
         $dateRange = ['desde' => $this->desde, 'hasta' => $this->hasta];
         $dateErrors = Validator::make($dateRange, [
             'desde' => ['nullable', 'date_format:Y-m-d'],
@@ -479,12 +504,13 @@ class Index extends Component
         $movimientosEquipo = null;
         $ingresosEquipo = null;
         if ($this->equipoDetalleId !== null) {
+            Gate::authorize('inventario.equipos.detalle');
             abort_unless(Auth::user()?->activo, 403);
 
             $equipoDetalle = $table->query([])->with('creador:id,name')->find($this->equipoDetalleId);
-            if ($equipoDetalle !== null) {
+            if ($equipoDetalle !== null && Gate::allows('inventario.equipos.historial')) {
                 $movimientosEquipo = $historial->equipmentTimeline($equipoDetalle->id)->paginate(10, pageName: 'movimientosEquipo');
-                if (Gate::allows('acceder-taller')) {
+                if (Gate::allows('taller.ingresos.detalle')) {
                     $ingresosEquipo = IngresoTaller::query()->historialEquipo($equipoDetalle->id)->paginate(6, pageName: 'ingresosEquipo');
                 }
             }

@@ -7,7 +7,9 @@ use App\Services\CategoriasTable;
 use App\Services\RegistrarAuditoria;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -23,6 +25,11 @@ class Index extends Component
     public string $sortColumn = '';
 
     public string $sortDirection = '';
+
+    public function boot(): void
+    {
+        Gate::authorize('catalogos.categorias.ver');
+    }
 
     public function setVisibleColumns(array $columns): void
     {
@@ -75,8 +82,10 @@ class Index extends Component
 
     public string $filtroEstado = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
+    #[Locked]
     public ?int $categoriaId = null;
 
     public string $nombre = '';
@@ -102,6 +111,7 @@ class Index extends Component
 
     public function crearCategoria(): void
     {
+        Gate::authorize('catalogos.categorias.crear');
         $this->resetFormulario();
 
         $this->mostrarModal = true;
@@ -109,6 +119,7 @@ class Index extends Component
 
     public function editarCategoria(int $id): void
     {
+        Gate::authorize('catalogos.categorias.editar');
         $categoria = Categoria::findOrFail($id);
 
         $this->categoriaId = $categoria->id;
@@ -173,6 +184,10 @@ class Index extends Component
 
     public function guardarCategoria(): void
     {
+        Gate::authorize($this->categoriaId === null ? 'catalogos.categorias.crear' : 'catalogos.categorias.editar');
+        if ($this->categoriaId === null && ! $this->activoCategoria) {
+            Gate::authorize('catalogos.categorias.desactivar');
+        }
         $this->validate();
 
         $nombreNormalizado = trim($this->nombre);
@@ -242,6 +257,9 @@ class Index extends Component
                     $categoria->tiposEquipo()->detach();
                 }
 
+                if ((bool) $categoria->activo !== (bool) $datos['activo']) {
+                    Gate::authorize($datos['activo'] ? 'catalogos.categorias.activar' : 'catalogos.categorias.desactivar');
+                }
                 $categoria->fill($datos);
                 RegistrarAuditoria::guardarActualizacion($categoria);
             }
@@ -283,6 +301,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $categoria->activo;
+            Gate::authorize($estadoAnterior ? 'catalogos.categorias.desactivar' : 'catalogos.categorias.activar');
             $nuevoEstado = ! $estadoAnterior;
 
             /* Actualizar el estado. */
@@ -310,6 +329,10 @@ class Index extends Component
 
     public function render()
     {
+        if ($this->mostrarModal) {
+            Gate::authorize($this->categoriaId === null ? 'catalogos.categorias.crear' : 'catalogos.categorias.editar');
+        }
+
         $categorias = app(CategoriasTable::class)->query([
             'buscar' => $this->buscar,
             'filtroTipo' => $this->filtroTipo,

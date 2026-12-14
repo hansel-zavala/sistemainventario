@@ -8,6 +8,7 @@ use App\Livewire\Administracion\Usuarios\Index;
 use App\Models\Auditoria;
 use App\Models\User;
 use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -68,7 +69,7 @@ class SuperadministradorTest extends TestCase
 
     public function test_active_superadmin_can_access_administration_and_new_permissions(): void
     {
-        $this->seed(RoleSeeder::class);
+        $this->seed(PermissionSeeder::class);
         $superadmin = User::factory()->create(['activo' => true])->assignRole(User::ROL_SUPERADMINISTRADOR);
         $inactive = User::factory()->create(['activo' => false])->assignRole(User::ROL_SUPERADMINISTRADOR);
         Gate::define('control-de-negocio', fn (User $user): bool => false);
@@ -89,7 +90,7 @@ class SuperadministradorTest extends TestCase
 
     public function test_administrator_cannot_promote_or_open_a_superadmin_account(): void
     {
-        $this->seed(RoleSeeder::class);
+        $this->seed(PermissionSeeder::class);
         $admin = User::factory()->create(['activo' => true])->assignRole(User::ROL_ADMINISTRADOR);
         $superadmin = User::factory()->create(['activo' => true])->assignRole(User::ROL_SUPERADMINISTRADOR);
         $tech = User::factory()->create(['activo' => true])->assignRole(User::ROL_TECNICO);
@@ -106,7 +107,7 @@ class SuperadministradorTest extends TestCase
 
     public function test_administrator_cannot_save_a_form_opened_before_the_target_was_promoted(): void
     {
-        $this->seed(RoleSeeder::class);
+        $this->seed(PermissionSeeder::class);
         $admin = User::factory()->create(['activo' => true])->assignRole(User::ROL_ADMINISTRADOR);
         $tech = User::factory()->create(['activo' => true])->assignRole(User::ROL_TECNICO);
 
@@ -119,10 +120,10 @@ class SuperadministradorTest extends TestCase
 
     public function test_superadmin_can_promote_another_account_and_cannot_demote_the_last_active_one(): void
     {
-        $this->seed(RoleSeeder::class);
+        $this->seed(PermissionSeeder::class);
         $superadmin = User::factory()->create(['activo' => true])->assignRole(User::ROL_SUPERADMINISTRADOR);
         $candidate = User::factory()->create(['activo' => true])->assignRole(User::ROL_TECNICO);
-        $permiso = Permission::create(['name' => 'inventario.equipos.exportar', 'guard_name' => 'web']);
+        $permiso = Permission::findByName('inventario.equipos.exportar', 'web');
         $candidate->givePermissionTo($permiso);
 
         Livewire::actingAs($superadmin)->test(Index::class)->call('editarUsuario', $superadmin->id)

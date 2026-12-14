@@ -11,6 +11,7 @@ use App\Models\PaseSalida;
 use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\HistorialMovimientosTable;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -200,7 +201,9 @@ class PaseSalidaTest extends TestCase
             'buscar' => $pase->folio(), 'filtroArticuloTipo' => 'pase_salida_taller', 'columns' => ['tipo', 'articulo'], 'format' => 'print',
         ]);
         $this->get($exportacion)->assertOk()->assertSee('Creación de pase de salida')->assertSee('Edición de pase de salida');
-        $this->iniciarSesion(User::factory()->create(['activo' => true]));
+        $lector = User::factory()->create(['activo' => true]);
+        $lector->givePermissionTo(['historial.movimientos.ver', 'historial.movimientos.detalle', 'historial.movimientos.exportar']);
+        $this->iniciarSesion($lector);
         Livewire::test(HistorialMovimientosIndex::class)->set('buscar', $pase->folio())
             ->assertDontSeeHtml("verDetalle('{$fuente}', {$edicion->id})")
             ->call('verDetalle', $fuente, $edicion->id)->assertForbidden();
@@ -274,6 +277,7 @@ class PaseSalidaTest extends TestCase
     private function iniciarSesionTecnico(): User
     {
         $tecnico = User::factory()->create(['activo' => true]);
+        $this->seed(PermissionSeeder::class);
         $tecnico->assignRole(Role::findOrCreate('Técnico'));
         $this->iniciarSesion($tecnico);
 

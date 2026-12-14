@@ -17,6 +17,7 @@ use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\HistorialMovimientosTable;
 use App\Services\RegistrarIngresoTaller;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -410,6 +411,7 @@ class AtencionTallerTest extends TestCase
     private function iniciarSesionTecnico(): void
     {
         $usuario = User::factory()->create(['activo' => true]);
+        $this->seed(PermissionSeeder::class);
         $usuario->assignRole(Role::findOrCreate('Técnico'));
         $this->iniciarSesion($usuario);
     }

@@ -39,6 +39,11 @@ class Index extends Component
     #[Locked]
     public ?array $movimientoSeleccionado = null;
 
+    public function boot(): void
+    {
+        Gate::authorize('historial.movimientos.ver');
+    }
+
     public function updating(string $property): void
     {
         if ($property === 'buscar' || in_array($property, self::FILTERS, true)) {
@@ -62,9 +67,11 @@ class Index extends Component
 
     public function verDetalle(string $fuente, int $id): void
     {
+        Gate::authorize('historial.movimientos.detalle');
         abort_unless(Auth::check(), 403);
         if (HistorialMovimientosTable::esFuenteTaller($fuente)) {
             Gate::authorize('acceder-taller');
+            Gate::authorize(HistorialMovimientosTable::permisoTaller($fuente));
         }
 
         $this->movimientoSeleccionado = ['fuente' => $fuente, 'id' => $id];
@@ -77,6 +84,14 @@ class Index extends Component
 
     public function render(HistorialMovimientosTable $table): View
     {
+        if ($this->movimientoSeleccionado) {
+            Gate::authorize('historial.movimientos.detalle');
+            $fuente = $this->movimientoSeleccionado['fuente'];
+            if (HistorialMovimientosTable::esFuenteTaller($fuente)) {
+                Gate::authorize('acceder-taller');
+                Gate::authorize(HistorialMovimientosTable::permisoTaller($fuente));
+            }
+        }
         $filters = [
             'filtroTipo' => $this->filtroTipo,
             'filtroArticuloTipo' => $this->filtroArticuloTipo,

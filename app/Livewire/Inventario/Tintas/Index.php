@@ -5,6 +5,7 @@ namespace App\Livewire\Inventario\Tintas;
 use App\Models\Categoria;
 use App\Models\Marca;
 use App\Models\Tinta;
+use App\Services\CatalogoPermisos;
 use App\Services\HistorialMovimientosTable;
 use App\Services\MovimientosTable;
 use App\Services\RegistrarAperturaInventario;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -30,6 +32,11 @@ class Index extends Component
     public string $desde = '';
 
     public string $hasta = '';
+
+    public function boot(): void
+    {
+        Gate::authorize('inventario.tintas.ver');
+    }
 
     public function updatedDesde(): void
     {
@@ -116,12 +123,15 @@ class Index extends Component
 
     public string $filtroEstado = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
+    #[Locked]
     public bool $mostrarModalCatalogo = false;
 
     public string $nuevoNombreCatalogo = '';
 
+    #[Locked]
     public ?int $tintaId = null;
 
     public string $nombre = '';
@@ -159,6 +169,7 @@ class Index extends Component
 
     public function crearTinta(): void
     {
+        Gate::authorize('inventario.tintas.crear');
         $this->cerrarDetalle();
         $this->resetFormulario();
 
@@ -167,6 +178,7 @@ class Index extends Component
 
     public function editarTinta(int $id): void
     {
+        Gate::authorize('inventario.tintas.editar');
         $tinta = Tinta::findOrFail($id);
         $this->cerrarDetalle();
 
@@ -214,6 +226,8 @@ class Index extends Component
 
     public function abrirModalCatalogo(): void
     {
+        Gate::authorize($this->tintaId === null ? 'inventario.tintas.crear' : 'inventario.tintas.editar');
+        Gate::authorize(CatalogoPermisos::catalogoRapido('marca'));
         abort_unless(Auth::user()?->activo && $this->mostrarModal, 403);
 
         $this->reset('nuevoNombreCatalogo');
@@ -229,6 +243,8 @@ class Index extends Component
 
     public function guardarCatalogoRapido(): void
     {
+        Gate::authorize($this->tintaId === null ? 'inventario.tintas.crear' : 'inventario.tintas.editar');
+        Gate::authorize(CatalogoPermisos::catalogoRapido('marca'));
         abort_unless(Auth::user()?->activo && $this->mostrarModal && $this->mostrarModalCatalogo, 403);
 
         $this->nuevoNombreCatalogo = trim($this->nuevoNombreCatalogo);
@@ -405,6 +421,10 @@ class Index extends Component
 
     public function guardarTinta(): void
     {
+        Gate::authorize($this->tintaId === null ? 'inventario.tintas.crear' : 'inventario.tintas.editar');
+        if ($this->tintaId === null && ! $this->activoTinta) {
+            Gate::authorize('inventario.tintas.desactivar');
+        }
         $this->validate();
 
         $esCreacion = $this->tintaId === null;
@@ -556,6 +576,9 @@ class Index extends Component
                     'activo',
                 ]);
             } else {
+                if ((bool) $tinta->activo !== (bool) $datos['activo']) {
+                    Gate::authorize($datos['activo'] ? 'inventario.tintas.activar' : 'inventario.tintas.desactivar');
+                }
                 $tinta->fill($datos);
 
                 RegistrarAuditoria::guardarActualizacion($tinta);
@@ -585,6 +608,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $tinta->activo;
+            Gate::authorize($estadoAnterior ? 'inventario.tintas.desactivar' : 'inventario.tintas.activar');
 
             $nuevoEstado = ! $estadoAnterior;
 
@@ -615,6 +639,7 @@ class Index extends Component
 
     public function verTinta(int $id): void
     {
+        Gate::authorize('inventario.tintas.detalle');
         abort_unless(Auth::user()?->activo, 403);
 
         $this->tintaDetalleId = Tinta::query()->findOrFail($id, ['id'])->id;
@@ -629,6 +654,10 @@ class Index extends Component
 
     public function render(TintasTable $table, HistorialMovimientosTable $historial): View
     {
+        if ($this->mostrarModal) {
+            Gate::authorize($this->tintaId === null ? 'inventario.tintas.crear' : 'inventario.tintas.editar');
+        }
+
         $dateRange = ['desde' => $this->desde, 'hasta' => $this->hasta];
         $dateErrors = Validator::make($dateRange, [
             'desde' => ['nullable', 'date_format:Y-m-d'],
@@ -667,10 +696,11 @@ class Index extends Component
         $tintaDetalle = null;
         $movimientosTinta = null;
         if ($this->tintaDetalleId !== null) {
+            Gate::authorize('inventario.tintas.detalle');
             abort_unless(Auth::user()?->activo, 403);
 
             $tintaDetalle = $table->query([])->with('creador:id,name')->find($this->tintaDetalleId);
-            if ($tintaDetalle !== null) {
+            if ($tintaDetalle !== null && Gate::allows('inventario.tintas.historial')) {
                 $movimientosTinta = $historial->inkTimeline($tintaDetalle->id);
             }
         }

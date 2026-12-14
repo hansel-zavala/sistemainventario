@@ -3,13 +3,15 @@
     <x-page-header class="mb-6" section="Gestión de inventario" icon="tools"
         title="Herramientas" description="Registro y control de herramientas del Departamento de Informática.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="crearHerramienta"
-                class="primary-button"
-            >
-                + Nueva herramienta
-            </button>
+            @if (auth()->user()->can('inventario.herramientas.crear'))
+                <button
+                    type="button"
+                    wire:click="crearHerramienta"
+                    class="primary-button"
+                >
+                    + Nueva herramienta
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -50,11 +52,13 @@
         :collapsible-filters="true"
         :active-filter-count="(count($activeFilters)) + (int) ($desde !== '') + (int) ($hasta !== '')"
     >
-        <x-slot:export>
-            <x-table-export id="herramientas" :action="route('inventario.herramientas.exportar')"
-                :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="['filtroEstado' => $filtroEstado, 'filtroTipo' => $filtroTipo, 'desde' => $desde, 'hasta' => $hasta]" />
-        </x-slot:export>
+        @if (auth()->user()->can('inventario.herramientas.exportar'))
+            <x-slot:export>
+                <x-table-export id="herramientas" :action="route('inventario.herramientas.exportar')"
+                    :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="['filtroEstado' => $filtroEstado, 'filtroTipo' => $filtroTipo, 'desde' => $desde, 'hasta' => $hasta]" />
+            </x-slot:export>
+        @endif
         <x-slot:filters>
             @foreach ($filterFields as $name => $field)
                 <x-searchable-select wire:key="herramientas-filter-{{ $name }}" id="herramientas-filter-{{ $name }}"
@@ -84,8 +88,8 @@
 
         @forelse ($herramientas as $herramienta)
 
-            <tr wire:key="herramientas-row-{{ $herramienta->id }}" wire:click="verHerramienta({{ $herramienta->id }})"
-                class="cursor-pointer hover:bg-table-hover focus-within:bg-table-hover">
+            <tr wire:key="herramientas-row-{{ $herramienta->id }}" @can('inventario.herramientas.detalle') wire:click="verHerramienta({{ $herramienta->id }})" @endcan
+                @class(['cursor-pointer hover:bg-table-hover focus-within:bg-table-hover' => auth()->user()->can('inventario.herramientas.detalle')])>
 
                 @if (in_array('nombre', $visibleColumns, true))
                 <td wire:key="herramientas-cell-{{ $herramienta->id }}-nombre" class="px-5 py-4">
@@ -268,15 +272,21 @@
                 <td class="cursor-default px-4 py-2 text-right">
 
                     <div class="flex justify-end gap-1">
-                        <button type="button" id="ver-herramienta-{{ $herramienta->id }}" wire:click.stop="verHerramienta({{ $herramienta->id }})"
-                            aria-haspopup="dialog" class="icon-button" title="Ver herramienta" aria-label="Ver herramienta {{ $herramienta->nombre }}"><x-icon name="eye" /></button>
-                        <button type="button" wire:click.stop="editarHerramienta({{ $herramienta->id }})" class="icon-button text-accent-ink"
-                            title="Editar herramienta" aria-label="Editar herramienta {{ $herramienta->nombre }}"><x-icon name="edit" /></button>
-                        <button type="button" wire:click.stop="cambiarEstado({{ $herramienta->id }})" wire:loading.attr="disabled"
-                            wire:confirm="¿Desea {{ $herramienta->activo ? 'desactivar' : 'activar' }} la herramienta {{ $herramienta->nombre }}?"
-                            class="icon-button {{ $herramienta->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                            title="{{ $herramienta->activo ? 'Desactivar herramienta' : 'Activar herramienta' }}"
-                            aria-label="{{ $herramienta->activo ? 'Desactivar' : 'Activar' }} herramienta {{ $herramienta->nombre }}"><x-icon name="power" /></button>
+                        @if (auth()->user()->can('inventario.herramientas.detalle'))
+                            <button type="button" id="ver-herramienta-{{ $herramienta->id }}" wire:click.stop="verHerramienta({{ $herramienta->id }})"
+                                aria-haspopup="dialog" class="icon-button" title="Ver herramienta" aria-label="Ver herramienta {{ $herramienta->nombre }}"><x-icon name="eye" /></button>
+                        @endif
+                        @if (auth()->user()->can('inventario.herramientas.editar'))
+                            <button type="button" wire:click.stop="editarHerramienta({{ $herramienta->id }})" class="icon-button text-accent-ink"
+                                title="Editar herramienta" aria-label="Editar herramienta {{ $herramienta->nombre }}"><x-icon name="edit" /></button>
+                        @endif
+                        @if (auth()->user()->can($herramienta->activo ? 'inventario.herramientas.desactivar' : 'inventario.herramientas.activar'))
+                            <button type="button" wire:click.stop="cambiarEstado({{ $herramienta->id }})" wire:loading.attr="disabled"
+                                wire:confirm="¿Desea {{ $herramienta->activo ? 'desactivar' : 'activar' }} la herramienta {{ $herramienta->nombre }}?"
+                                class="icon-button {{ $herramienta->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
+                                title="{{ $herramienta->activo ? 'Desactivar herramienta' : 'Activar herramienta' }}"
+                                aria-label="{{ $herramienta->activo ? 'Desactivar' : 'Activar' }} herramienta {{ $herramienta->nombre }}"><x-icon name="power" /></button>
+                        @endif
                     </div>
 
                 </td>

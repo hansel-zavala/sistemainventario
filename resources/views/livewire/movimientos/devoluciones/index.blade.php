@@ -61,10 +61,12 @@
                 </label>
             @endforeach
         </x-slot:filters>
-        <x-slot:export>
-            <x-table-export id="devoluciones" :action="route('movimientos.devoluciones.exportar')" :buscar="$buscar"
-                :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
-        </x-slot:export>
+        @if (auth()->user()->can('movimientos.devoluciones.exportar'))
+            <x-slot:export>
+                <x-table-export id="devoluciones" :action="route('movimientos.devoluciones.exportar')" :buscar="$buscar"
+                    :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
+            </x-slot:export>
+        @endif
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
                 <span id="devoluciones-filter-error" class="text-red-700">{{ $filterErrors->first() }}</span>

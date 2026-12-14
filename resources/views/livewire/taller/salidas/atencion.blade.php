@@ -2,6 +2,8 @@
     @if ($servicio !== null)
         @include('livewire.taller.salidas.formulario')
     @else
-        <a href="{{ route('taller.atencion.index') }}" class="secondary-button">Volver a atenciones</a>
+        @if (auth()->user()->can('taller.ingresos.ver'))
+            <a href="{{ route('taller.atencion.index') }}" class="secondary-button">Volver a atenciones</a>
+        @endif
     @endif
 </div>

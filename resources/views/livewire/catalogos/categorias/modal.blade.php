@@ -64,7 +64,7 @@
                 </h3>
 
                 <label for="categoria-activa" class="group flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-3 hover:border-accent/40 has-checked:border-accent/25 has-checked:bg-accent-soft">
-                    <input id="categoria-activa" type="checkbox" wire:model="activoCategoria" @checked($activoCategoria)
+                    <input id="categoria-activa" type="checkbox" wire:model="activoCategoria" @disabled(! auth()->user()->can($activoCategoria ? 'catalogos.categorias.desactivar' : 'catalogos.categorias.activar')) @checked($activoCategoria)
                         aria-labelledby="categoria-activa-etiqueta"
                         aria-describedby="categoria-activa-ayuda{{ $errors->has('activoCategoria') ? ' categoria-activa-error' : '' }}"
                         @error('activoCategoria') aria-invalid="true" @enderror class="peer sr-only">

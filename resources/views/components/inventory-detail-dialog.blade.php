@@ -1,10 +1,11 @@
-@props(['id', 'trigger', 'title', 'description', 'label', 'icon', 'badge', 'badgeTone', 'editAction', 'editLabel', 'showTechnicalHistory' => true])
+@props(['modulo', 'id', 'trigger', 'title', 'description', 'label', 'icon', 'badge', 'badgeTone', 'editAction', 'editLabel', 'showTechnicalHistory' => true])
 
 @php
+    $showTechnicalHistory = $showTechnicalHistory && isset($tecnico) && auth()->user()->can('taller.ingresos.detalle') && auth()->user()->can($modulo.'.historial');
     $pestanas = [
         'general' => 'Información general',
         ...($showTechnicalHistory ? ['tecnico' => 'Historial técnico'] : []),
-        'movimientos' => 'Movimientos',
+        ...(isset($movimientos) ? ['movimientos' => 'Movimientos'] : []),
     ];
     $claseEstado = match ($badgeTone) {
         'positive' => 'bg-green-100 text-green-800',
@@ -49,7 +50,7 @@
 
         <div role="tablist" aria-label="{{ $label }}" @class(['mt-3 grid gap-1 sm:gap-2', 'grid-cols-3' => $showTechnicalHistory, 'grid-cols-2' => ! $showTechnicalHistory])
             x-on:keydown.left.prevent="moveTab($event, -1)" x-on:keydown.right.prevent="moveTab($event, 1)"
-            x-on:keydown.home.prevent="$refs.general.focus()" x-on:keydown.end.prevent="$refs.movimientos.focus()">
+            x-on:keydown.home.prevent="$refs.general.focus()" x-on:keydown.end.prevent="$refs.{{ array_key_last($pestanas) }}.focus()">
             @foreach ($pestanas as $clave => $etiqueta)
                 <button type="button" id="{{ $id }}-tab-{{ $clave }}" role="tab" x-ref="{{ $clave }}"
                     aria-controls="{{ $id }}-panel-{{ $clave }}" x-bind:aria-selected="tab === '{{ $clave }}'"
@@ -75,16 +76,22 @@
         </div>
         @endif
 
-        <div id="{{ $id }}-panel-movimientos" role="tabpanel" aria-labelledby="{{ $id }}-tab-movimientos"
-            x-show="tab === 'movimientos'" style="display: none" tabindex="0" class="px-4 py-5 sm:px-5">
-            {{ $movimientos }}
-        </div>
+        @if (isset($movimientos))
+            <div id="{{ $id }}-panel-movimientos" role="tabpanel" aria-labelledby="{{ $id }}-tab-movimientos"
+                x-show="tab === 'movimientos'" style="display: none" tabindex="0" class="px-4 py-5 sm:px-5">
+                {{ $movimientos }}
+            </div>
+        @endif
     </div>
 
     <footer class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-canvas/50 px-4 py-3 sm:px-5">
-        <button type="button" wire:click="{{ $editAction }}" wire:loading.attr="disabled" wire:target="{{ $editAction }}"
-            class="secondary-button rounded-full"><x-icon name="edit" class="size-4" /> {{ $editLabel }}</button>
-        <button type="button" x-show="tab !== 'movimientos'" x-on:click="tab = 'movimientos'; $refs.movimientos.focus()"
-            class="primary-button rounded-full"><x-icon name="movements" class="size-4" /> Ver movimientos</button>
+        @if (auth()->user()->can($modulo.'.editar'))
+            <button type="button" wire:click="{{ $editAction }}" wire:loading.attr="disabled" wire:target="{{ $editAction }}"
+                class="secondary-button rounded-full"><x-icon name="edit" class="size-4" /> {{ $editLabel }}</button>
+        @endif
+        @if (isset($movimientos))
+            <button type="button" x-show="tab !== 'movimientos'" x-on:click="tab = 'movimientos'; $refs.movimientos.focus()"
+                class="primary-button rounded-full"><x-icon name="movements" class="size-4" /> Ver movimientos</button>
+        @endif
     </footer>
 </dialog>

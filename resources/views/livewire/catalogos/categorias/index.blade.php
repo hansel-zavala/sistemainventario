@@ -3,13 +3,15 @@
     <x-page-header class="mb-6" section="Catálogos" icon="tag"
         title="Categorías" description="Administración de categorías del inventario.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="crearCategoria"
-                class="primary-button"
-            >
-                + Nueva categoría
-            </button>
+            @if (auth()->user()->can('catalogos.categorias.crear'))
+                <button
+                    type="button"
+                    wire:click="crearCategoria"
+                    class="primary-button"
+                >
+                    + Nueva categoría
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -45,11 +47,13 @@
         :collapsible-filters="true"
         :active-filter-count="count($activeFilters)"
     >
-        <x-slot:export>
-            <x-table-export id="categorias" :action="route('catalogos.categorias.exportar')"
-                :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado, 'filtroTipo' => $filtroTipo]" />
-        </x-slot:export>
+        @if (auth()->user()->can('catalogos.categorias.exportar'))
+            <x-slot:export>
+                <x-table-export id="categorias" :action="route('catalogos.categorias.exportar')"
+                    :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado, 'filtroTipo' => $filtroTipo]" />
+            </x-slot:export>
+        @endif
         <x-slot:filters>
             @foreach ($filterFields as $name => $field)
                 <x-searchable-select wire:key="categorias-filter-{{ $name }}" id="categorias-filter-{{ $name }}"
@@ -90,13 +94,17 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     <div class="flex justify-end gap-1">
-                        <button type="button" wire:click="editarCategoria({{ $categoria->id }})" class="icon-button text-accent-ink"
-                            title="Editar categoría" aria-label="Editar categoría {{ $categoria->nombre }}"><x-icon name="edit" /></button>
-                        <button type="button" wire:click="cambiarEstado({{ $categoria->id }})" wire:loading.attr="disabled"
-                            wire:confirm="¿Desea {{ $categoria->activo ? 'desactivar' : 'activar' }} la categoría {{ $categoria->nombre }}?"
-                            class="icon-button {{ $categoria->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                            title="{{ $categoria->activo ? 'Desactivar categoría' : 'Activar categoría' }}"
-                            aria-label="{{ $categoria->activo ? 'Desactivar' : 'Activar' }} categoría {{ $categoria->nombre }}"><x-icon name="power" /></button>
+                        @if (auth()->user()->can('catalogos.categorias.editar'))
+                            <button type="button" wire:click="editarCategoria({{ $categoria->id }})" class="icon-button text-accent-ink"
+                                title="Editar categoría" aria-label="Editar categoría {{ $categoria->nombre }}"><x-icon name="edit" /></button>
+                        @endif
+                        @if (auth()->user()->can($categoria->activo ? 'catalogos.categorias.desactivar' : 'catalogos.categorias.activar'))
+                            <button type="button" wire:click="cambiarEstado({{ $categoria->id }})" wire:loading.attr="disabled"
+                                wire:confirm="¿Desea {{ $categoria->activo ? 'desactivar' : 'activar' }} la categoría {{ $categoria->nombre }}?"
+                                class="icon-button {{ $categoria->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
+                                title="{{ $categoria->activo ? 'Desactivar categoría' : 'Activar categoría' }}"
+                                aria-label="{{ $categoria->activo ? 'Desactivar' : 'Activar' }} categoría {{ $categoria->nombre }}"><x-icon name="power" /></button>
+                        @endif
                     </div>
                 </td>
             </tr>

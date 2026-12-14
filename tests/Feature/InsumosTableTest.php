@@ -31,7 +31,7 @@ class InsumosTableTest extends TestCase
     {
         $item = Insumo::factory()->create(['nombre' => 'Cable', 'observaciones' => 'Reservado para la instalación de red.']);
 
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->assertSee('insumos.visibleColumns', false)->assertSee('Columnas')->assertSee('Exportar')
             ->assertSee(route('inventario.insumos.exportar'))
             ->assertSee('insumos-heading-stock_minimo', false)->assertSee('insumos-heading-marca', false)
@@ -45,7 +45,7 @@ class InsumosTableTest extends TestCase
 
     public function test_supply_movements_paginate_stock_and_audit_history_only_for_the_selected_supply(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $item = Insumo::factory()->create();
         $other = Insumo::factory()->create();
 
@@ -76,7 +76,7 @@ class InsumosTableTest extends TestCase
 
     public function test_quick_unit_creation_preserves_the_supply_and_selects_the_new_unit(): void
     {
-        $component = Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        $component = Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->call('crearInsumo')->set('nombre', 'Cable de red')->set('cantidadActual', '2.5')
             ->call('abrirModalCatalogo', 'unidad_medida')->assertSee('Permite cantidades decimales')
             ->set('nuevoNombreCatalogo', 'Metro de cable')->set('nuevoNombrePluralUnidad', 'Metros de cable')
@@ -93,7 +93,7 @@ class InsumosTableTest extends TestCase
     {
         Insumo::factory()->create(['nombre' => 'Cable']);
 
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->call('setVisibleColumns', ['nombre'])
             ->assertDontSee('insumos-heading-cantidad_actual', false)->assertSee('Acciones')->assertSee('Cable')
             ->call('toggleColumn', 'nombre')->assertSet('visibleColumns', ['nombre'])
@@ -108,7 +108,7 @@ class InsumosTableTest extends TestCase
         $a = Insumo::factory()->create(['nombre' => 'Alpha', $column => 10]);
         $z = Insumo::factory()->create(['nombre' => 'Zulu', $column => 2.5]);
 
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->assertViewHas('insumos', fn ($rows): bool => $rows->first()->id === $a->id)
             ->call('setPage', 2)->call('sortBy', $column)->assertSet('paginators.page', 1)
             ->assertViewHas('insumos', fn ($rows): bool => $rows->first()->id === $z->id)
@@ -127,7 +127,7 @@ class InsumosTableTest extends TestCase
         $z->update(['marca_id' => Marca::create(['nombre' => 'Zulu', 'creado_por' => $z->creado_por])->id]);
         $a->update(['marca_id' => Marca::create(['nombre' => 'Alpha', 'creado_por' => $a->creado_por])->id]);
 
-        $component = Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class);
+        $component = Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class);
         foreach (['categoria', 'marca', 'activo'] as $column) {
             $component->call('sortBy', $column)->assertSet('sortDirection', 'asc')
                 ->assertViewHas('insumos', fn ($rows): bool => $rows->first()->id === $a->id)
@@ -142,7 +142,7 @@ class InsumosTableTest extends TestCase
         $ties = Insumo::factory()->count(10)->create(['cantidad_actual' => 5]);
         $last = Insumo::factory()->create(['cantidad_actual' => 20]);
 
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->call('sortBy', 'cantidad_actual')
             ->assertViewHas('insumos', fn ($rows): bool => $rows->total() === 12 && $rows->first()->id === $first->id)
             ->call('sortBy', 'cantidad_actual')
@@ -156,7 +156,7 @@ class InsumosTableTest extends TestCase
         $item = Insumo::factory()->create(['cantidad_actual' => 1, 'stock_minimo' => 2]);
         $item->unidadMedida->update(['nombre_singular' => 'unidad', 'nombre_plural' => 'unidades']);
 
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->assertSee('Stock bajo')->assertSee('unidad')->assertSee('unidades')->assertSee('—')
             ->call('setVisibleColumns', ['cantidad_actual'])->assertSee('Stock bajo')
             ->assertDontSee('insumos-heading-stock_minimo', false);
@@ -169,7 +169,7 @@ class InsumosTableTest extends TestCase
         $match->update(['marca_id' => Marca::create(['nombre' => 'Acme', 'creado_por' => $match->creado_por])->id]);
         Insumo::factory()->create(['nombre' => 'Other', 'activo' => false]);
 
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->set('buscar', 'Network')->set('filtroEstado', 'activo')
             ->assertSee('aria-controls="insumos-filters"', false)->assertSee('Filtros, 1 activo')
             ->assertSee('Estado: Activos')->assertSee('Mostrando 1 de 1 insumos encontrados')
@@ -191,7 +191,7 @@ class InsumosTableTest extends TestCase
     {
         $item = Insumo::factory()->create(['cantidad_actual' => 4.5]);
 
-        $component = Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        $component = Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->call('cambiarEstado', $item->id)->assertSee('Insumo desactivado correctamente.');
         $this->assertDatabaseHas('insumos', ['id' => $item->id, 'activo' => false, 'cantidad_actual' => 4.5]);
         $this->assertDatabaseHas('auditorias', ['modelo' => Insumo::class, 'registro_id' => $item->id, 'accion' => 'desactivacion']);
@@ -204,7 +204,7 @@ class InsumosTableTest extends TestCase
     #[TestWith(['toggleColumn'])]
     public function test_unknown_columns_are_rejected(string $method): void
     {
-        Livewire::actingAs(User::factory()->create(['activo' => true]))->test(Index::class)
+        Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
             ->call($method, 'unknown')->assertStatus(422);
     }
 }

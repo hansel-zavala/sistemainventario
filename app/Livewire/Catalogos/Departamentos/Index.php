@@ -7,7 +7,9 @@ use App\Services\DepartamentosTable;
 use App\Services\RegistrarAuditoria;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -23,6 +25,11 @@ class Index extends Component
     public string $sortColumn = '';
 
     public string $sortDirection = '';
+
+    public function boot(): void
+    {
+        Gate::authorize('catalogos.departamentos.ver');
+    }
 
     public function setVisibleColumns(array $columns): void
     {
@@ -71,8 +78,10 @@ class Index extends Component
 
     public string $filtroEstado = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
+    #[Locked]
     public ?int $departamentoId = null;
 
     public string $nombre = '';
@@ -93,6 +102,7 @@ class Index extends Component
 
     public function crearDepartamento(): void
     {
+        Gate::authorize('catalogos.departamentos.crear');
         $this->resetFormulario();
 
         $this->mostrarModal = true;
@@ -100,6 +110,7 @@ class Index extends Component
 
     public function editarDepartamento(int $id): void
     {
+        Gate::authorize('catalogos.departamentos.editar');
         $departamento = Departamento::findOrFail($id);
 
         $this->departamentoId = $departamento->id;
@@ -163,6 +174,10 @@ class Index extends Component
 
     public function guardarDepartamento(): void
     {
+        Gate::authorize($this->departamentoId === null ? 'catalogos.departamentos.crear' : 'catalogos.departamentos.editar');
+        if ($this->departamentoId === null && ! $this->activoDepartamento) {
+            Gate::authorize('catalogos.departamentos.desactivar');
+        }
         $this->validate();
 
         $nombreNormalizado = trim($this->nombre);
@@ -231,6 +246,9 @@ class Index extends Component
                     'activo',
                 ]);
             } else {
+                if ((bool) $departamento->activo !== (bool) $datos['activo']) {
+                    Gate::authorize($datos['activo'] ? 'catalogos.departamentos.activar' : 'catalogos.departamentos.desactivar');
+                }
                 $departamento->fill($datos);
                 RegistrarAuditoria::guardarActualizacion($departamento);
             }
@@ -272,6 +290,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $departamento->activo;
+            Gate::authorize($estadoAnterior ? 'catalogos.departamentos.desactivar' : 'catalogos.departamentos.activar');
             $nuevoEstado = ! $estadoAnterior;
 
             /* Actualizar estado */
@@ -301,6 +320,10 @@ class Index extends Component
 
     public function render()
     {
+        if ($this->mostrarModal) {
+            Gate::authorize($this->departamentoId === null ? 'catalogos.departamentos.crear' : 'catalogos.departamentos.editar');
+        }
+
         $departamentos = app(DepartamentosTable::class)->query([
             'buscar' => $this->buscar,
             'filtroEstado' => $this->filtroEstado,

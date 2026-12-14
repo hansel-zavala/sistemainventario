@@ -26,7 +26,7 @@ class RecargasTableTest extends TestCase
 
     public function test_refill_filters_search_order_and_exports_stay_in_sync(): void
     {
-        $user = User::factory()->create(['name' => 'Ana Técnica', 'activo' => true]);
+        $user = User::factory()->conRol()->create(['name' => 'Ana Técnica', 'activo' => true]);
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
         $printer = Equipo::factory()->create(['numero_inventario' => 'IMP-42', 'activo' => false]);
         $black = Tinta::factory()->create(['nombre' => 'Referencia negra', 'color' => 'Negro', 'activo' => false]);
@@ -65,7 +65,7 @@ class RecargasTableTest extends TestCase
 
     public function test_refill_registration_still_consumes_ink_and_appears_in_the_list(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $printer = Equipo::factory()->create();
         $printer->tipoEquipo->update(['nombre' => 'Impresora']);
         $ink = Tinta::factory()->create(['nombre' => 'Tinta de prueba', 'botellas_completas' => 2, 'porcentaje_botella_abierta' => 0]);
@@ -86,7 +86,7 @@ class RecargasTableTest extends TestCase
 
     public function test_refill_preview_warns_when_one_color_exceeds_the_final_level_limit(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $black = Tinta::factory()->create(['color' => 'Negro']);
         $magenta = Tinta::factory()->create(['color' => 'Magenta']);
 
@@ -103,7 +103,7 @@ class RecargasTableTest extends TestCase
 
     public function test_refill_with_two_inks_shows_all_levels_in_each_row(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $printer = Equipo::factory()->create();
         $refill = RecargaTinta::create([
             'equipo_id' => $printer->id,
@@ -130,7 +130,7 @@ class RecargasTableTest extends TestCase
     #[DataProvider('multiInkPreviews')]
     public function test_multi_ink_refill_shows_levels_in_the_preview_and_for_all_inks_in_the_detail(int $inkCount, int $previewCount, array $remainingNotice): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $printer = Equipo::factory()->create();
         $refill = RecargaTinta::create([
             'equipo_id' => $printer->id,

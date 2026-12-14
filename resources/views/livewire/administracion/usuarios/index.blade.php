@@ -5,13 +5,15 @@
     <x-page-header class="mb-6" section="Administración" icon="users"
         title="Usuarios" description="Administración de usuarios del sistema.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="crearUsuario"
-                class="primary-button"
-            >
-                + Nuevo usuario
-            </button>
+            @if (auth()->user()->can('usuarios.crear'))
+                <button
+                    type="button"
+                    wire:click="crearUsuario"
+                    class="primary-button"
+                >
+                    + Nuevo usuario
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -48,11 +50,13 @@
         :collapsible-filters="true"
         :active-filter-count="count($activeFilters)"
     >
-        <x-slot:export>
-            <x-table-export id="usuarios" :action="route('administracion.usuarios.exportar')"
-                :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :visible-columns="$visibleColumns" :export-filters="['estado' => $estado, 'rol' => $rol]" />
-        </x-slot:export>
+        @if (auth()->user()->can('usuarios.exportar'))
+            <x-slot:export>
+                <x-table-export id="usuarios" :action="route('administracion.usuarios.exportar')"
+                    :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :visible-columns="$visibleColumns" :export-filters="['estado' => $estado, 'rol' => $rol]" />
+            </x-slot:export>
+        @endif
         <x-slot:filters>
             @foreach ($filterFields as $name => $field)
                 <x-searchable-select wire:key="usuarios-filter-{{ $name }}" id="usuarios-filter-{{ $name }}"
@@ -96,8 +100,10 @@
                 <td class="px-4 py-2 text-right">
                     @if (auth()->user()->puedeEditarUsuario($usuario))
                         <div class="flex justify-end gap-1">
-                            <button type="button" wire:click="editarUsuario({{ $usuario->id }})" class="icon-button text-accent-ink"
-                                title="Editar usuario" aria-label="Editar usuario {{ $usuario->name }}"><x-icon name="edit" /></button>
+                            @if (auth()->user()->can('usuarios.editar'))
+                                <button type="button" wire:click="editarUsuario({{ $usuario->id }})" class="icon-button text-accent-ink"
+                                    title="Editar usuario" aria-label="Editar usuario {{ $usuario->name }}"><x-icon name="edit" /></button>
+                            @endif
                         </div>
                     @endif
                 </td>

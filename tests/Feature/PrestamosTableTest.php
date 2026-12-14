@@ -28,7 +28,7 @@ class PrestamosTableTest extends TestCase
     public function test_history_and_export_share_asset_destination_date_and_state_filters(): void
     {
         $this->travelTo(now()->setDate(2026, 11, 16));
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
         $archive = Departamento::factory()->create(['nombre' => 'Archivo histórico', 'activo' => false]);
         $office = Departamento::factory()->create();
@@ -65,7 +65,7 @@ class PrestamosTableTest extends TestCase
 
     public function test_history_paginates_by_loan_and_resets_when_order_changes(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $department = Departamento::factory()->create();
         foreach (range(1, 11) as $day) {
             $this->loan($user, $department, sprintf('2026-11-%02d 00:00:00', $day), 'Registro '.$day);
@@ -79,7 +79,7 @@ class PrestamosTableTest extends TestCase
     public function test_new_loan_shows_available_stock_and_records_the_selected_return_time(): void
     {
         $this->travelTo(now()->setDate(2026, 11, 16)->setTime(10, 0));
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $department = Departamento::factory()->create();
         $unit = UnidadMedida::factory()->create([
             'nombre_singular' => 'Metro', 'nombre_plural' => 'Metros', 'permite_decimales' => true,
@@ -115,7 +115,7 @@ class PrestamosTableTest extends TestCase
     public function test_active_loan_card_shows_pending_units_and_all_asset_details(): void
     {
         $this->travelTo(now()->setDate(2026, 11, 9)->setTime(12, 0));
-        $user = User::factory()->create(['name' => 'Usuario de inventario', 'activo' => true]);
+        $user = User::factory()->conRol()->create(['name' => 'Usuario de inventario', 'activo' => true]);
         $department = Departamento::factory()->create(['nombre' => 'Archivo']);
         $tool = Herramienta::factory()->create(['nombre' => 'Taladro de banco', 'tipo_control' => 'cantidad', 'codigo_interno' => 'HT-042']);
         $equipment = Equipo::factory()->create(['modelo' => 'Equipo de prueba', 'numero_inventario' => 'EQ-HIST-42']);
@@ -141,7 +141,7 @@ class PrestamosTableTest extends TestCase
     public function test_completed_loan_card_summarizes_the_single_returned_asset(): void
     {
         $this->travelTo(now()->setDate(2026, 11, 16));
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $department = Departamento::factory()->create();
         $tool = Herramienta::factory()->create(['nombre' => 'Martillo', 'codigo_interno' => 'MAR-02']);
         $loan = $this->loan($user, $department, '2026-11-08 08:34:00', 'Entrega completada.');

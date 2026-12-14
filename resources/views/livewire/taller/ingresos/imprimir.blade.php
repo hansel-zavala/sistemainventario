@@ -37,10 +37,14 @@
 </head>
 <body>
     <div class="acciones">
-        <a href="{{ route('taller.ingresos.ver', $ingreso) }}">Volver al ingreso</a>
+        @if (auth()->user()->can('taller.ingresos.detalle'))
+            <a href="{{ route('taller.ingresos.ver', $ingreso) }}">Volver al ingreso</a>
+        @endif
         <button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
         @if ($ingreso->firmado())
-            <a href="{{ route('taller.ingresos.firmado', $ingreso) }}">Descargar hoja firmada</a>
+            @if (auth()->user()->can('taller.ingresos.descargar-firmado'))
+                <a href="{{ route('taller.ingresos.firmado', $ingreso) }}">Descargar hoja firmada</a>
+            @endif
         @endif
     </div>
 

@@ -3,7 +3,9 @@
         :title="$ingreso?->folio ? 'Atención '.$ingreso->folio : ($ingreso ? 'Borrador de atención' : 'Nueva atención')"
         :description="$ingreso ? trim(($ingreso->tipo_equipo ?? '').' '.($ingreso->marca ?? '')) : null">
         <x-slot:actions>
-            <a href="{{ route('taller.atencion.index') }}" class="secondary-button">Volver a atenciones</a>
+            @if (auth()->user()->can('taller.ingresos.ver'))
+                <a href="{{ route('taller.atencion.index') }}" class="secondary-button">Volver a atenciones</a>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -28,8 +30,10 @@
                         @endif
                     </span>
                     @if (! $actual && $disponible)
-                        <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => $clave]) }}"
-                            class="mt-2 inline-flex min-h-7 items-center rounded text-sm font-semibold text-accent-ink underline-offset-4 hover:underline">{{ $nombre }}</a>
+                        @if (auth()->user()->can('taller.ingresos.detalle'))
+                            <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => $clave]) }}"
+                                class="mt-2 inline-flex min-h-7 items-center rounded text-sm font-semibold text-accent-ink underline-offset-4 hover:underline">{{ $nombre }}</a>
+                        @endif
                     @else
                         <span class="mt-2 flex min-h-7 items-center justify-center text-sm font-semibold">{{ $nombre }}</span>
                     @endif
@@ -58,9 +62,11 @@
         <section aria-labelledby="servicio-atencion" class="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
             <h2 id="servicio-atencion" class="text-lg font-semibold">Servicio</h2>
             <p class="text-sm text-muted">Hoja de servicio {{ $servicio->folio() }}.</p>
-            <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="secondary-button rounded-full">
-                <x-icon name="printer" class="size-4" /> Imprimir hoja de servicio
-            </a>
+            @if (auth()->user()->can('taller.servicio.imprimir'))
+                <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="secondary-button rounded-full">
+                    <x-icon name="printer" class="size-4" /> Imprimir hoja de servicio
+                </a>
+            @endif
         </section>
 
         @if ($puedeCambiarDecision)
@@ -77,17 +83,23 @@
         @endif
     @elseif ($etapaActual === 'diagnostico' && $diagnostico === null)
         <div class="flex justify-end">
-            <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="secondary-button">Cambiar decisión</a>
+            @if (auth()->user()->can('taller.ingresos.detalle') && auth()->user()->can('taller.servicio.decidir-diagnostico'))
+                <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="secondary-button">Cambiar decisión</a>
+            @endif
         </div>
         <livewire:taller.diagnostico.index :servicio-atencion="$servicio" :key="'atencion-diagnostico-'.$servicio->id" />
     @elseif ($etapaActual === 'diagnostico')
         <section aria-labelledby="diagnostico-atencion" class="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
             <h2 id="diagnostico-atencion" class="text-lg font-semibold">Diagnóstico</h2>
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('taller.diagnostico.imprimir', $servicio) }}" class="secondary-button rounded-full">Ver diagnóstico</a>
-                <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'pase']) }}" class="primary-button">
-                    Continuar a Pase de salida <x-icon name="arrow-right" class="size-4" />
-                </a>
+                @if (auth()->user()->can('taller.diagnostico.imprimir'))
+                    <a href="{{ route('taller.diagnostico.imprimir', $servicio) }}" class="secondary-button rounded-full">Ver diagnóstico</a>
+                @endif
+                @if (auth()->user()->can('taller.ingresos.detalle') && isset($etapas['pase']))
+                    <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'pase']) }}" class="primary-button">
+                        Continuar a Pase de salida <x-icon name="arrow-right" class="size-4" />
+                    </a>
+                @endif
             </div>
         </section>
     @elseif ($etapaActual === 'documentos')
@@ -95,7 +107,9 @@
     @elseif ($pase === null)
         @if ($puedeCambiarDecision)
             <div class="flex justify-end">
-                <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="secondary-button">Cambiar decisión</a>
+                @if (auth()->user()->can('taller.ingresos.detalle') && auth()->user()->can('taller.servicio.decidir-diagnostico'))
+                    <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'servicio']) }}" class="secondary-button">Cambiar decisión</a>
+                @endif
             </div>
         @endif
         <livewire:taller.salidas.index :servicio-atencion="$servicio" :key="'atencion-pase-'.$servicio->id" />
@@ -106,13 +120,19 @@
                 <x-icon name="check" class="size-4" /> Atención completada.
             </p>
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'documentos']) }}" class="primary-button">
-                    Ver documentos <x-icon name="arrow-right" class="size-4" />
-                </a>
-                <a href="{{ route('taller.salidas.imprimir', $pase) }}" target="_blank" rel="noopener" class="secondary-button rounded-full">
-                    <x-icon name="printer" class="size-4" /> Imprimir pase de salida
-                </a>
-                <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="secondary-button rounded-full">Imprimir hoja de servicio</a>
+                @if (auth()->user()->can('taller.ingresos.detalle'))
+                    <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingreso, 'etapa' => 'documentos']) }}" class="primary-button">
+                        Ver documentos <x-icon name="arrow-right" class="size-4" />
+                    </a>
+                @endif
+                @if (auth()->user()->can('taller.pases.imprimir'))
+                    <a href="{{ route('taller.salidas.imprimir', $pase) }}" target="_blank" rel="noopener" class="secondary-button rounded-full">
+                        <x-icon name="printer" class="size-4" /> Imprimir pase de salida
+                    </a>
+                @endif
+                @if (auth()->user()->can('taller.servicio.imprimir'))
+                    <a href="{{ route('taller.servicio.imprimir', $servicio) }}" class="secondary-button rounded-full">Imprimir hoja de servicio</a>
+                @endif
             </div>
         </section>
     @endif

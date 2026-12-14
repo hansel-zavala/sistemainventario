@@ -40,7 +40,9 @@
 </head>
 <body>
     <div class="acciones">
-        <a href="{{ route('taller.servicio.index') }}">Volver a Servicio</a>
+        @if (auth()->user()->can('taller.servicio.ver'))
+            <a href="{{ route('taller.servicio.index') }}">Volver a Servicio</a>
+        @endif
         <button type="button" onclick="window.print()">Imprimir las dos copias</button>
     </div>
 

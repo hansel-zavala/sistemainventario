@@ -31,7 +31,7 @@ class EntradasTableTest extends TestCase
 
     public function test_article_search_and_type_match_on_the_same_detail_and_keep_the_whole_entry(): void
     {
-        $user = User::factory()->create(['name' => 'Ana Responsable', 'activo' => true]);
+        $user = User::factory()->conRol()->create(['name' => 'Ana Responsable', 'activo' => true]);
         $tool = Herramienta::factory()->create(['nombre' => 'Taladro', 'codigo_interno' => 'HT-427']);
         $ink = Tinta::factory()->create(['nombre' => 'Botella Epson', 'color' => 'Cian']);
         $entry = $this->entry($user, '2026-11-02 23:59:59', [['herramienta', $tool->id], ['tinta', $ink->id]], 'Pedido central');
@@ -54,7 +54,7 @@ class EntradasTableTest extends TestCase
     #[TestWith(['print'])]
     public function test_export_includes_every_matching_entry_and_its_complete_details(string $format): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect();
         $item = Insumo::factory()->create(['nombre' => 'Papel carta']);
         $first = $this->entry($user, '2026-11-01 00:00:00', [['insumo', $item->id], ['tinta', 999999]], 'Inicio de mes');
@@ -84,7 +84,7 @@ class EntradasTableTest extends TestCase
 
     public function test_pagination_stays_visible_and_resets_when_the_search_changes(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $item = Insumo::factory()->create(['nombre' => 'Papel carta']);
         for ($index = 0; $index < 11; $index++) {
             $this->entry($user, '2026-11-01 00:00:00', [['insumo', $item->id]]);
@@ -98,7 +98,7 @@ class EntradasTableTest extends TestCase
 
     public function test_invalid_export_range_is_rejected_by_the_server(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect();
 
         $this->getJson(route('movimientos.entradas.exportar', ['desde' => '2026-11-02', 'hasta' => '2026-11-01', 'columns' => ['entrada']]))
@@ -107,7 +107,7 @@ class EntradasTableTest extends TestCase
 
     public function test_new_entry_still_updates_inventory_and_appears_in_the_list(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $item = Insumo::factory()->create(['cantidad_actual' => 10, 'nombre' => 'Papel carta']);
 
         Livewire::actingAs($user)->test(Index::class)->call('nuevaEntrada')
@@ -125,7 +125,7 @@ class EntradasTableTest extends TestCase
 
     public function test_entry_summary_groups_quantities_by_measurement_unit(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $unit = UnidadMedida::factory()->create([
             'nombre_singular' => 'Resma',
             'nombre_plural' => 'Resmas',
@@ -145,7 +145,7 @@ class EntradasTableTest extends TestCase
 
     public function test_entry_with_two_articles_shows_each_type_and_quantity_inline(): void
     {
-        $user = User::factory()->create(['name' => 'Ana Responsable', 'activo' => true]);
+        $user = User::factory()->conRol()->create(['name' => 'Ana Responsable', 'activo' => true]);
         $tool = Herramienta::factory()->create(['nombre' => 'Taladro de banco']);
         $supply = Insumo::factory()->create(['nombre' => 'Cinta de embalaje']);
         $entry = $this->entry($user, '2026-11-02 14:35:00', [
@@ -165,7 +165,7 @@ class EntradasTableTest extends TestCase
 
     public function test_entry_with_four_articles_previews_two_and_keeps_every_article_in_the_detail(): void
     {
-        $user = User::factory()->create(['name' => 'Ana Responsable', 'activo' => true]);
+        $user = User::factory()->conRol()->create(['name' => 'Ana Responsable', 'activo' => true]);
         $tool = Herramienta::factory()->create(['nombre' => 'Taladro de banco']);
         $ink = Tinta::factory()->create(['nombre' => 'Botella Epson', 'color' => 'Cian']);
         $supply = Insumo::factory()->create(['nombre' => 'Cinta de embalaje']);
@@ -195,7 +195,7 @@ class EntradasTableTest extends TestCase
     #[TestWith(['salidas', 'salida', SalidasIndex::class])]
     public function test_movement_order_applies_to_pagination_and_export(string $module, string $type, string $component): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
         $item = Insumo::factory()->create();
         $items = [['insumo', $item->id]];

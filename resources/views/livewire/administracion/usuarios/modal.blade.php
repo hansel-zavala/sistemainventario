@@ -60,49 +60,51 @@
                 </div>
             </section>
 
+            @if (! $editando || auth()->user()->can('usuarios.cambiar-contrasena'))
             <section aria-labelledby="usuario-credenciales" class="space-y-3 px-4 py-4 sm:px-6">
                 <h3 id="usuario-credenciales" class="flex items-center gap-2 text-base font-semibold">
                     <x-icon name="lock" class="size-4 text-muted" /> Credenciales de acceso
                 </h3>
 
-                @foreach (['password' => 'Contraseña', 'password_confirmation' => 'Confirmar contraseña'] as $campo => $etiqueta)
-                    <div wire:key="usuario-{{ $campo }}" x-data="{ visible: false }">
-                        <label for="usuario-{{ $campo }}" class="mb-1 block text-sm font-medium">
-                            {{ $etiqueta }}
-                            @unless ($editando)
-                                <span aria-hidden="true" class="text-red-700">*</span>
-                            @endunless
-                        </label>
-                        <div class="relative">
-                            <input id="usuario-{{ $campo }}" type="password" x-bind:type="visible ? 'text' : 'password'" wire:model="{{ $campo }}"
-                                autocomplete="section-cuenta new-password" @required(! $editando)
-                                @if ($campo === 'password') aria-describedby="usuario-password-ayuda{{ $errors->has('password') ? ' usuario-password-error' : '' }}" @endif
-                                @error($campo) aria-invalid="true" @enderror class="{{ $claseControl }} pr-14">
-                            <button type="button" x-on:click="visible = !visible" x-bind:aria-pressed="visible.toString()" aria-pressed="false"
-                                aria-label="{{ $campo === 'password' ? 'Mostrar contraseña' : 'Mostrar confirmación de contraseña' }}" aria-controls="usuario-{{ $campo }}"
-                                class="icon-button absolute inset-y-0 right-0 rounded-full aria-pressed:bg-accent-soft aria-pressed:text-accent-ink">
-                                <x-icon name="eye" class="size-4" />
-                                <span x-show="visible" style="display: none" aria-hidden="true" class="absolute h-px w-5 rotate-45 bg-current"></span>
-                            </button>
+                    @foreach (['password' => 'Contraseña', 'password_confirmation' => 'Confirmar contraseña'] as $campo => $etiqueta)
+                        <div wire:key="usuario-{{ $campo }}" x-data="{ visible: false }">
+                            <label for="usuario-{{ $campo }}" class="mb-1 block text-sm font-medium">
+                                {{ $etiqueta }}
+                                @unless ($editando)
+                                    <span aria-hidden="true" class="text-red-700">*</span>
+                                @endunless
+                            </label>
+                            <div class="relative">
+                                <input id="usuario-{{ $campo }}" type="password" x-bind:type="visible ? 'text' : 'password'" wire:model="{{ $campo }}"
+                                    autocomplete="section-cuenta new-password" @required(! $editando)
+                                    @if ($campo === 'password') aria-describedby="usuario-password-ayuda{{ $errors->has('password') ? ' usuario-password-error' : '' }}" @endif
+                                    @error($campo) aria-invalid="true" @enderror class="{{ $claseControl }} pr-14">
+                                <button type="button" x-on:click="visible = !visible" x-bind:aria-pressed="visible.toString()" aria-pressed="false"
+                                    aria-label="{{ $campo === 'password' ? 'Mostrar contraseña' : 'Mostrar confirmación de contraseña' }}" aria-controls="usuario-{{ $campo }}"
+                                    class="icon-button absolute inset-y-0 right-0 rounded-full aria-pressed:bg-accent-soft aria-pressed:text-accent-ink">
+                                    <x-icon name="eye" class="size-4" />
+                                    <span x-show="visible" style="display: none" aria-hidden="true" class="absolute h-px w-5 rotate-45 bg-current"></span>
+                                </button>
+                            </div>
+                            @if ($campo === 'password')
+                                <p id="usuario-password-ayuda" class="mt-1 text-xs text-muted">
+                                    {{ $editando ? 'Déjala vacía para conservar la contraseña actual. Si la cambias, usa al menos 8 caracteres.' : 'Usa al menos 8 caracteres.' }}
+                                </p>
+                            @endif
+                            @error($campo)
+                                <p id="usuario-{{ $campo }}-error" class="{{ $claseError }}">{{ $message }}</p>
+                            @enderror
                         </div>
-                        @if ($campo === 'password')
-                            <p id="usuario-password-ayuda" class="mt-1 text-xs text-muted">
-                                {{ $editando ? 'Déjala vacía para conservar la contraseña actual. Si la cambias, usa al menos 8 caracteres.' : 'Usa al menos 8 caracteres.' }}
-                            </p>
-                        @endif
-                        @error($campo)
-                            <p id="usuario-{{ $campo }}-error" class="{{ $claseError }}">{{ $message }}</p>
-                        @enderror
-                    </div>
-                @endforeach
+                    @endforeach
             </section>
+            @endif
 
             <section aria-labelledby="usuario-configuracion" class="space-y-3 px-4 py-4 sm:px-6">
                 <h3 id="usuario-configuracion" class="flex items-center gap-2 text-base font-semibold">
                     <x-icon name="shield" class="size-4 text-muted" /> Configuración de la cuenta
                 </h3>
 
-                <fieldset @error('rolUsuario') aria-describedby="usuario-rol-error" @enderror>
+                <fieldset @disabled(! auth()->user()->can('usuarios.gestionar-roles')) @error('rolUsuario') aria-describedby="usuario-rol-error" @enderror>
                     <legend class="mb-1 text-sm font-medium">Rol del usuario <span aria-hidden="true" class="text-red-700">*</span></legend>
                     <div class="grid gap-2">
                         @foreach ($rolesAsignables as $rolDisponible => $nombreRol)
@@ -132,7 +134,7 @@
 
                 <div>
                     <label for="usuario-activo" class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line px-3 py-2.5 hover:bg-canvas">
-                        <input id="usuario-activo" type="checkbox" wire:model="activoUsuario" @checked($activoUsuario)
+                        <input id="usuario-activo" type="checkbox" wire:model="activoUsuario" @disabled(! auth()->user()->can($activoUsuario ? 'usuarios.desactivar' : 'usuarios.activar')) @checked($activoUsuario)
                             aria-labelledby="usuario-activo-etiqueta" aria-describedby="usuario-activo-ayuda{{ $errors->has('activoUsuario') ? ' usuario-activo-error' : '' }}"
                             @error('activoUsuario') aria-invalid="true" @enderror class="peer sr-only">
                         <span class="min-w-0 flex-1">

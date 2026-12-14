@@ -81,6 +81,7 @@ class Index extends Component
 
     public function boot(): void
     {
+        Gate::authorize('taller.diagnostico.ver');
         Gate::authorize('acceder-taller');
     }
 
@@ -150,6 +151,7 @@ class Index extends Component
 
     public function abrirDiagnostico(int $servicioId, RegistrarEquipo $registro): void
     {
+        Gate::authorize('taller.diagnostico.crear');
         $this->cerrarDiagnostico();
         $servicio = ServicioTaller::query()->withExists('diagnostico')->findOrFail($servicioId);
         $this->autorizarDiagnosticoAtencion($servicio);
@@ -172,6 +174,7 @@ class Index extends Component
 
     public function editarDiagnostico(int $servicioId): void
     {
+        Gate::authorize('taller.diagnostico.editar');
         abort_if($this->servicioAtencionId !== null, 403);
         $this->cerrarDiagnostico();
         $servicio = ServicioTaller::query()->findOrFail($servicioId);
@@ -194,6 +197,7 @@ class Index extends Component
 
     public function guardar(): void
     {
+        Gate::authorize($this->datosOriginales === [] ? 'taller.diagnostico.crear' : 'taller.diagnostico.editar');
         abort_if($this->servicio === null, 409);
         $servicio = $this->servicio;
         $tecnicos = $this->tecnicos($servicio);

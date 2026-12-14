@@ -42,7 +42,9 @@
             </section>
 
             <div class="px-4 py-4 sm:px-6">
-                <x-categorias-catalogo :categorias="$categorias" :buscable="true" />
+                @if (auth()->user()->can('catalogos.tipos-equipo.vincular-categoria'))
+                    <x-categorias-catalogo :categorias="$categorias" :buscable="true" />
+                @endif
             </div>
 
             <section aria-labelledby="tipo-equipo-estado" class="space-y-3 px-4 py-4 sm:px-6">
@@ -51,7 +53,7 @@
                 </h3>
 
                 <label for="tipo-equipo-activo" class="group flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-3 hover:border-accent/40 has-checked:border-accent/25 has-checked:bg-accent-soft">
-                    <input id="tipo-equipo-activo" type="checkbox" wire:model="activoTipoEquipo" @checked($activoTipoEquipo)
+                    <input id="tipo-equipo-activo" type="checkbox" wire:model="activoTipoEquipo" @disabled(! auth()->user()->can($activoTipoEquipo ? 'catalogos.tipos-equipo.desactivar' : 'catalogos.tipos-equipo.activar')) @checked($activoTipoEquipo)
                         aria-labelledby="tipo-equipo-activo-etiqueta"
                         aria-describedby="tipo-equipo-activo-ayuda{{ $errors->has('activoTipoEquipo') ? ' tipo-equipo-activo-error' : '' }}"
                         @error('activoTipoEquipo') aria-invalid="true" @enderror class="peer sr-only">

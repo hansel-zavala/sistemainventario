@@ -3,12 +3,14 @@
     <x-page-header class="mb-6" section="Gestión de inventario" icon="drop"
         title="Tinta" description="Control de botellas de tinta disponibles para impresoras.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="crearTinta"
-                class="primary-button">
-                + Nueva tinta
-            </button>
+            @if (auth()->user()->can('inventario.tintas.crear'))
+                <button
+                    type="button"
+                    wire:click="crearTinta"
+                    class="primary-button">
+                    + Nueva tinta
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -44,11 +46,13 @@
         :collapsible-filters="true"
         :active-filter-count="(count($activeFilters)) + (int) ($desde !== '') + (int) ($hasta !== '')"
     >
-        <x-slot:export>
-            <x-table-export id="tintas" :action="route('inventario.tintas.exportar')"
-                :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="['filtroColor' => $filtroColor, 'filtroEstado' => $filtroEstado, 'desde' => $desde, 'hasta' => $hasta]" />
-        </x-slot:export>
+        @if (auth()->user()->can('inventario.tintas.exportar'))
+            <x-slot:export>
+                <x-table-export id="tintas" :action="route('inventario.tintas.exportar')"
+                    :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="['filtroColor' => $filtroColor, 'filtroEstado' => $filtroEstado, 'desde' => $desde, 'hasta' => $hasta]" />
+            </x-slot:export>
+        @endif
 
         <x-slot:filters>
             <x-searchable-select id="tintas-filter-color" label="Color" :options="$colores->mapWithKeys(fn ($color) => [$color => $color])"
@@ -75,8 +79,8 @@
         </x-slot:filterChips>
 
         @forelse ($tintas as $tinta)
-            <tr wire:key="tintas-row-{{ $tinta->id }}" wire:click="verTinta({{ $tinta->id }})"
-                class="cursor-pointer hover:bg-table-hover focus-within:bg-table-hover">
+            <tr wire:key="tintas-row-{{ $tinta->id }}" @can('inventario.tintas.detalle') wire:click="verTinta({{ $tinta->id }})" @endcan
+                @class(['cursor-pointer hover:bg-table-hover focus-within:bg-table-hover' => auth()->user()->can('inventario.tintas.detalle')])>
                 @foreach (\App\Services\TintasTable::COLUMNS as $column => $label)
                     @if (in_array($column, $visibleColumns, true))
                         <td wire:key="tintas-cell-{{ $tinta->id }}-{{ $column }}" class="px-4 py-3 text-ink">
@@ -122,16 +126,22 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     <div class="flex justify-end gap-1">
-                        <button type="button" id="ver-tinta-{{ $tinta->id }}" wire:click.stop="verTinta({{ $tinta->id }})"
-                            class="icon-button text-indigo-600" aria-haspopup="dialog" title="Ver tinta"
-                            aria-label="Ver tinta {{ $tinta->nombre }}"><x-icon name="eye" /></button>
-                        <button type="button" wire:click.stop="editarTinta({{ $tinta->id }})" class="icon-button text-accent-ink"
-                            title="Editar tinta" aria-label="Editar tinta {{ $tinta->nombre }}"><x-icon name="edit" /></button>
-                        <button type="button" wire:click.stop="cambiarEstado({{ $tinta->id }})" wire:loading.attr="disabled"
-                            wire:confirm="¿Desea {{ $tinta->activo ? 'desactivar' : 'activar' }} la tinta {{ $tinta->nombre }}?"
-                            class="icon-button {{ $tinta->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                            title="{{ $tinta->activo ? 'Desactivar tinta' : 'Activar tinta' }}"
-                            aria-label="{{ $tinta->activo ? 'Desactivar' : 'Activar' }} tinta {{ $tinta->nombre }}"><x-icon name="power" /></button>
+                        @if (auth()->user()->can('inventario.tintas.detalle'))
+                            <button type="button" id="ver-tinta-{{ $tinta->id }}" wire:click.stop="verTinta({{ $tinta->id }})"
+                                class="icon-button text-indigo-600" aria-haspopup="dialog" title="Ver tinta"
+                                aria-label="Ver tinta {{ $tinta->nombre }}"><x-icon name="eye" /></button>
+                        @endif
+                        @if (auth()->user()->can('inventario.tintas.editar'))
+                            <button type="button" wire:click.stop="editarTinta({{ $tinta->id }})" class="icon-button text-accent-ink"
+                                title="Editar tinta" aria-label="Editar tinta {{ $tinta->nombre }}"><x-icon name="edit" /></button>
+                        @endif
+                        @if (auth()->user()->can($tinta->activo ? 'inventario.tintas.desactivar' : 'inventario.tintas.activar'))
+                            <button type="button" wire:click.stop="cambiarEstado({{ $tinta->id }})" wire:loading.attr="disabled"
+                                wire:confirm="¿Desea {{ $tinta->activo ? 'desactivar' : 'activar' }} la tinta {{ $tinta->nombre }}?"
+                                class="icon-button {{ $tinta->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
+                                title="{{ $tinta->activo ? 'Desactivar tinta' : 'Activar tinta' }}"
+                                aria-label="{{ $tinta->activo ? 'Desactivar' : 'Activar' }} tinta {{ $tinta->nombre }}"><x-icon name="power" /></button>
+                        @endif
                     </div>
                 </td>
             </tr>

@@ -25,7 +25,7 @@
     $descripcion = 'Inventario #'.$equipo->numero_inventario.(filled($equipo->modelo) ? ' · '.$equipo->modelo : '');
 @endphp
 
-<x-inventory-detail-dialog id="equipo-detalle" wire:key="detalle-equipo-{{ $equipo->id }}"
+<x-inventory-detail-dialog modulo="inventario.equipos" id="equipo-detalle" wire:key="detalle-equipo-{{ $equipo->id }}"
     trigger="ver-equipo-{{ $equipo->id }}" label="Ficha del equipo" icon="devices"
     :title="$equipo->tipoEquipo->nombre.' '.$equipo->marca->nombre" :description="$descripcion" :badge="$estado"
     :badge-tone="match ($estado) { 'Prestado' => 'warning', 'Disponible' => 'positive', default => 'neutral' }"
@@ -60,27 +60,29 @@
         @endif
     </x-slot:tecnico>
 
-    <x-slot:movimientos>
-        @if ($movimientos->isEmpty())
-            <p class="rounded-xl border border-line bg-canvas/60 p-4 text-sm text-muted">Este equipo aún no tiene movimientos registrados.</p>
-        @else
-            <ol class="divide-y divide-line rounded-xl border border-line">
-                @foreach ($movimientos as $movimiento)
-                    @php($fecha = \Illuminate\Support\Carbon::parse($movimiento->fecha))
-                    <li wire:key="equipo-movimiento-{{ $movimiento->fuente }}-{{ $movimiento->origen_id }}" class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3">
-                        <div>
-                            <p class="text-sm font-semibold">{{ $acciones[$movimiento->tipo] }}</p>
-                            <p class="mt-0.5 text-xs text-muted">{{ $movimiento->responsable ?? 'Usuario no disponible' }}</p>
-                        </div>
-                        <time datetime="{{ $fecha->toIso8601String() }}" class="text-xs text-muted">{{ $fecha->format('d/m/Y H:i') }}</time>
-                    </li>
-                @endforeach
-            </ol>
-        @endif
-        @if ($movimientos->hasPages())
-            <div class="mt-4">
-                <x-table-pagination :paginator="$movimientos" label="Paginación de movimientos del equipo" />
-            </div>
-        @endif
-    </x-slot:movimientos>
+    @if ($movimientos !== null)
+        <x-slot:movimientos>
+            @if ($movimientos->isEmpty())
+                <p class="rounded-xl border border-line bg-canvas/60 p-4 text-sm text-muted">Este equipo aún no tiene movimientos registrados.</p>
+            @else
+                <ol class="divide-y divide-line rounded-xl border border-line">
+                    @foreach ($movimientos as $movimiento)
+                        @php($fecha = \Illuminate\Support\Carbon::parse($movimiento->fecha))
+                        <li wire:key="equipo-movimiento-{{ $movimiento->fuente }}-{{ $movimiento->origen_id }}" class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3">
+                            <div>
+                                <p class="text-sm font-semibold">{{ $acciones[$movimiento->tipo] }}</p>
+                                <p class="mt-0.5 text-xs text-muted">{{ $movimiento->responsable ?? 'Usuario no disponible' }}</p>
+                            </div>
+                            <time datetime="{{ $fecha->toIso8601String() }}" class="text-xs text-muted">{{ $fecha->format('d/m/Y H:i') }}</time>
+                        </li>
+                    @endforeach
+                </ol>
+            @endif
+            @if ($movimientos->hasPages())
+                <div class="mt-4">
+                    <x-table-pagination :paginator="$movimientos" label="Paginación de movimientos del equipo" />
+                </div>
+            @endif
+        </x-slot:movimientos>
+    @endif
 </x-inventory-detail-dialog>

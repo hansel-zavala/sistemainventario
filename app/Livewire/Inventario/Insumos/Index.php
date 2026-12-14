@@ -7,6 +7,7 @@ use App\Models\Categoria;
 use App\Models\Insumo;
 use App\Models\Marca;
 use App\Models\UnidadMedida;
+use App\Services\CatalogoPermisos;
 use App\Services\HistorialMovimientosTable;
 use App\Services\InsumosTable;
 use App\Services\MovimientosTable;
@@ -14,6 +15,7 @@ use App\Services\RegistrarAperturaInventario;
 use App\Services\RegistrarAuditoria;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -33,6 +35,11 @@ class Index extends Component
     public string $desde = '';
 
     public string $hasta = '';
+
+    public function boot(): void
+    {
+        Gate::authorize('inventario.insumos.ver');
+    }
 
     public function updatedDesde(): void
     {
@@ -111,10 +118,13 @@ class Index extends Component
 
     public string $filtroEstado = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
+    #[Locked]
     public bool $mostrarModalCatalogo = false;
 
+    #[Locked]
     public string $tipoCatalogo = '';
 
     public string $nuevoNombreCatalogo = '';
@@ -125,6 +135,7 @@ class Index extends Component
 
     public bool $nuevoPermiteDecimalesUnidad = false;
 
+    #[Locked]
     public ?int $insumoId = null;
 
     public string $nombre = '';
@@ -155,6 +166,7 @@ class Index extends Component
 
     public function crearInsumo(): void
     {
+        Gate::authorize('inventario.insumos.crear');
         $this->cerrarDetalle();
         $this->resetFormulario();
 
@@ -163,6 +175,7 @@ class Index extends Component
 
     public function editarInsumo(int $id): void
     {
+        Gate::authorize('inventario.insumos.editar');
         $insumo = Insumo::findOrFail($id);
         $this->cerrarDetalle();
 
@@ -212,6 +225,8 @@ class Index extends Component
 
     public function abrirModalCatalogo(string $tipo): void
     {
+        Gate::authorize($this->insumoId === null ? 'inventario.insumos.crear' : 'inventario.insumos.editar');
+        abort_unless(CatalogoPermisos::puedeAbrirCatalogo($tipo), 403);
         $tiposPermitidos = [
             'categoria',
             'marca',
@@ -224,6 +239,7 @@ class Index extends Component
 
         $this->reset('vincularExistente', 'catalogoExistenteId');
         $this->tipoCatalogo = $tipo;
+        $this->vincularExistente = ! Gate::allows(CatalogoPermisos::catalogoRapido($tipo));
         $this->nuevoNombreCatalogo = '';
         $this->nuevoNombrePluralUnidad = '';
         $this->nuevaAbreviaturaUnidad = '';
@@ -305,6 +321,9 @@ class Index extends Component
 
     public function guardarCatalogoRapido(): void
     {
+        Gate::authorize($this->insumoId === null ? 'inventario.insumos.crear' : 'inventario.insumos.editar');
+        abort_unless(CatalogoPermisos::puedeAbrirCatalogo($this->tipoCatalogo), 403);
+        Gate::authorize(CatalogoPermisos::catalogoRapido($this->tipoCatalogo, $this->vincularExistente));
         if ($this->vincularExistente && $this->modeloCatalogoVinculable() !== null) {
             $this->vincularCatalogoRapido();
 
@@ -579,6 +598,10 @@ class Index extends Component
 
     public function guardarInsumo(): void
     {
+        Gate::authorize($this->insumoId === null ? 'inventario.insumos.crear' : 'inventario.insumos.editar');
+        if ($this->insumoId === null && ! $this->activoInsumo) {
+            Gate::authorize('inventario.insumos.desactivar');
+        }
         $this->validate();
 
         $esCreacion = $this->insumoId === null;
@@ -683,6 +706,9 @@ class Index extends Component
                 ]);
             } else {
 
+                if ((bool) $insumo->activo !== (bool) $datos['activo']) {
+                    Gate::authorize($datos['activo'] ? 'inventario.insumos.activar' : 'inventario.insumos.desactivar');
+                }
                 $insumo->fill($datos);
 
                 RegistrarAuditoria::guardarActualizacion($insumo);
@@ -711,6 +737,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $insumo->activo;
+            Gate::authorize($estadoAnterior ? 'inventario.insumos.desactivar' : 'inventario.insumos.activar');
             $nuevoEstado = ! $estadoAnterior;
 
             /* Actualizar estado. */
@@ -738,6 +765,7 @@ class Index extends Component
 
     public function verInsumo(int $id): void
     {
+        Gate::authorize('inventario.insumos.detalle');
         abort_unless(Auth::user()?->activo, 403);
 
         $this->insumoDetalleId = Insumo::query()->findOrFail($id, ['id'])->id;
@@ -752,6 +780,10 @@ class Index extends Component
 
     public function render(InsumosTable $table, HistorialMovimientosTable $historial): View
     {
+        if ($this->mostrarModal) {
+            Gate::authorize($this->insumoId === null ? 'inventario.insumos.crear' : 'inventario.insumos.editar');
+        }
+
         $dateRange = ['desde' => $this->desde, 'hasta' => $this->hasta];
         $dateErrors = Validator::make($dateRange, [
             'desde' => ['nullable', 'date_format:Y-m-d'],
@@ -790,10 +822,11 @@ class Index extends Component
         $insumoDetalle = null;
         $movimientosInsumo = null;
         if ($this->insumoDetalleId !== null) {
+            Gate::authorize('inventario.insumos.detalle');
             abort_unless(Auth::user()?->activo, 403);
 
             $insumoDetalle = $table->query([])->with('creador:id,name')->find($this->insumoDetalleId);
-            if ($insumoDetalle !== null) {
+            if ($insumoDetalle !== null && Gate::allows('inventario.insumos.historial')) {
                 $movimientosInsumo = $historial->supplyTimeline($insumoDetalle->id);
             }
         }

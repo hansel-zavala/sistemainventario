@@ -57,10 +57,12 @@
                 </label>
             @endforeach
         </x-slot:filters>
-        <x-slot:export>
-            <x-table-export id="auditorias" :action="route('administracion.auditorias.exportar')" :buscar="$buscar"
-                :visible-columns="array_keys(\App\Services\AuditoriasTable::COLUMNS)" :export-filters="$filters" :show-date-fields="false" />
-        </x-slot:export>
+        @if (auth()->user()->can('auditoria.exportar'))
+            <x-slot:export>
+                <x-table-export id="auditorias" :action="route('administracion.auditorias.exportar')" :buscar="$buscar"
+                    :visible-columns="array_keys(\App\Services\AuditoriasTable::COLUMNS)" :export-filters="$filters" :show-date-fields="false" />
+            </x-slot:export>
+        @endif
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
                 <span id="auditoria-filter-error" class="text-red-700">{{ $filterErrors->first() }}</span>
@@ -96,10 +98,12 @@
                                 </span>
                             </td>
                             <td class="px-5 py-4 text-right">
-                                <button type="button" wire:click="verDetalle({{ $auditoria->id }})"
-                                        class="whitespace-nowrap rounded-lg border border-field-border px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas">
-                                    Ver detalle
-                                </button>
+                                @if (auth()->user()->can('auditoria.detalle'))
+                                    <button type="button" wire:click="verDetalle({{ $auditoria->id }})"
+                                            class="whitespace-nowrap rounded-lg border border-field-border px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas">
+                                        Ver detalle
+                                    </button>
+                                @endif
                             </td>
                         </tr>
                     @empty

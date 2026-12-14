@@ -5,6 +5,7 @@
         <x-page-header title="Dashboard" section="Inicio" icon="dashboard"
             :description="'Bienvenido al sistema, '.auth()->user()->name.'.'" />
 
+        @canany(['catalogos.categorias.ver', 'catalogos.tipos-equipo.ver', 'usuarios.ver'])
         {{-- Accesos rápidos --}}
         <div>
             <h2 class="mb-4 text-lg font-semibold text-ink">
@@ -14,6 +15,7 @@
             <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 
                 {{-- Categorías --}}
+                @if (auth()->user()->can('catalogos.categorias.ver'))
                 <a
                     href="{{ route('catalogos.categorias') }}"
                     class="group block rounded-xl bg-surface p-6 shadow-sm transition hover:shadow-md"
@@ -37,8 +39,10 @@
                         Gestión y configuración de categorías de inventario.
                     </p>
                 </a>
+                @endif
 
                 {{-- Tipos de equipo --}}
+                @if (auth()->user()->can('catalogos.tipos-equipo.ver'))
                 <a
                     href="{{ route('catalogos.tipos-equipo') }}"
                     class="group block rounded-xl bg-surface p-6 shadow-sm transition hover:shadow-md"
@@ -62,8 +66,9 @@
                         Catálogo de tipos de equipos tecnológicos.
                     </p>
                 </a>
+                @endif
 
-                @if (auth()->user()->puedeAdministrarSistema())
+                @if (auth()->user()->can('usuarios.ver'))
                     <a
                         href="{{ route('administracion.usuarios') }}"
                         class="group block rounded-xl bg-surface p-6 shadow-sm transition hover:shadow-md"
@@ -91,6 +96,7 @@
 
             </div>
         </div>
+        @endcanany
 
     </div>
 

@@ -80,12 +80,24 @@ class HistorialMovimientosTable
         return isset(self::MODELOS_TALLER[$fuente]);
     }
 
+    public static function permisoTaller(string $fuente): string
+    {
+        return match ($fuente) {
+            self::FUENTE_INGRESOS => 'taller.ingresos.ver',
+            self::FUENTE_SERVICIOS => 'taller.servicio.ver',
+            self::FUENTE_DIAGNOSTICOS => 'taller.diagnostico.ver',
+            self::FUENTE_PASES => 'taller.pases.ver',
+        };
+    }
+
     public function query(array $filters): Builder
     {
         $events = $this->events();
         if (Gate::allows('acceder-taller')) {
             foreach (array_keys(self::MODELOS_TALLER) as $fuente) {
-                $events->unionAll($this->workshopEvents($fuente));
+                if (Gate::allows(self::permisoTaller($fuente))) {
+                    $events->unionAll($this->workshopEvents($fuente));
+                }
             }
         }
 

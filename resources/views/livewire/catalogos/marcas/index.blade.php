@@ -3,13 +3,15 @@
     <x-page-header class="mb-6" section="Catálogos" icon="brand"
         title="Marcas" description="Administración de marcas utilizadas en el inventario.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="crearMarca"
-                class="primary-button"
-            >
-                + Nueva marca
-            </button>
+            @if (auth()->user()->can('catalogos.marcas.crear'))
+                <button
+                    type="button"
+                    wire:click="crearMarca"
+                    class="primary-button"
+                >
+                    + Nueva marca
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -41,11 +43,13 @@
         :collapsible-filters="true"
         :active-filter-count="$activeStatus === null ? 0 : 1"
     >
-        <x-slot:export>
-            <x-table-export id="marcas" :action="route('catalogos.marcas.exportar')"
-                :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado]" />
-        </x-slot:export>
+        @if (auth()->user()->can('catalogos.marcas.exportar'))
+            <x-slot:export>
+                <x-table-export id="marcas" :action="route('catalogos.marcas.exportar')"
+                    :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado]" />
+            </x-slot:export>
+        @endif
         <x-slot:filters>
             <x-searchable-select id="marcas-filter-filtroEstado" label="Estado"
                 :options="$statusOptions" model="filtroEstado" all-label="Todos" class="sm:col-span-2" />
@@ -81,13 +85,17 @@
                 @endforeach
                 <td class="px-4 py-2 text-right">
                     <div class="flex justify-end gap-1">
-                        <button type="button" wire:click="editarMarca({{ $marca->id }})" class="icon-button text-accent-ink"
-                            title="Editar marca" aria-label="Editar marca {{ $marca->nombre }}"><x-icon name="edit" /></button>
-                        <button type="button" wire:click="cambiarEstado({{ $marca->id }})" wire:loading.attr="disabled"
-                            wire:confirm="¿Desea {{ $marca->activo ? 'desactivar' : 'activar' }} la marca {{ $marca->nombre }}?"
-                            class="icon-button {{ $marca->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                            title="{{ $marca->activo ? 'Desactivar marca' : 'Activar marca' }}"
-                            aria-label="{{ $marca->activo ? 'Desactivar' : 'Activar' }} marca {{ $marca->nombre }}"><x-icon name="power" /></button>
+                        @if (auth()->user()->can('catalogos.marcas.editar'))
+                            <button type="button" wire:click="editarMarca({{ $marca->id }})" class="icon-button text-accent-ink"
+                                title="Editar marca" aria-label="Editar marca {{ $marca->nombre }}"><x-icon name="edit" /></button>
+                        @endif
+                        @if (auth()->user()->can($marca->activo ? 'catalogos.marcas.desactivar' : 'catalogos.marcas.activar'))
+                            <button type="button" wire:click="cambiarEstado({{ $marca->id }})" wire:loading.attr="disabled"
+                                wire:confirm="¿Desea {{ $marca->activo ? 'desactivar' : 'activar' }} la marca {{ $marca->nombre }}?"
+                                class="icon-button {{ $marca->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
+                                title="{{ $marca->activo ? 'Desactivar marca' : 'Activar marca' }}"
+                                aria-label="{{ $marca->activo ? 'Desactivar' : 'Activar' }} marca {{ $marca->nombre }}"><x-icon name="power" /></button>
+                        @endif
                     </div>
                 </td>
             </tr>

@@ -2,13 +2,15 @@
     <x-page-header class="mb-6" section="Movimientos de inventario" icon="loan"
         title="Préstamos de activos" description="Préstamos de herramientas individuales, herramientas por cantidad y equipos tecnológicos.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="nuevoPrestamo"
-                class="primary-button"
-            >
-                + Nuevo préstamo
-            </button>
+            @if (auth()->user()->can('movimientos.prestamos.registrar'))
+                <button
+                    type="button"
+                    wire:click="nuevoPrestamo"
+                    class="primary-button"
+                >
+                    + Nuevo préstamo
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -64,10 +66,12 @@
                 </label>
             @endforeach
         </x-slot:filters>
-        <x-slot:export>
-            <x-table-export id="prestamos" :action="route('movimientos.prestamos.exportar')" :buscar="$buscar"
-                :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
-        </x-slot:export>
+        @if (auth()->user()->can('movimientos.prestamos.exportar'))
+            <x-slot:export>
+                <x-table-export id="prestamos" :action="route('movimientos.prestamos.exportar')" :buscar="$buscar"
+                    :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
+            </x-slot:export>
+        @endif
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
                 <span id="prestamos-filter-error" class="text-red-700">{{ $filterErrors->first() }}</span>

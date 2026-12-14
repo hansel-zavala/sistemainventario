@@ -38,7 +38,7 @@ class EquiposTableTest extends TestCase
 
     public function test_pagination_stays_visible_when_search_reduces_results(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         Equipo::factory()->count(10)->create();
         Equipo::factory()->create(['numero_inventario' => 'MATCH-ONLY']);
 
@@ -65,7 +65,7 @@ class EquiposTableTest extends TestCase
 
     public function test_sort_cycles_and_applies_to_the_whole_result_with_stable_ties(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $first = Equipo::factory()->create(['numero_inventario' => 'AAA', 'created_at' => '2026-01-01']);
         $last = Equipo::factory()->create(['numero_inventario' => 'ZZZ', 'created_at' => '2026-02-01']);
         $component = Livewire::actingAs($user)->test(Index::class)
@@ -85,7 +85,7 @@ class EquiposTableTest extends TestCase
 
     public function test_related_names_and_model_are_sorted_instead_of_foreign_keys(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $z = Equipo::factory()->create(['modelo' => 'Z']);
         $a = Equipo::factory()->create(['modelo' => 'A']);
         foreach (['tipoEquipo', 'departamento', 'marca'] as $relation) {
@@ -103,7 +103,7 @@ class EquiposTableTest extends TestCase
 
     public function test_column_selection_keeps_one_column_and_actions_visible(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         Livewire::actingAs($user)->test(Index::class)
             ->call('setVisibleColumns', ['numero_inventario'])
             ->call('toggleColumn', 'numero_inventario')
@@ -114,7 +114,7 @@ class EquiposTableTest extends TestCase
 
     public function test_combined_filters_search_and_clear_reset_pagination(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $match = Equipo::factory()->create(['numero_inventario' => 'MATCH-001']);
         Equipo::factory()->create(['numero_inventario' => 'OTHER-001']);
         $component = Livewire::actingAs($user)->test(Index::class)
@@ -148,7 +148,7 @@ class EquiposTableTest extends TestCase
 
     public function test_deactivation_and_reactivation_are_audited_and_inactive_rows_stay_visible(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $equipo = Equipo::factory()->create();
         $component = Livewire::actingAs($user)->test(Index::class)->call('cambiarEstado', $equipo->id)
             ->assertHasNoErrors()->assertSee('Inactivo');
@@ -161,7 +161,7 @@ class EquiposTableTest extends TestCase
 
     public function test_equipment_detail_shows_the_selected_record_and_can_open_its_edit_form(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $equipo = Equipo::factory()->create(['observaciones' => 'Revisar el cable de alimentación.']);
         Equipo::factory()->create(['observaciones' => 'Notas de otro equipo.']);
 
@@ -186,7 +186,7 @@ class EquiposTableTest extends TestCase
     #[TestWith([false])]
     public function test_equipment_movements_combine_audited_changes_and_availability_without_duplicate_returns(bool $hasReturnRecord): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $equipo = Equipo::factory()->create(['creado_por' => $user->id]);
         $other = Equipo::factory()->create();
         $this->loan($other);
@@ -219,7 +219,7 @@ class EquiposTableTest extends TestCase
 
     public function test_pending_loan_prevents_deactivation_and_status_filter_matches_sorting(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $available = Equipo::factory()->create();
         $inactive = Equipo::factory()->create(['activo' => false]);
         $borrowed = Equipo::factory()->create();
@@ -236,7 +236,7 @@ class EquiposTableTest extends TestCase
 
     public function test_inactive_equipment_cannot_be_borrowed_even_with_a_forged_selection(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $equipo = Equipo::factory()->create(['activo' => false]);
         Livewire::actingAs($user)->test(PrestamosIndex::class)
             ->assertViewHas('equipos', fn ($rows): bool => ! $rows->contains('id', $equipo->id))
@@ -255,7 +255,7 @@ class EquiposTableTest extends TestCase
     #[TestWith(['print'])]
     public function test_exports_include_all_matching_pages_and_inclusive_dates(string $format): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->login($user);
         $first = Equipo::factory()->create(['numero_inventario' => 'MATCH-00', 'created_at' => '2026-01-01 00:00:00']);
         for ($i = 1; $i <= 11; $i++) {
@@ -291,7 +291,7 @@ class EquiposTableTest extends TestCase
 
     public function test_print_escapes_html_and_spreadsheets_do_not_execute_formulas(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->login($user);
         Equipo::factory()->create(['numero_inventario' => '=1+1', 'modelo' => '<script>alert(1)</script>']);
         $params = ['columns' => ['numero_inventario', 'marca']];
@@ -314,7 +314,7 @@ class EquiposTableTest extends TestCase
     #[TestWith([['format' => 'invalid'], 'format'])]
     public function test_export_rejects_invalid_inputs(array $input, string $error): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->login($user);
         $this->getJson(route('inventario.equipos.exportar', array_merge(['columns' => ['numero_inventario']], $input)))
             ->assertUnprocessable()->assertJsonValidationErrors($error);
@@ -322,7 +322,7 @@ class EquiposTableTest extends TestCase
 
     public function test_export_accepts_only_an_end_date_and_empty_results(): void
     {
-        $this->login(User::factory()->create(['activo' => true]));
+        $this->login(User::factory()->conRol()->create(['activo' => true]));
         $this->get(route('inventario.equipos.exportar', ['columns' => ['numero_inventario'], 'hasta' => '2026-01-01', 'format' => 'print']))
             ->assertOk()->assertSee('No se encontraron equipos');
     }
@@ -331,10 +331,9 @@ class EquiposTableTest extends TestCase
     {
         $url = route('inventario.equipos.exportar', ['columns' => ['numero_inventario']]);
         $this->get($url)->assertRedirect(route('login'));
-        $user = User::factory()->create(['activo' => false]);
+        $user = User::factory()->conRol()->create(['activo' => false]);
         $this->actingAs($user)->get($url)->assertRedirect(route('login'));
-        Livewire::actingAs($user)->test(Index::class)->call('cambiarEstado', 1)->assertForbidden();
-        Livewire::actingAs($user)->test(Index::class)->call('verEquipo', 1)->assertForbidden();
+        Livewire::actingAs($user)->test(Index::class)->assertForbidden();
     }
 
     private function loan(Equipo $equipo): PrestamoDetalle

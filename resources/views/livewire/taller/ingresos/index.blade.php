@@ -11,14 +11,18 @@
         :description="$enAtencion ? 'Inicia una atención o retómala desde su folio de ingreso.' : 'Recepción de equipos para revisión, mantenimiento y otros servicios técnicos.'">
         <x-slot:actions>
             @if ($enAtencion)
-                <a href="{{ route('taller.atencion.nueva') }}" class="primary-button">
-                    <x-icon name="plus" class="size-4" /> Nueva atención
-                </a>
+                @if (auth()->user()->can('taller.ingresos.crear'))
+                    <a href="{{ route('taller.atencion.nueva') }}" class="primary-button">
+                        <x-icon name="plus" class="size-4" /> Nueva atención
+                    </a>
+                @endif
             @else
-                <button type="button" x-ref="nuevoIngreso" wire:click="abrirNuevoIngreso" wire:loading.attr="disabled" wire:target="abrirNuevoIngreso"
-                    aria-haspopup="dialog" class="primary-button">
-                    <x-icon name="plus" class="size-4" /> Nuevo ingreso
-                </button>
+                @if (auth()->user()->can('taller.ingresos.crear'))
+                    <button type="button" x-ref="nuevoIngreso" wire:click="abrirNuevoIngreso" wire:loading.attr="disabled" wire:target="abrirNuevoIngreso"
+                        aria-haspopup="dialog" class="primary-button">
+                        <x-icon name="plus" class="size-4" /> Nuevo ingreso
+                    </button>
+                @endif
             @endif
         </x-slot:actions>
     </x-page-header>
@@ -26,8 +30,10 @@
     @if ($borradorGuardadoId !== null)
         <div role="status" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
             Se guardó el borrador.
-            <button type="button" wire:click="verIngreso({{ $borradorGuardadoId }})" wire:loading.attr="disabled"
-                wire:target="verIngreso" aria-haspopup="dialog" class="cursor-pointer font-semibold underline disabled:opacity-60">Abrir borrador</button>
+            @if (auth()->user()->can('taller.ingresos.detalle'))
+                <button type="button" wire:click="verIngreso({{ $borradorGuardadoId }})" wire:loading.attr="disabled"
+                    wire:target="verIngreso" aria-haspopup="dialog" class="cursor-pointer font-semibold underline disabled:opacity-60">Abrir borrador</button>
+            @endif
         </div>
     @endif
 
@@ -69,11 +75,13 @@
             <x-table-date-filters :id="$tablaId" :errors="$filterErrors" date-label="fecha de ingreso" />
         </x-slot:filters>
 
-        <x-slot:export>
-            <x-table-export :id="$tablaId" :action="route($enAtencion ? 'taller.atencion.exportar' : 'taller.ingresos.exportar')" :buscar="$buscar"
-                :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :export-filters="$filters" :show-date-fields="false" />
-        </x-slot:export>
+        @if (auth()->user()->can('taller.ingresos.exportar'))
+            <x-slot:export>
+                <x-table-export :id="$tablaId" :action="route($enAtencion ? 'taller.atencion.exportar' : 'taller.ingresos.exportar')" :buscar="$buscar"
+                    :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :export-filters="$filters" :show-date-fields="false" />
+            </x-slot:export>
+        @endif
 
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
@@ -135,27 +143,33 @@
                 @endforeach
                 <td class="px-4 py-3 text-right">
                     @if ($enAtencion)
-                        <a href="{{ route('taller.atencion.ver', $ingreso) }}" class="secondary-button rounded-full whitespace-nowrap"
-                            aria-label="Abrir atención {{ $ingreso->folio ?? 'del borrador '.$ingreso->id }}">
-                            <x-icon name="arrow-right" class="size-4" /> Abrir atención
-                        </a>
+                        @if (auth()->user()->can('taller.ingresos.detalle'))
+                            <a href="{{ route('taller.atencion.ver', $ingreso) }}" class="secondary-button rounded-full whitespace-nowrap"
+                                aria-label="Abrir atención {{ $ingreso->folio ?? 'del borrador '.$ingreso->id }}">
+                                <x-icon name="arrow-right" class="size-4" /> Abrir atención
+                            </a>
+                        @endif
                     @else
                     <div class="flex justify-end gap-1">
                         @if ($ingreso->emitido())
-                            <button type="button" id="ver-ingreso-{{ $ingreso->id }}" wire:click="verIngreso({{ $ingreso->id }})"
-                                wire:loading.attr="disabled" wire:target="verIngreso, editarIngreso" aria-haspopup="dialog"
-                                title="Ver ingreso" aria-label="Ver ingreso {{ $ingreso->folio }}"
-                                class="icon-button disabled:cursor-not-allowed disabled:opacity-60">
-                                <x-icon name="eye" />
-                            </button>
+                            @if (auth()->user()->can('taller.ingresos.detalle'))
+                                <button type="button" id="ver-ingreso-{{ $ingreso->id }}" wire:click="verIngreso({{ $ingreso->id }})"
+                                    wire:loading.attr="disabled" wire:target="verIngreso, editarIngreso" aria-haspopup="dialog"
+                                    title="Ver ingreso" aria-label="Ver ingreso {{ $ingreso->folio }}"
+                                    class="icon-button disabled:cursor-not-allowed disabled:opacity-60">
+                                    <x-icon name="eye" />
+                                </button>
+                            @endif
                         @endif
                         @unless ($ingreso->firmado())
-                            <button type="button" id="editar-ingreso-{{ $ingreso->id }}" wire:click="editarIngreso({{ $ingreso->id }})"
-                                wire:loading.attr="disabled" wire:target="verIngreso, editarIngreso" aria-haspopup="dialog"
-                                title="Editar" aria-label="Editar {{ $ingreso->emitido() ? 'ingreso '.$ingreso->folio : 'borrador '.$ingreso->id }}"
-                                class="icon-button text-accent disabled:cursor-not-allowed disabled:opacity-60">
-                                <x-icon name="edit" />
-                            </button>
+                            @if (auth()->user()->can('taller.ingresos.detalle') && auth()->user()->can('taller.ingresos.editar'))
+                                <button type="button" id="editar-ingreso-{{ $ingreso->id }}" wire:click="editarIngreso({{ $ingreso->id }})"
+                                    wire:loading.attr="disabled" wire:target="verIngreso, editarIngreso" aria-haspopup="dialog"
+                                    title="Editar" aria-label="Editar {{ $ingreso->emitido() ? 'ingreso '.$ingreso->folio : 'borrador '.$ingreso->id }}"
+                                    class="icon-button text-accent disabled:cursor-not-allowed disabled:opacity-60">
+                                    <x-icon name="edit" />
+                                </button>
+                            @endif
                         @endunless
                     </div>
                     @endif

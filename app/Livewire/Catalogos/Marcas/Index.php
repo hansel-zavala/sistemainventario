@@ -9,8 +9,10 @@ use App\Services\MarcasTable;
 use App\Services\RegistrarAuditoria;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -26,6 +28,11 @@ class Index extends Component
     public string $sortColumn = '';
 
     public string $sortDirection = '';
+
+    public function boot(): void
+    {
+        Gate::authorize('catalogos.marcas.ver');
+    }
 
     public function setVisibleColumns(array $columns): void
     {
@@ -74,8 +81,10 @@ class Index extends Component
 
     public string $filtroEstado = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
+    #[Locked]
     public ?int $marcaId = null;
 
     public string $nombre = '';
@@ -97,6 +106,7 @@ class Index extends Component
 
     public function crearMarca(): void
     {
+        Gate::authorize('catalogos.marcas.crear');
         $this->resetFormulario();
 
         $this->mostrarModal = true;
@@ -104,6 +114,7 @@ class Index extends Component
 
     public function editarMarca(int $id): void
     {
+        Gate::authorize('catalogos.marcas.editar');
         $marca = Marca::findOrFail($id);
 
         $this->marcaId = $marca->id;
@@ -165,6 +176,10 @@ class Index extends Component
 
     public function guardarMarca(): void
     {
+        Gate::authorize($this->marcaId === null ? 'catalogos.marcas.crear' : 'catalogos.marcas.editar');
+        if ($this->marcaId === null && ! $this->activoMarca) {
+            Gate::authorize('catalogos.marcas.desactivar');
+        }
         $this->validate();
 
         $nombreNormalizado = trim($this->nombre);
@@ -228,6 +243,9 @@ class Index extends Component
 
                 /* Detectar y guardar solamente los cambios reales */
 
+                if ((bool) $marca->activo !== (bool) $datos['activo']) {
+                    Gate::authorize($datos['activo'] ? 'catalogos.marcas.activar' : 'catalogos.marcas.desactivar');
+                }
                 $marca->fill($datos);
 
                 RegistrarAuditoria::guardarActualizacion($marca);
@@ -246,7 +264,10 @@ class Index extends Component
                 ]);
             }
 
-            $marca->categorias()->sync($categorias->all());
+            if ($marca->categorias()->pluck('categorias.id')->sort()->values()->all() !== $categorias->sort()->values()->all()) {
+                Gate::authorize('catalogos.marcas.vincular-categoria');
+                $marca->categorias()->sync($categorias->all());
+            }
 
             return true;
         }, 3);
@@ -283,6 +304,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $marca->activo;
+            Gate::authorize($estadoAnterior ? 'catalogos.marcas.desactivar' : 'catalogos.marcas.activar');
             $nuevoEstado = ! $estadoAnterior;
 
             $marca->update([
@@ -308,6 +330,10 @@ class Index extends Component
 
     public function render()
     {
+        if ($this->mostrarModal) {
+            Gate::authorize($this->marcaId === null ? 'catalogos.marcas.crear' : 'catalogos.marcas.editar');
+        }
+
         $marcas = app(MarcasTable::class)->query([
             'buscar' => $this->buscar,
             'filtroEstado' => $this->filtroEstado,

@@ -66,10 +66,12 @@
                                 :placeholder="$inhabilitado ? 'Seleccione una categoría activa' : 'Seleccione una opción'"
                                 :error-id="$errors->has($campo) ? $idControl.'-error' : null"
                                 :input-class="$claseSelector" class="flex-1" />
-                            <button type="button" wire:click="abrirModalCatalogo('{{ $catalogo }}')" aria-label="{{ $accion }}" title="{{ $accion }}" @disabled($inhabilitado)
-                                class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-field-border text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-50">
-                                <x-icon name="plus" class="size-4" />
-                            </button>
+                            @if (\App\Services\CatalogoPermisos::puedeAbrirCatalogo($catalogo))
+                                <button type="button" wire:click="abrirModalCatalogo('{{ $catalogo }}')" aria-label="{{ $accion }}" title="{{ $accion }}" @disabled($inhabilitado)
+                                    class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-field-border text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-50">
+                                    <x-icon name="plus" class="size-4" />
+                                </button>
+                            @endif
                         </div>
                         @if ($esMarca && $categoriaDisponible && $opciones->isEmpty())
                             <p role="status" class="mt-1 text-xs text-muted">No hay marcas activas vinculadas a esta categoría.</p>
@@ -150,7 +152,7 @@
             </div>
             <div>
                 <label for="herramienta-activa" class="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium">
-                    <input id="herramienta-activa" type="checkbox" wire:model="activoHerramienta" class="size-4 accent-accent"
+                    <input id="herramienta-activa" type="checkbox" wire:model="activoHerramienta" @disabled(! auth()->user()->can($activoHerramienta ? 'inventario.herramientas.desactivar' : 'inventario.herramientas.activar')) class="size-4 accent-accent"
                         @error('activoHerramienta') aria-invalid="true" aria-describedby="herramienta-activa-error" @enderror>
                     Herramienta activa
                 </label>

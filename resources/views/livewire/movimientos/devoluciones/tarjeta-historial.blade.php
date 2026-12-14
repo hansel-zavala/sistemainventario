@@ -62,11 +62,13 @@
             </time>
             <div class="mt-2 flex flex-wrap justify-end gap-2">
                 @if ($puedeRegistrar)
-                    <button type="button" wire:click="abrirDevolucion({{ $prestamo->id }})"
-                        class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-ink px-3 text-sm font-medium text-surface hover:brightness-90">
-                        <x-icon name="plus" class="size-4" />
-                        Registrar devolución
-                    </button>
+                    @if (auth()->user()->can('movimientos.devoluciones.registrar'))
+                        <button type="button" wire:click="abrirDevolucion({{ $prestamo->id }})"
+                            class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-ink px-3 text-sm font-medium text-surface hover:brightness-90">
+                            <x-icon name="plus" class="size-4" />
+                            Registrar devolución
+                        </button>
+                    @endif
                 @endif
                 <x-inventory-history-detail-toggle :controls="$id.'-detail'" :title="$titulo"
                     open-label="Ver artículos e historial" close-label="Ocultar detalle" context-prefix="del" />

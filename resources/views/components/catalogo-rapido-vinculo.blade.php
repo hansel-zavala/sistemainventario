@@ -1,4 +1,4 @@
-@props(['categoria', 'opciones', 'vincularExistente', 'placeholder' => 'Seleccione una opción de equipos existente'])
+@props(['tipo', 'categoria', 'opciones', 'vincularExistente', 'placeholder' => 'Seleccione una opción de equipos existente'])
 
 <div class="space-y-3">
     <p class="text-sm text-ink">
@@ -9,6 +9,7 @@
         @endif
     </p>
 
+    @can(\App\Services\CatalogoPermisos::catalogoRapido($tipo))
     <div role="group" aria-label="Acción de catálogo" class="flex flex-wrap gap-2">
         <button
             type="button"
@@ -28,6 +29,7 @@
         </button>
     </div>
 
+    @endcan
     @if ($vincularExistente)
         <div wire:key="catalogo-rapido-opciones-{{ $categoria?->id }}">
             <label for="catalogo-existente" class="mb-1 block text-sm font-medium text-ink">

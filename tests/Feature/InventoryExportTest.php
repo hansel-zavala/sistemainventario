@@ -26,6 +26,7 @@ use App\Models\TipoEquipo;
 use App\Models\UnidadMedida;
 use App\Models\User;
 use App\Services\RegistrarAperturaInventario;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
@@ -45,7 +46,7 @@ class InventoryExportTest extends TestCase
     #[TestWith(['tintas', TintasIndex::class, Tinta::class, 'nombre'])]
     public function test_inventory_dates_filter_the_table_and_are_forwarded_to_export(string $module, string $component, string $model, string $column): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->login($user);
         $first = $model::factory()->create(['created_at' => '2026-11-01 00:00:00', $column => 'MATCH-FIRST']);
         $last = $model::factory()->create(['created_at' => '2026-11-01 23:59:59', $column => 'MATCH-LAST']);
@@ -72,9 +73,10 @@ class InventoryExportTest extends TestCase
     #[TestWith(['print'])]
     public function test_administrator_exports_only_selected_user_data(string $format): void
     {
-        $adminRole = Role::create(['name' => 'Administrador', 'guard_name' => 'web']);
-        $techRole = Role::create(['name' => 'Técnico', 'guard_name' => 'web']);
+        $adminRole = Role::firstOrCreate(['name' => 'Administrador', 'guard_name' => 'web']);
+        $techRole = Role::firstOrCreate(['name' => 'Técnico', 'guard_name' => 'web']);
         $admin = User::factory()->create(['activo' => true]);
+        $this->seed(PermissionSeeder::class);
         $admin->assignRole($adminRole);
         $this->login($admin);
         $tech = User::factory()->create(['name' => 'Operator', 'email' => 'match@example.test', 'activo' => true, 'created_at' => '2026-01-31 23:59:59']);
@@ -104,7 +106,7 @@ class InventoryExportTest extends TestCase
         $url = route('administracion.usuarios.exportar', ['columns' => ['name']]);
         $this->get($url)->assertRedirect(route('login'));
         $tech = User::factory()->create(['activo' => true]);
-        $tech->assignRole(Role::create(['name' => 'Técnico', 'guard_name' => 'web']));
+        $tech->assignRole(Role::firstOrCreate(['name' => 'Técnico', 'guard_name' => 'web']));
         $this->post(route('login.store'), ['email' => $tech->email, 'password' => 'password'])->assertRedirect($url);
         $this->get($url)->assertForbidden();
     }
@@ -112,7 +114,8 @@ class InventoryExportTest extends TestCase
     public function test_user_exports_reject_sensitive_columns(): void
     {
         $admin = User::factory()->create(['activo' => true]);
-        $admin->assignRole(Role::create(['name' => 'Administrador', 'guard_name' => 'web']));
+        $this->seed(PermissionSeeder::class);
+        $admin->assignRole(Role::firstOrCreate(['name' => 'Administrador', 'guard_name' => 'web']));
         $this->login($admin);
 
         $this->getJson(route('administracion.usuarios.exportar', ['columns' => ['password', 'remember_token']]))
@@ -122,7 +125,8 @@ class InventoryExportTest extends TestCase
     public function test_user_filters_and_pagination_stay_in_sync(): void
     {
         $admin = User::factory()->create(['name' => 'Patricia', 'activo' => true]);
-        $admin->assignRole(Role::create(['name' => 'Administrador', 'guard_name' => 'web']));
+        $this->seed(PermissionSeeder::class);
+        $admin->assignRole(Role::firstOrCreate(['name' => 'Administrador', 'guard_name' => 'web']));
 
         Livewire::actingAs($admin)->test(UsuariosIndex::class)
             ->set('buscar', 'Patricia')->set('rol', 'Administrador')->set('estado', 'activo')
@@ -140,11 +144,12 @@ class InventoryExportTest extends TestCase
 
     public function test_users_table_sorts_by_role_and_hides_unselected_export_columns(): void
     {
-        $techRole = Role::create(['name' => 'Técnico', 'guard_name' => 'web']);
-        $adminRole = Role::create(['name' => 'Administrador', 'guard_name' => 'web']);
+        $techRole = Role::firstOrCreate(['name' => 'Técnico', 'guard_name' => 'web']);
+        $adminRole = Role::firstOrCreate(['name' => 'Administrador', 'guard_name' => 'web']);
         $tech = User::factory()->create(['name' => 'Alpha', 'activo' => true]);
         $tech->assignRole($techRole);
         $admin = User::factory()->create(['name' => 'Zulu', 'activo' => true]);
+        $this->seed(PermissionSeeder::class);
         $admin->assignRole($adminRole);
 
         Livewire::actingAs($admin)->test(UsuariosIndex::class)
@@ -192,7 +197,7 @@ class InventoryExportTest extends TestCase
     #[TestWith(['unidades-medida', 'print'])]
     public function test_exports_include_all_matching_pages_dates_columns_and_order(string $module, string $format): void
     {
-        $this->login(User::factory()->create(['activo' => true]));
+        $this->login(User::factory()->conRol()->create(['activo' => true]));
         $nameColumn = $module === 'unidades-medida' ? 'nombre_singular' : 'nombre';
         for ($i = 0; $i < 12; $i++) {
             $this->item($module, [$nameColumn => sprintf('MATCH-%02d', $i), 'created_at' => $i === 0 ? '2026-01-01 00:00:00' : '2026-01-31 23:59:59']);
@@ -251,7 +256,7 @@ class InventoryExportTest extends TestCase
 
     public function test_category_filter_labels_and_pagination_stay_in_sync(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         Categoria::factory()->create(['nombre' => 'Redes', 'aplica_a' => 'equipo']);
 
         Livewire::actingAs($user)->test(CategoriasIndex::class)
@@ -270,7 +275,7 @@ class InventoryExportTest extends TestCase
 
     public function test_category_table_sorts_by_creator_name_and_hides_unselected_columns(): void
     {
-        $zulu = User::factory()->create(['name' => 'Zulu', 'activo' => true]);
+        $zulu = User::factory()->conRol()->create(['name' => 'Zulu', 'activo' => true]);
         $alpha = User::factory()->create(['name' => 'Alpha']);
         $last = Categoria::factory()->create(['creado_por' => $zulu->id]);
         $first = Categoria::factory()->create(['creado_por' => $alpha->id]);
@@ -287,7 +292,7 @@ class InventoryExportTest extends TestCase
 
     public function test_measurement_unit_status_filter_and_pagination_stay_in_sync(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         UnidadMedida::factory()->create(['nombre_singular' => 'Litro', 'nombre_plural' => 'Litros', 'abreviatura' => 'ltr', 'activo' => true]);
 
         Livewire::actingAs($user)->test(UnidadesMedidaIndex::class)
@@ -306,7 +311,7 @@ class InventoryExportTest extends TestCase
 
     public function test_measurement_units_keep_plural_search_and_decimal_export_column(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->login($user);
         $unit = UnidadMedida::factory()->create(['nombre_singular' => 'Litro', 'nombre_plural' => 'Litros', 'abreviatura' => 'L', 'permite_decimales' => true]);
         UnidadMedida::factory()->create(['nombre_singular' => 'Caja', 'nombre_plural' => 'Cajas', 'abreviatura' => 'cj']);
@@ -325,7 +330,7 @@ class InventoryExportTest extends TestCase
 
     public function test_department_status_filter_and_pagination_stay_in_sync(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         Departamento::factory()->create(['nombre' => 'Soporte', 'sigla' => 'TIC', 'activo' => true]);
 
         Livewire::actingAs($user)->test(DepartamentosIndex::class)
@@ -344,7 +349,7 @@ class InventoryExportTest extends TestCase
 
     public function test_departments_keep_the_initials_search_and_selected_export_columns(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->login($user);
         $department = Departamento::factory()->create(['nombre' => 'Soporte', 'sigla' => 'TIC']);
         Departamento::factory()->create(['nombre' => 'Contabilidad', 'sigla' => 'CON']);
@@ -363,7 +368,7 @@ class InventoryExportTest extends TestCase
 
     public function test_brand_status_filter_and_pagination_stay_in_sync(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         Marca::factory()->create(['nombre' => 'Dell', 'activo' => true]);
 
         Livewire::actingAs($user)->test(MarcasIndex::class)
@@ -382,7 +387,7 @@ class InventoryExportTest extends TestCase
 
     public function test_brands_keep_column_selection_in_sync_with_the_export_form(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         Marca::factory()->create(['creado_por' => $user->id]);
 
         Livewire::actingAs($user)->test(MarcasIndex::class)
@@ -396,7 +401,7 @@ class InventoryExportTest extends TestCase
 
     public function test_equipment_type_status_filter_and_pagination_stay_in_sync(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         TipoEquipo::factory()->create(['nombre' => 'Portátil', 'activo' => true]);
 
         Livewire::actingAs($user)->test(TiposEquipoIndex::class)
@@ -415,7 +420,7 @@ class InventoryExportTest extends TestCase
 
     public function test_equipment_types_sort_by_creator_and_export_only_visible_columns(): void
     {
-        $zulu = User::factory()->create(['name' => 'Zulu', 'activo' => true]);
+        $zulu = User::factory()->conRol()->create(['name' => 'Zulu', 'activo' => true]);
         $alpha = User::factory()->create(['name' => 'Alpha']);
         $last = TipoEquipo::factory()->create(['creado_por' => $zulu->id]);
         $first = TipoEquipo::factory()->create(['creado_por' => $alpha->id]);
@@ -435,7 +440,7 @@ class InventoryExportTest extends TestCase
     #[TestWith(['Amarillo'])]
     public function test_new_ink_accepts_each_standard_color(string $color): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
 
         Livewire::actingAs($user)->test(TintasIndex::class)
             ->call('crearTinta')->assertSet('color', '')->assertSee('Seleccione un color')
@@ -448,7 +453,7 @@ class InventoryExportTest extends TestCase
 
     public function test_new_ink_rejects_missing_and_nonstandard_colors(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         Tinta::factory()->create(['color' => 'Azul claro', 'creado_por' => $user->id]);
 
         Livewire::actingAs($user)->test(TintasIndex::class)
@@ -461,7 +466,7 @@ class InventoryExportTest extends TestCase
 
     public function test_ink_edit_can_keep_its_saved_color_or_change_to_a_standard_color(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $ink = Tinta::factory()->create(['color' => 'Azul claro', 'creado_por' => $user->id]);
 
         $component = Livewire::actingAs($user)->test(TintasIndex::class)
@@ -480,7 +485,7 @@ class InventoryExportTest extends TestCase
 
     public function test_ink_filter_chips_preserve_search_and_keep_pagination_visible(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         Tinta::factory()->count(11)->create(['presentacion' => 'Botella 65 ml', 'creado_por' => $user->id]);
         Tinta::factory()->create(['color' => 'Cian', 'creado_por' => $user->id]);
 
@@ -502,7 +507,7 @@ class InventoryExportTest extends TestCase
 
     public function test_new_ink_only_offers_and_accepts_active_printing_brands(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $printing = Categoria::factory()->create(['nombre' => 'Equipos de impresión']);
         $validBrand = Marca::factory()->hasAttached($printing, [], 'categorias')->create();
         $inactiveBrand = Marca::factory()->hasAttached($printing, [], 'categorias')->create(['activo' => false]);
@@ -523,7 +528,7 @@ class InventoryExportTest extends TestCase
 
     public function test_ink_edit_can_keep_its_saved_brand_outside_the_printing_catalog(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $savedBrand = Marca::factory()->create(['activo' => false]);
         $ink = Tinta::factory()->for($savedBrand, 'marca')->create(['creado_por' => $user->id]);
 
@@ -537,7 +542,7 @@ class InventoryExportTest extends TestCase
 
     public function test_quick_ink_brand_creation_preserves_the_draft_and_selects_the_brand(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $printing = Categoria::factory()->create(['nombre' => 'Equipos de impresión']);
         $component = Livewire::actingAs($user)->test(TintasIndex::class)
             ->call('crearTinta')->set('nombre', 'Referencia 544')->set('color', 'Cian')
@@ -562,7 +567,7 @@ class InventoryExportTest extends TestCase
 
     public function test_quick_ink_brand_creation_requires_the_printing_category_to_remain_active(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $printing = Categoria::factory()->create(['nombre' => 'Equipos de impresión']);
         $component = Livewire::actingAs($user)->test(TintasIndex::class)
             ->call('crearTinta')->set('nombre', 'Referencia 544')->set('color', 'Cian')
@@ -580,7 +585,7 @@ class InventoryExportTest extends TestCase
 
     public function test_ink_detail_shows_stock_and_its_own_refills_and_status_changes(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $ink = Tinta::factory()->create([
             'presentacion' => 'Botella 65 ml', 'porcentaje_botella_abierta' => 25, 'stock_minimo_botellas' => 3,
             'observaciones' => 'Tinta de almacén', 'creado_por' => $user->id,
@@ -607,7 +612,7 @@ class InventoryExportTest extends TestCase
 
     public function test_ink_table_sorts_fractional_stock_and_keeps_export_columns_in_sync(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $small = Tinta::factory()->create(['botellas_completas' => 1, 'porcentaje_botella_abierta' => 25, 'stock_minimo_botellas' => 2]);
         $large = Tinta::factory()->create(['botellas_completas' => 1, 'porcentaje_botella_abierta' => 75]);
         Tinta::factory()->create(['color' => 'Cian']);
@@ -626,7 +631,7 @@ class InventoryExportTest extends TestCase
 
     public function test_ink_export_includes_open_bottle_percentage_and_low_stock(): void
     {
-        $this->login(User::factory()->create(['activo' => true]));
+        $this->login(User::factory()->conRol()->create(['activo' => true]));
         Tinta::factory()->create(['botellas_completas' => 1, 'porcentaje_botella_abierta' => 25, 'stock_minimo_botellas' => 2]);
 
         $this->get(route('inventario.tintas.exportar', ['format' => 'print', 'columns' => ['existencia']]))
@@ -636,7 +641,7 @@ class InventoryExportTest extends TestCase
 
     public function test_tool_exports_include_partial_returns_individual_loans_and_inactive_status(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->login($user);
         $tool = Herramienta::factory()->create(['cantidad_actual' => 10.5]);
         $individual = Herramienta::factory()->create(['tipo_control' => 'individual', 'cantidad_actual' => 1]);
@@ -658,7 +663,7 @@ class InventoryExportTest extends TestCase
     #[TestWith(['insumos'])]
     public function test_spreadsheets_protect_formula_strings_and_print_escapes_html(string $module): void
     {
-        $this->login(User::factory()->create(['activo' => true]));
+        $this->login(User::factory()->conRol()->create(['activo' => true]));
         $this->item($module, ['nombre' => '=1+1']);
         $this->item($module, ['nombre' => '<script>alert(1)</script>']);
         $params = ['columns' => ['nombre'], 'sortColumn' => 'nombre', 'sortDirection' => 'desc'];
@@ -673,7 +678,7 @@ class InventoryExportTest extends TestCase
 
     public function test_tool_codes_retain_leading_zeroes_and_units_and_stock_alerts_are_exported(): void
     {
-        $this->login(User::factory()->create(['activo' => true]));
+        $this->login(User::factory()->conRol()->create(['activo' => true]));
         $tool = Herramienta::factory()->create(['codigo_interno' => '000012', 'cantidad_actual' => 1, 'stock_minimo' => 2]);
         $tool->unidadMedida->update(['nombre_singular' => 'unidad', 'nombre_plural' => 'unidades']);
         $item = Insumo::factory()->create(['cantidad_actual' => 1, 'stock_minimo' => 2]);
@@ -688,7 +693,7 @@ class InventoryExportTest extends TestCase
     #[DataProvider('invalidInputs')]
     public function test_export_rejects_invalid_inputs(string $module, array $input, string $error): void
     {
-        $this->login(User::factory()->create(['activo' => true]));
+        $this->login(User::factory()->conRol()->create(['activo' => true]));
 
         $this->getJson(route('inventario.'.$module.'.exportar', array_merge(['columns' => ['nombre']], $input)))
             ->assertUnprocessable()->assertJsonValidationErrors($error);
@@ -724,14 +729,14 @@ class InventoryExportTest extends TestCase
         $url = route('inventario.'.$module.'.exportar', ['columns' => ['nombre']]);
 
         $this->get($url)->assertRedirect(route('login'));
-        $this->actingAs(User::factory()->create(['activo' => false]))->get($url)->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->conRol()->create(['activo' => false]))->get($url)->assertRedirect(route('login'));
     }
 
     #[TestWith(['herramientas'])]
     #[TestWith(['insumos'])]
     public function test_only_an_end_date_and_empty_results_are_supported(string $module): void
     {
-        $this->login(User::factory()->create(['activo' => true]));
+        $this->login(User::factory()->conRol()->create(['activo' => true]));
 
         $this->get(route('inventario.'.$module.'.exportar', ['columns' => ['nombre'], 'desde' => '', 'hasta' => '2026-01-01', 'format' => 'print']))
             ->assertOk()->assertSee('No se encontraron registros');

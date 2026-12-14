@@ -66,7 +66,7 @@
                 </h3>
 
                 <label for="departamento-activo" class="group flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-3 hover:border-accent/40 has-checked:border-accent/25 has-checked:bg-accent-soft">
-                    <input id="departamento-activo" type="checkbox" wire:model="activoDepartamento" @checked($activoDepartamento)
+                    <input id="departamento-activo" type="checkbox" wire:model="activoDepartamento" @disabled(! auth()->user()->can($activoDepartamento ? 'catalogos.departamentos.desactivar' : 'catalogos.departamentos.activar')) @checked($activoDepartamento)
                         aria-labelledby="departamento-activo-etiqueta"
                         aria-describedby="departamento-activo-ayuda{{ $errors->has('activoDepartamento') ? ' departamento-activo-error' : '' }}"
                         @error('activoDepartamento') aria-invalid="true" @enderror class="peer sr-only">

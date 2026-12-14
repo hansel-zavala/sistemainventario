@@ -30,7 +30,9 @@
 </head>
 <body>
     <nav class="acciones" aria-label="Acciones del diagnóstico">
-        <a href="{{ route('taller.diagnostico.index') }}">Volver a Diagnóstico</a>
+        @if (auth()->user()->can('taller.diagnostico.ver'))
+            <a href="{{ route('taller.diagnostico.index') }}">Volver a Diagnóstico</a>
+        @endif
         <button type="button" onclick="window.print()">Imprimir diagnóstico</button>
     </nav>
 

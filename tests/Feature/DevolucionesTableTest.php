@@ -27,7 +27,7 @@ class DevolucionesTableTest extends TestCase
 
     public function test_date_reference_filters_the_correct_records_and_keeps_pending_loans_accessible(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $department = Departamento::factory()->create(['nombre' => 'Archivo histórico', 'activo' => false]);
         $tool = Herramienta::factory()->create(['nombre' => 'Taladro', 'codigo_interno' => 'TAL-01']);
         $equipment = Equipo::factory()->create();
@@ -58,7 +58,7 @@ class DevolucionesTableTest extends TestCase
 
     public function test_export_selects_matching_deliveries_across_pages_and_includes_pending_assets_by_due_date(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
         $department = Departamento::factory()->create();
         $tool = Herramienta::factory()->create(['nombre' => 'Activo del reporte']);
@@ -90,7 +90,7 @@ class DevolucionesTableTest extends TestCase
     public function test_a_return_can_still_be_registered_from_the_loan_card(): void
     {
         $this->travelTo(now()->setDate(2026, 11, 18)->setTime(15, 1));
-        $user = User::factory()->create(['name' => 'Usuario de inventario', 'activo' => true]);
+        $user = User::factory()->conRol()->create(['name' => 'Usuario de inventario', 'activo' => true]);
         $department = Departamento::factory()->create();
         $tool = Herramienta::factory()->create(['nombre' => 'Taladro de prueba']);
         $loan = $this->loan($user, $department, '2026-11-20 00:00:00');
@@ -117,7 +117,7 @@ class DevolucionesTableTest extends TestCase
 
     public function test_completed_loan_groups_return_events_for_different_assets_in_chronological_order(): void
     {
-        $user = User::factory()->create(['name' => 'Usuario de inventario', 'activo' => true]);
+        $user = User::factory()->conRol()->create(['name' => 'Usuario de inventario', 'activo' => true]);
         $department = Departamento::factory()->create(['nombre' => 'Catastro']);
         $tool = Herramienta::factory()->create(['nombre' => 'Martillo', 'codigo_interno' => 'MAR-02']);
         $equipment = Equipo::factory()->create(['modelo' => 'Portátil de prueba', 'numero_inventario' => 'EQ-042']);

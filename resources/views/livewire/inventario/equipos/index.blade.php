@@ -3,13 +3,15 @@
     <x-page-header class="mb-6" section="Gestión de inventario" icon="monitor"
         title="Equipos tecnológicos" description="Registro y control de los equipos tecnológicos.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="crearEquipo"
-                class="primary-button"
-            >
-                + Nuevo equipo
-            </button>
+            @if (auth()->user()->can('inventario.equipos.crear'))
+                <button
+                    type="button"
+                    wire:click="crearEquipo"
+                    class="primary-button"
+                >
+                    + Nuevo equipo
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -47,11 +49,13 @@
         :collapsible-filters="true"
         :active-filter-count="(count(array_filter($filters, fn ($value) => filled($value)))) + (int) ($desde !== '') + (int) ($hasta !== '')"
     >
-        <x-slot:export>
-            <x-table-export id="equipos" :action="route('inventario.equipos.exportar')"
-                :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="[...$filters, 'desde' => $desde, 'hasta' => $hasta]" />
-        </x-slot:export>
+        @if (auth()->user()->can('inventario.equipos.exportar'))
+            <x-slot:export>
+                <x-table-export id="equipos" :action="route('inventario.equipos.exportar')"
+                    :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="[...$filters, 'desde' => $desde, 'hasta' => $hasta]" />
+            </x-slot:export>
+        @endif
 
         <!-- Filtros -->
         <x-slot:filters>
@@ -94,8 +98,8 @@
 
         <!-- Datos de los equipos -->
         @forelse ($equipos as $equipo)
-            <tr wire:key="equipment-{{ $equipo->id }}" wire:click="verEquipo({{ $equipo->id }})"
-                class="cursor-pointer hover:bg-table-hover focus-within:bg-table-hover">
+            <tr wire:key="equipment-{{ $equipo->id }}" @can('inventario.equipos.detalle') wire:click="verEquipo({{ $equipo->id }})" @endcan
+                @class(['cursor-pointer hover:bg-table-hover focus-within:bg-table-hover' => auth()->user()->can('inventario.equipos.detalle')])>
                 @foreach (\App\Services\EquiposTable::COLUMNS as $column => $label)
                     @if (in_array($column, $visibleColumns, true))
                         <td wire:key="cell-{{ $equipo->id }}-{{ $column }}" class="px-4 py-3 text-ink">
@@ -121,15 +125,21 @@
                 <!-- Botones de acción -->
                 <td class="cursor-default px-4 py-2 text-right">
                     <div class="flex justify-end gap-1">
-                        <button type="button" id="ver-equipo-{{ $equipo->id }}" wire:click.stop="verEquipo({{ $equipo->id }})"
-                            aria-haspopup="dialog" class="icon-button" title="Ver equipo" aria-label="Ver equipo {{ $equipo->numero_inventario }}"><x-icon name="eye" /></button>
-                        <button type="button" wire:click.stop="editarEquipo({{ $equipo->id }})" class="icon-button text-accent-ink"
-                            title="Editar equipo" aria-label="Editar equipo {{ $equipo->numero_inventario }}"><x-icon name="edit" /></button>
-                        <button type="button" wire:click.stop="cambiarEstado({{ $equipo->id }})" wire:loading.attr="disabled"
-                            wire:confirm="¿Desea {{ $equipo->activo ? 'desactivar' : 'reactivar' }} el equipo {{ $equipo->numero_inventario }}?"
-                            class="icon-button {{ $equipo->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                            title="{{ $equipo->activo ? 'Desactivar equipo' : 'Reactivar equipo' }}"
-                            aria-label="{{ $equipo->activo ? 'Desactivar' : 'Reactivar' }} equipo {{ $equipo->numero_inventario }}"><x-icon name="power" /></button>
+                        @if (auth()->user()->can('inventario.equipos.detalle'))
+                            <button type="button" id="ver-equipo-{{ $equipo->id }}" wire:click.stop="verEquipo({{ $equipo->id }})"
+                                aria-haspopup="dialog" class="icon-button" title="Ver equipo" aria-label="Ver equipo {{ $equipo->numero_inventario }}"><x-icon name="eye" /></button>
+                        @endif
+                        @if (auth()->user()->can('inventario.equipos.editar'))
+                            <button type="button" wire:click.stop="editarEquipo({{ $equipo->id }})" class="icon-button text-accent-ink"
+                                title="Editar equipo" aria-label="Editar equipo {{ $equipo->numero_inventario }}"><x-icon name="edit" /></button>
+                        @endif
+                        @if (auth()->user()->can($equipo->activo ? 'inventario.equipos.desactivar' : 'inventario.equipos.activar'))
+                            <button type="button" wire:click.stop="cambiarEstado({{ $equipo->id }})" wire:loading.attr="disabled"
+                                wire:confirm="¿Desea {{ $equipo->activo ? 'desactivar' : 'reactivar' }} el equipo {{ $equipo->numero_inventario }}?"
+                                class="icon-button {{ $equipo->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
+                                title="{{ $equipo->activo ? 'Desactivar equipo' : 'Reactivar equipo' }}"
+                                aria-label="{{ $equipo->activo ? 'Desactivar' : 'Reactivar' }} equipo {{ $equipo->numero_inventario }}"><x-icon name="power" /></button>
+                        @endif
                     </div>
                 </td>
             </tr>
@@ -228,11 +238,13 @@
                                         input-class="{{ $claseControl }} truncate rounded-full pr-9 disabled:cursor-not-allowed"
                                         class="flex-1" />
 
-                                    <button type="button" wire:click="abrirModalCatalogo('{{ $catalogo }}')"
-                                        aria-label="{{ $accionCatalogo }}" title="{{ $accionCatalogo }}" @disabled($inhabilitado)
-                                        class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-field-border text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-50">
-                                        <x-icon name="plus" class="size-4" />
-                                    </button>
+                                    @if (\App\Services\CatalogoPermisos::puedeAbrirCatalogo($catalogo))
+                                        <button type="button" wire:click="abrirModalCatalogo('{{ $catalogo }}')"
+                                            aria-label="{{ $accionCatalogo }}" title="{{ $accionCatalogo }}" @disabled($inhabilitado)
+                                            class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-field-border text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-50">
+                                            <x-icon name="plus" class="size-4" />
+                                        </button>
+                                    @endif
                                 </div>
 
                                 @if ($dependeDeCategoria && $categoriaDisponible && $opciones->isEmpty())

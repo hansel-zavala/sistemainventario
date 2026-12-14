@@ -3,8 +3,10 @@
         @include('livewire.taller.servicio.formulario')
         @include('livewire.taller.servicio.catalogo')
     @else
-        <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingresoAtencionId, 'etapa' => 'servicio']) }}" class="secondary-button m-4">
-            Volver a abrir Servicio
-        </a>
+        @if (auth()->user()->can('taller.ingresos.detalle'))
+            <a href="{{ route('taller.atencion.ver', ['ingreso' => $ingresoAtencionId, 'etapa' => 'servicio']) }}" class="secondary-button m-4">
+                Volver a abrir Servicio
+            </a>
+        @endif
     @endif
 </div>

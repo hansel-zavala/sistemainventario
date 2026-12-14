@@ -41,7 +41,7 @@ class HistorialMovimientosTableTest extends TestCase
         string $change,
         ?string $reason = null,
     ): void {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $item = Insumo::factory()->create(['nombre' => 'Conector RJ45', 'creado_por' => $user->id]);
         $department = $reason === null ? null : Departamento::factory()->create(['nombre' => 'Informática']);
         $movement = MovimientoInventario::create([
@@ -74,7 +74,7 @@ class HistorialMovimientosTableTest extends TestCase
 
     public function test_refill_details_show_the_recorded_ink_levels_and_printer(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $printer = Equipo::factory()->create(['numero_inventario' => 'IMP-421518', 'creado_por' => $user->id]);
         $ink = Tinta::factory()->create(['nombre' => 'Epson 544', 'color' => 'Amarillo', 'creado_por' => $user->id]);
         $refill = RecargaTinta::create(['equipo_id' => $printer->id, 'realizado_por' => $user->id]);
@@ -93,7 +93,7 @@ class HistorialMovimientosTableTest extends TestCase
 
     public function test_filters_find_asset_codes_and_export_the_full_ordered_history(): void
     {
-        $user = User::factory()->create(['name' => 'Ana Responsable', 'activo' => true]);
+        $user = User::factory()->conRol()->create(['name' => 'Ana Responsable', 'activo' => true]);
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
         $tool = Herramienta::factory()->create(['nombre' => 'Taladro', 'codigo_interno' => 'HT-427']);
         foreach (range(1, 11) as $day) {
@@ -127,7 +127,7 @@ class HistorialMovimientosTableTest extends TestCase
 
     public function test_historical_returns_and_recorded_deliveries_appear_without_duplicates(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $department = Departamento::factory()->create();
         $equipment = Equipo::factory()->create(['numero_serie' => 'SERIE-HISTORIAL-01']);
         $loan = Prestamo::create(['departamento_destino_id' => $department->id, 'persona_recibe' => 'Recepción',

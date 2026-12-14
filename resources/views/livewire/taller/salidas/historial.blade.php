@@ -2,7 +2,9 @@
     <x-page-header class="mb-6" section="Gestión de taller" icon="history"
         title="Pases anteriores" description="Consulta y vuelve a imprimir los pases de salida emitidos.">
         <x-slot:actions>
-            <a href="{{ route('taller.salidas.index') }}" class="secondary-button">Volver a equipos con hoja de servicio</a>
+            @if (auth()->user()->can('taller.pases.ver'))
+                <a href="{{ route('taller.salidas.index') }}" class="secondary-button">Volver a equipos con hoja de servicio</a>
+            @endif
         </x-slot:actions>
     </x-page-header>
 

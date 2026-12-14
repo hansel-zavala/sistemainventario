@@ -11,9 +11,11 @@ use App\Services\EntradasTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -34,11 +36,17 @@ class Index extends Component
 
     public string $orden = EntradasTable::DEFAULT_ORDER;
 
+    #[Locked]
     public bool $mostrarModal = false;
 
     public string $observaciones = '';
 
     public array $detalles = [];
+
+    public function boot(): void
+    {
+        Gate::authorize('movimientos.entradas.ver');
+    }
 
     public function updating(string $property): void
     {
@@ -63,6 +71,7 @@ class Index extends Component
 
     public function nuevaEntrada(): void
     {
+        Gate::authorize('movimientos.entradas.registrar');
         $this->resetFormulario();
 
         $this->agregarDetalle();
@@ -87,6 +96,7 @@ class Index extends Component
 
     public function agregarDetalle(): void
     {
+        Gate::authorize('movimientos.entradas.registrar');
         $this->detalles[] = [
             'tipo_item' => '',
             'item_id' => '',
@@ -96,6 +106,7 @@ class Index extends Component
 
     public function eliminarDetalle(int $indice): void
     {
+        Gate::authorize('movimientos.entradas.registrar');
         if (count($this->detalles) <= 1) {
             return;
         }
@@ -113,6 +124,7 @@ class Index extends Component
         $value,
         string $key
     ): void {
+        Gate::authorize('movimientos.entradas.registrar');
         /*
         | Cuando cambia el tipo de artículo,
         | limpiamos el artículo seleccionado.
@@ -190,6 +202,7 @@ class Index extends Component
 
     public function guardarEntrada(): void
     {
+        Gate::authorize('movimientos.entradas.registrar');
         $this->validate();
 
         $articulosUsados = [];
@@ -495,6 +508,10 @@ class Index extends Component
 
     public function render(EntradasTable $table): View
     {
+        if ($this->mostrarModal) {
+            Gate::authorize('movimientos.entradas.registrar');
+        }
+
         $filters = [
             'tipoArticulo' => $this->tipoArticulo,
             'desde' => $this->desde,

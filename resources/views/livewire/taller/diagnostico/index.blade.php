@@ -5,9 +5,11 @@
     @if (session('mensaje') && $servicioGuardadoId !== null)
         <div role="status" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
             <span>{{ session('mensaje') }}</span>
-            <a href="{{ route('taller.diagnostico.imprimir', $servicioGuardadoId) }}" class="secondary-button rounded-full">
-                <x-icon name="printer" /> Ver e imprimir diagnóstico
-            </a>
+            @if (auth()->user()->can('taller.diagnostico.imprimir'))
+                <a href="{{ route('taller.diagnostico.imprimir', $servicioGuardadoId) }}" class="secondary-button rounded-full">
+                    <x-icon name="printer" /> Ver e imprimir diagnóstico
+                </a>
+            @endif
         </div>
     @endif
 
@@ -40,11 +42,13 @@
             <x-table-date-filters id="diagnosticos-taller" :errors="$filterErrors" date-label="fecha de entrega" />
         </x-slot:filters>
 
-        <x-slot:export>
-            <x-table-export id="diagnosticos-taller" :action="route('taller.diagnostico.exportar')" :buscar="$buscar"
-                :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :export-filters="$filters" :show-date-fields="false" />
-        </x-slot:export>
+        @if (auth()->user()->can('taller.diagnostico.exportar'))
+            <x-slot:export>
+                <x-table-export id="diagnosticos-taller" :action="route('taller.diagnostico.exportar')" :buscar="$buscar"
+                    :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :export-filters="$filters" :show-date-fields="false" />
+            </x-slot:export>
+        @endif
 
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
@@ -71,8 +75,10 @@
                     <td wire:key="diagnostico-cell-{{ $hoja->id }}-{{ $column }}" class="px-4 py-3 text-ink">
                         @switch($column)
                             @case('id')
-                                <a href="{{ route('taller.servicio.imprimir', $hoja) }}" class="rounded font-medium whitespace-nowrap hover:text-accent-ink hover:underline"
-                                    aria-label="Ver hoja de servicio {{ $hoja->folio() }}">{{ $hoja->folio() }}</a>
+                                @if (auth()->user()->can('taller.servicio.imprimir'))
+                                    <a href="{{ route('taller.servicio.imprimir', $hoja) }}" class="rounded font-medium whitespace-nowrap hover:text-accent-ink hover:underline"
+                                        aria-label="Ver hoja de servicio {{ $hoja->folio() }}">{{ $hoja->folio() }}</a>
+                                @endif
                                 @break
                             @case('tipo_aparato')
                                 <p class="font-medium">{{ $hoja->tipo_aparato ?: 'Tipo sin registrar' }}</p>
@@ -104,21 +110,27 @@
                 <td class="px-4 py-2 text-right">
                     @if ($hoja->diagnostico_exists)
                         <div class="flex items-center justify-end gap-1">
-                            <button type="button" wire:click="editarDiagnostico({{ $hoja->id }})" wire:loading.attr="disabled"
-                                wire:target="editarDiagnostico" aria-haspopup="dialog" aria-label="Editar diagnóstico de la hoja {{ $hoja->folio() }}"
-                                title="Editar diagnóstico" class="icon-button text-accent">
-                                <x-icon name="edit" />
-                            </button>
-                            <a href="{{ route('taller.diagnostico.imprimir', $hoja) }}" class="icon-button rounded-full"
-                                aria-label="Ver diagnóstico de la hoja {{ $hoja->folio() }}" title="Ver diagnóstico">
-                                <x-icon name="printer" />
-                            </a>
+                            @if (auth()->user()->can('taller.diagnostico.editar'))
+                                <button type="button" wire:click="editarDiagnostico({{ $hoja->id }})" wire:loading.attr="disabled"
+                                    wire:target="editarDiagnostico" aria-haspopup="dialog" aria-label="Editar diagnóstico de la hoja {{ $hoja->folio() }}"
+                                    title="Editar diagnóstico" class="icon-button text-accent">
+                                    <x-icon name="edit" />
+                                </button>
+                            @endif
+                            @if (auth()->user()->can('taller.diagnostico.imprimir'))
+                                <a href="{{ route('taller.diagnostico.imprimir', $hoja) }}" class="icon-button rounded-full"
+                                    aria-label="Ver diagnóstico de la hoja {{ $hoja->folio() }}" title="Ver diagnóstico">
+                                    <x-icon name="printer" />
+                                </a>
+                            @endif
                         </div>
                     @else
-                        <button type="button" wire:click="abrirDiagnostico({{ $hoja->id }})" wire:loading.attr="disabled" wire:target="abrirDiagnostico"
-                            aria-haspopup="dialog" aria-label="Crear diagnóstico para la hoja {{ $hoja->folio() }}" class="secondary-button rounded-full whitespace-nowrap">
-                            <x-icon name="plus" /> Crear diagnóstico
-                        </button>
+                        @if (auth()->user()->can('taller.diagnostico.crear'))
+                            <button type="button" wire:click="abrirDiagnostico({{ $hoja->id }})" wire:loading.attr="disabled" wire:target="abrirDiagnostico"
+                                aria-haspopup="dialog" aria-label="Crear diagnóstico para la hoja {{ $hoja->folio() }}" class="secondary-button rounded-full whitespace-nowrap">
+                                <x-icon name="plus" /> Crear diagnóstico
+                            </button>
+                        @endif
                     @endif
                 </td>
             </tr>

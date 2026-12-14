@@ -79,6 +79,11 @@ class User extends Authenticatable
         return true;
     }
 
+    public function rutaInicio(): string
+    {
+        return $this->can('dashboard.ver') ? 'dashboard' : 'perfil.show';
+    }
+
     public function puedeAdministrarSistema(): bool
     {
         return $this->activo && $this->hasRole([self::ROL_SUPERADMINISTRADOR, self::ROL_ADMINISTRADOR], 'web');

@@ -3,13 +3,15 @@
     <x-page-header class="mb-6" section="Gestión de inventario" icon="box"
         title="Insumos" description="Registro y control de insumos del Departamento de Informática.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="crearInsumo"
-                class="primary-button"
-            >
-                + Nuevo insumo
-            </button>
+            @if (auth()->user()->can('inventario.insumos.crear'))
+                <button
+                    type="button"
+                    wire:click="crearInsumo"
+                    class="primary-button"
+                >
+                    + Nuevo insumo
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -42,11 +44,13 @@
         :collapsible-filters="true"
         :active-filter-count="($activeStatus === null ? 0 : 1) + (int) ($desde !== '') + (int) ($hasta !== '')"
     >
-        <x-slot:export>
-            <x-table-export id="insumos" :action="route('inventario.insumos.exportar')"
-                :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
-                :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="['filtroEstado' => $filtroEstado, 'desde' => $desde, 'hasta' => $hasta]" />
-        </x-slot:export>
+        @if (auth()->user()->can('inventario.insumos.exportar'))
+            <x-slot:export>
+                <x-table-export id="insumos" :action="route('inventario.insumos.exportar')"
+                    :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
+                    :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="['filtroEstado' => $filtroEstado, 'desde' => $desde, 'hasta' => $hasta]" />
+            </x-slot:export>
+        @endif
         <x-slot:filters>
             <x-searchable-select id="insumos-filter-estado" label="Estado" :options="$statusOptions"
                 model="filtroEstado" all-label="Todos" class="sm:col-span-2" />
@@ -91,8 +95,8 @@
             @endphp
 
 
-            <tr wire:key="insumos-row-{{ $insumo->id }}" wire:click="verInsumo({{ $insumo->id }})"
-                class="cursor-pointer hover:bg-table-hover focus-within:bg-table-hover">
+            <tr wire:key="insumos-row-{{ $insumo->id }}" @can('inventario.insumos.detalle') wire:click="verInsumo({{ $insumo->id }})" @endcan
+                @class(['cursor-pointer hover:bg-table-hover focus-within:bg-table-hover' => auth()->user()->can('inventario.insumos.detalle')])>
 
                 @if (in_array('nombre', $visibleColumns, true))
                     <td wire:key="insumos-cell-{{ $insumo->id }}-nombre" class="px-5 py-4 font-medium text-ink">
@@ -177,15 +181,21 @@
                 <td class="cursor-default px-4 py-2 text-right">
 
                     <div class="flex justify-end gap-1">
-                        <button type="button" id="ver-insumo-{{ $insumo->id }}" wire:click.stop="verInsumo({{ $insumo->id }})"
-                            aria-haspopup="dialog" class="icon-button" title="Ver insumo" aria-label="Ver insumo {{ $insumo->nombre }}"><x-icon name="eye" /></button>
-                        <button type="button" wire:click.stop="editarInsumo({{ $insumo->id }})" class="icon-button text-accent-ink"
-                            title="Editar insumo" aria-label="Editar insumo {{ $insumo->nombre }}"><x-icon name="edit" /></button>
-                        <button type="button" wire:click.stop="cambiarEstado({{ $insumo->id }})" wire:loading.attr="disabled"
-                            wire:confirm="¿Desea {{ $insumo->activo ? 'desactivar' : 'activar' }} el insumo {{ $insumo->nombre }}?"
-                            class="icon-button {{ $insumo->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                            title="{{ $insumo->activo ? 'Desactivar insumo' : 'Activar insumo' }}"
-                            aria-label="{{ $insumo->activo ? 'Desactivar' : 'Activar' }} insumo {{ $insumo->nombre }}"><x-icon name="power" /></button>
+                        @if (auth()->user()->can('inventario.insumos.detalle'))
+                            <button type="button" id="ver-insumo-{{ $insumo->id }}" wire:click.stop="verInsumo({{ $insumo->id }})"
+                                aria-haspopup="dialog" class="icon-button" title="Ver insumo" aria-label="Ver insumo {{ $insumo->nombre }}"><x-icon name="eye" /></button>
+                        @endif
+                        @if (auth()->user()->can('inventario.insumos.editar'))
+                            <button type="button" wire:click.stop="editarInsumo({{ $insumo->id }})" class="icon-button text-accent-ink"
+                                title="Editar insumo" aria-label="Editar insumo {{ $insumo->nombre }}"><x-icon name="edit" /></button>
+                        @endif
+                        @if (auth()->user()->can($insumo->activo ? 'inventario.insumos.desactivar' : 'inventario.insumos.activar'))
+                            <button type="button" wire:click.stop="cambiarEstado({{ $insumo->id }})" wire:loading.attr="disabled"
+                                wire:confirm="¿Desea {{ $insumo->activo ? 'desactivar' : 'activar' }} el insumo {{ $insumo->nombre }}?"
+                                class="icon-button {{ $insumo->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
+                                title="{{ $insumo->activo ? 'Desactivar insumo' : 'Activar insumo' }}"
+                                aria-label="{{ $insumo->activo ? 'Desactivar' : 'Activar' }} insumo {{ $insumo->nombre }}"><x-icon name="power" /></button>
+                        @endif
                     </div>
 
                 </td>

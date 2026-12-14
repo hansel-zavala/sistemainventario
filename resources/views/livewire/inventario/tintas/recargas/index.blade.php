@@ -3,13 +3,15 @@
     <x-page-header class="mb-6" section="Gestión de inventario" icon="refill"
         title="Recargas de tinta" description="Registro de recargas realizadas a impresoras.">
         <x-slot:actions>
-            <button
-                type="button"
-                wire:click="nuevaRecarga"
-                class="primary-button"
-            >
-                + Nueva recarga
-            </button>
+            @if (auth()->user()->can('inventario.recargas.registrar'))
+                <button
+                    type="button"
+                    wire:click="nuevaRecarga"
+                    class="primary-button"
+                >
+                    + Nueva recarga
+                </button>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -66,10 +68,12 @@
                 </label>
             @endforeach
         </x-slot:filters>
-        <x-slot:export>
-            <x-table-export id="recargas-tinta" :action="route('inventario.tintas.recargas.exportar')" :buscar="$buscar"
-                :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
-        </x-slot:export>
+        @if (auth()->user()->can('inventario.recargas.exportar'))
+            <x-slot:export>
+                <x-table-export id="recargas-tinta" :action="route('inventario.tintas.recargas.exportar')" :buscar="$buscar"
+                    :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
+            </x-slot:export>
+        @endif
         <x-slot:summary>
             @if ($filterErrors->isNotEmpty())
                 <span id="recargas-filter-error" class="text-red-700">{{ $filterErrors->first() }}</span>

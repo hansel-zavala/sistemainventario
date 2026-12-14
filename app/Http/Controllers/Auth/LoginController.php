@@ -88,7 +88,7 @@ class LoginController extends Controller
             Cookie::queue(Cookie::forget($guard->getRecallerName()));
         }
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->intended(route(Auth::user()->rutaInicio()));
     }
 
     public function destroy(Request $request): RedirectResponse

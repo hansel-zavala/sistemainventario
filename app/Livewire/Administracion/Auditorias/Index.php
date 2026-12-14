@@ -8,6 +8,7 @@ use App\Services\AuditoriasTable;
 use App\Services\MovimientosTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -39,6 +40,11 @@ class Index extends Component
     public ?int $auditoriaSeleccionadaId = null;
 
     /* Seguridad */
+    public function boot(): void
+    {
+        Gate::authorize('auditoria.ver');
+    }
+
     public function mount(): void
     {
         $this->autorizar();
@@ -69,6 +75,7 @@ class Index extends Component
 
     public function verDetalle(int $id): void
     {
+        Gate::authorize('auditoria.detalle');
         $this->autorizar();
 
         $this->auditoriaSeleccionadaId = Auditoria::query()
@@ -93,6 +100,9 @@ class Index extends Component
 
     public function render(AuditoriasTable $table): View
     {
+        if ($this->mostrarDetalle) {
+            Gate::authorize('auditoria.detalle');
+        }
         $this->autorizar();
 
         $filters = [

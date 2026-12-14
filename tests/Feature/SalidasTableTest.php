@@ -32,7 +32,7 @@ class SalidasTableTest extends TestCase
 
     public function test_exit_filters_combine_destination_date_and_matching_article_type(): void
     {
-        $user = User::factory()->create(['name' => 'Ana Responsable', 'activo' => true]);
+        $user = User::factory()->conRol()->create(['name' => 'Ana Responsable', 'activo' => true]);
         $tool = Herramienta::factory()->create(['nombre' => 'Taladro', 'codigo_interno' => 'HT-427']);
         $ink = Tinta::factory()->create(['nombre' => 'Botella Epson', 'color' => 'Cian']);
         $department = Departamento::factory()->create(['nombre' => 'Archivo', 'sigla' => 'AR', 'activo' => false]);
@@ -60,7 +60,7 @@ class SalidasTableTest extends TestCase
     #[TestWith(['print'])]
     public function test_export_includes_every_matching_exit_and_its_complete_details(string $format): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect();
         $item = Insumo::factory()->create(['nombre' => 'Papel carta']);
         $department = Departamento::factory()->create(['nombre' => 'Archivo', 'sigla' => 'AR', 'activo' => false]);
@@ -95,7 +95,7 @@ class SalidasTableTest extends TestCase
 
     public function test_pagination_stays_visible_and_resets_when_the_search_changes(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $item = Insumo::factory()->create(['nombre' => 'Papel carta']);
         for ($index = 0; $index < 11; $index++) {
             $this->entry($user, '2026-11-01 00:00:00', [['insumo', $item->id]]);
@@ -109,7 +109,7 @@ class SalidasTableTest extends TestCase
 
     public function test_invalid_export_range_and_destination_are_rejected_by_the_server(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect();
 
         $this->getJson(route('movimientos.salidas.exportar', ['desde' => '2026-11-02', 'hasta' => '2026-11-01', 'destino' => 999999, 'columns' => ['salida']]))
@@ -118,7 +118,7 @@ class SalidasTableTest extends TestCase
 
     public function test_new_exit_deducts_inventory_and_appears_in_the_list(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $item = Insumo::factory()->create(['cantidad_actual' => 10, 'nombre' => 'Papel carta']);
 
         $department = Departamento::factory()->create(['nombre' => 'Archivo', 'sigla' => 'AR']);
@@ -141,7 +141,7 @@ class SalidasTableTest extends TestCase
 
     public function test_exit_form_shows_available_stock_and_groups_requested_quantities_by_unit(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $department = Departamento::factory()->create();
         $unit = UnidadMedida::factory()->create(['nombre_singular' => 'Pieza', 'nombre_plural' => 'Piezas']);
         $tool = Herramienta::factory()->for($unit, 'unidadMedida')->create(['cantidad_actual' => 10]);
@@ -169,7 +169,7 @@ class SalidasTableTest extends TestCase
 
     public function test_exit_with_two_articles_shows_both_stock_changes_without_expanding(): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $tool = Herramienta::factory()->create(['nombre' => 'Taladro de banco']);
         $supply = Insumo::factory()->create(['nombre' => 'Cinta de embalaje']);
         $exit = $this->entry($user, '2026-11-02 14:11:00', [
@@ -190,7 +190,7 @@ class SalidasTableTest extends TestCase
     #[TestWith([4, 'Y 2 artículos más…'])]
     public function test_exit_with_more_than_two_articles_previews_two_and_keeps_all_articles_in_the_detail(int $articleCount, string $remainingLabel): void
     {
-        $user = User::factory()->create(['activo' => true]);
+        $user = User::factory()->conRol()->create(['activo' => true]);
         $tool = Herramienta::factory()->create(['nombre' => 'Taladro de banco']);
         $ink = Tinta::factory()->create(['nombre' => 'Botella Epson', 'color' => 'Cian']);
         $supply = Insumo::factory()->create(['nombre' => 'Cinta de embalaje']);

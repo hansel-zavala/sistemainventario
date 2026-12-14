@@ -68,6 +68,7 @@ class Index extends Component
 
     public function boot(): void
     {
+        Gate::authorize('taller.ingresos.ver');
         Gate::authorize('acceder-taller');
     }
 
@@ -87,6 +88,7 @@ class Index extends Component
 
     public function abrirNuevoIngreso(): void
     {
+        Gate::authorize('taller.ingresos.crear');
         $this->borradorGuardadoId = null;
         $this->ingresoDetalle = null;
         $this->mostrarNuevoIngreso = true;
@@ -113,11 +115,14 @@ class Index extends Component
 
     public function verIngreso(int $ingresoId): void
     {
+        Gate::authorize('taller.ingresos.detalle');
         $this->abrirIngreso(IngresoTaller::query()->findOrFail($ingresoId), false);
     }
 
     public function editarIngreso(int $ingresoId): void
     {
+        Gate::authorize('taller.ingresos.editar');
+        Gate::authorize('taller.ingresos.detalle');
         $ingreso = IngresoTaller::query()->findOrFail($ingresoId);
         abort_if($ingreso->firmado(), 409);
 
@@ -212,6 +217,9 @@ class Index extends Component
 
     public function render(IngresosTallerTable $table): View
     {
+        if ($this->ingresoDetalle) {
+            Gate::authorize('taller.ingresos.detalle');
+        }
         $filters = $this->only($this->camposFiltro());
         $filterErrors = Validator::make($filters, IngresosTallerTable::filterRules($filters, $this->enAtencion), IngresosTallerTable::FILTER_MESSAGES)->errors();
         $query = $table->query($filterErrors->isEmpty() ? [

@@ -66,7 +66,7 @@
                     @foreach ($opciones as [$campo, $id, $etiqueta, $ayuda, $marcado])
                         <div wire:key="{{ $id }}-opcion" class="first:rounded-t-xl last:rounded-b-xl">
                             <label for="{{ $id }}" class="flex min-h-11 cursor-pointer items-center gap-3 rounded-[inherit] px-3 py-2.5 hover:bg-canvas has-checked:bg-accent-soft">
-                                <input id="{{ $id }}" type="checkbox" wire:model="{{ $campo }}" @checked($marcado)
+                                <input id="{{ $id }}" type="checkbox" wire:model="{{ $campo }}" @disabled($campo === 'activoUnidad' && ! auth()->user()->can($activoUnidad ? 'catalogos.unidades-medida.desactivar' : 'catalogos.unidades-medida.activar')) @checked($marcado)
                                     aria-labelledby="{{ $id }}-etiqueta"
                                     aria-describedby="{{ $id }}-ayuda{{ $errors->has($campo) ? ' '.$id.'-error' : '' }}"
                                     @error($campo) aria-invalid="true" @enderror class="peer sr-only">

@@ -9,6 +9,7 @@ use App\Services\UsuariosTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -25,6 +26,7 @@ class Index extends Component
 
     public function boot(): void
     {
+        Gate::authorize('usuarios.ver');
         abort_unless(Auth::user()?->puedeAdministrarSistema(), 403);
     }
 
@@ -85,6 +87,7 @@ class Index extends Component
 
     public string $estado = '';
 
+    #[Locked]
     public bool $mostrarModal = false;
 
     #[Locked]
@@ -104,6 +107,7 @@ class Index extends Component
 
     public function crearUsuario(): void
     {
+        Gate::authorize('usuarios.crear');
         $this->resetFormulario();
 
         $this->mostrarModal = true;
@@ -131,6 +135,7 @@ class Index extends Component
 
     public function editarUsuario(int $id): void
     {
+        Gate::authorize('usuarios.editar');
         $usuario = User::with('roles')->findOrFail($id);
         abort_unless(Auth::user()?->puedeEditarUsuario($usuario), 403);
 
@@ -241,6 +246,10 @@ class Index extends Component
 
     public function guardarUsuario(): void
     {
+        Gate::authorize($this->usuarioId === null ? 'usuarios.crear' : 'usuarios.editar');
+        if ($this->usuarioId === null && ! $this->activoUsuario) {
+            Gate::authorize('usuarios.desactivar');
+        }
         $this->validate(
             array_merge(
                 $this->rules(),
@@ -295,6 +304,13 @@ class Index extends Component
 
             abort_unless($responsable->puedeEditarUsuario($usuario), 403);
 
+            if ($usuario->activo !== $this->activoUsuario) {
+                Gate::authorize($this->activoUsuario ? 'usuarios.activar' : 'usuarios.desactivar');
+            }
+            if ($this->password !== '') {
+                Gate::authorize('usuarios.cambiar-contrasena');
+            }
+
             $rolAnterior = $usuario->getRoleNames()->implode(', ') ?: 'Sin rol';
             $rolCambiado = ! $usuario->hasExactRoles([$this->rolUsuario], 'web');
             $correo = strtolower(trim($this->email));
@@ -331,6 +347,7 @@ class Index extends Component
             /* Actualizar rol cuando haya cambiado */
 
             if ($rolCambiado) {
+                Gate::authorize('usuarios.gestionar-roles');
                 $usuario->syncRoles([$this->rolUsuario]);
 
                 RegistrarAuditoria::cambioRol(
@@ -364,6 +381,10 @@ class Index extends Component
 
     public function render(): View
     {
+        if ($this->mostrarModal) {
+            Gate::authorize($this->usuarioId === null ? 'usuarios.crear' : 'usuarios.editar');
+        }
+
         $usuarios = app(UsuariosTable::class)->query([
             'buscar' => $this->buscar,
             'rol' => $this->rol,

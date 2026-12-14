@@ -1,46 +1,55 @@
 @php
     $navigation = [
         ['label' => 'Inventario', 'icon' => 'inventory', 'items' => [
-            ['inventario.equipos', 'Equipos tecnológicos', 'monitor'],
-            ['inventario.herramientas', 'Herramientas', 'tools'],
-            ['inventario.insumos', 'Insumos', 'box'],
-            ['inventario.tintas', 'Tinta', 'drop'],
-            ['inventario.tintas.recargas', 'Recargas de tinta', 'refill'],
+            ['inventario.equipos', 'Equipos tecnológicos', 'monitor', 'permiso' => 'inventario.equipos.ver'],
+            ['inventario.herramientas', 'Herramientas', 'tools', 'permiso' => 'inventario.herramientas.ver'],
+            ['inventario.insumos', 'Insumos', 'box', 'permiso' => 'inventario.insumos.ver'],
+            ['inventario.tintas', 'Tinta', 'drop', 'permiso' => 'inventario.tintas.ver'],
+            ['inventario.tintas.recargas', 'Recargas de tinta', 'refill', 'permiso' => 'inventario.recargas.ver'],
         ]],
         ['label' => 'Movimientos', 'icon' => 'movements', 'items' => [
-            ['movimientos.entradas', 'Entradas', 'entry'],
-            ['movimientos.salidas', 'Salidas', 'exit'],
-            ['movimientos.prestamos', 'Préstamos', 'loan'],
-            ['movimientos.devoluciones', 'Devoluciones', 'return'],
+            ['movimientos.entradas', 'Entradas', 'entry', 'permiso' => 'movimientos.entradas.ver'],
+            ['movimientos.salidas', 'Salidas', 'exit', 'permiso' => 'movimientos.salidas.ver'],
+            ['movimientos.prestamos', 'Préstamos', 'loan', 'permiso' => 'movimientos.prestamos.ver'],
+            ['movimientos.devoluciones', 'Devoluciones', 'return', 'permiso' => 'movimientos.devoluciones.ver'],
         ]],
         ['label' => 'Catálogos', 'icon' => 'catalog', 'items' => [
-            ['catalogos.categorias', 'Categorías', 'tag'],
-            ['catalogos.tipos-equipo', 'Tipos de equipo', 'devices'],
-            ['catalogos.marcas', 'Marcas', 'brand'],
-            ['catalogos.departamentos', 'Departamentos', 'building'],
-            ['catalogos.unidades-medida', 'Unidades de medida', 'ruler'],
+            ['catalogos.categorias', 'Categorías', 'tag', 'permiso' => 'catalogos.categorias.ver'],
+            ['catalogos.tipos-equipo', 'Tipos de equipo', 'devices', 'permiso' => 'catalogos.tipos-equipo.ver'],
+            ['catalogos.marcas', 'Marcas', 'brand', 'permiso' => 'catalogos.marcas.ver'],
+            ['catalogos.departamentos', 'Departamentos', 'building', 'permiso' => 'catalogos.departamentos.ver'],
+            ['catalogos.unidades-medida', 'Unidades de medida', 'ruler', 'permiso' => 'catalogos.unidades-medida.ver'],
         ]],
         ['label' => 'Historial', 'icon' => 'history', 'items' => [
-            ['historial.movimientos', 'Historial de movimientos', 'history'],
+            ['historial.movimientos', 'Historial de movimientos', 'history', 'permiso' => 'historial.movimientos.ver'],
         ]],
     ];
 
     if (auth()->user()->can('acceder-taller')) {
         $navigation[] = ['label' => 'Taller', 'icon' => 'tools', 'items' => [
-            ['taller.atencion.index', 'Atención de Taller', 'tools', 'taller.atencion.*'],
-            ['taller.ingresos.index', 'Ingresos', 'entry', 'taller.ingresos.*'],
-            ['taller.servicio.index', 'Servicio', 'audit', 'taller.servicio.*'],
-            ['taller.diagnostico.index', 'Diagnóstico', 'search', 'taller.diagnostico.*'],
-            ['taller.salidas.index', 'Pases de salida', 'exit', 'taller.salidas.*'],
+            ['taller.atencion.index', 'Atención de Taller', 'tools', 'taller.atencion.*', 'permiso' => 'taller.ingresos.ver'],
+            ['taller.ingresos.index', 'Ingresos', 'entry', 'taller.ingresos.*', 'permiso' => 'taller.ingresos.ver'],
+            ['taller.servicio.index', 'Servicio', 'audit', 'taller.servicio.*', 'permiso' => 'taller.servicio.ver'],
+            ['taller.diagnostico.index', 'Diagnóstico', 'search', 'taller.diagnostico.*', 'permiso' => 'taller.diagnostico.ver'],
+            ['taller.salidas.index', 'Pases de salida', 'exit', 'taller.salidas.*', 'permiso' => 'taller.pases.ver'],
         ]];
     }
 
     if (auth()->user()->puedeAdministrarSistema()) {
         $navigation[] = ['label' => 'Administración', 'icon' => 'shield', 'items' => [
-            ['administracion.usuarios', 'Usuarios', 'users'],
-            ['administracion.auditorias', 'Auditoría del sistema', 'audit'],
+            ['administracion.usuarios', 'Usuarios', 'users', 'permiso' => 'usuarios.ver'],
+            ['administracion.auditorias', 'Auditoría del sistema', 'audit', 'permiso' => 'auditoria.ver'],
             ['administracion.configuracion', 'Configuración', 'settings', 'administracion.configuracion*'],
         ]];
+    }
+
+    foreach ($navigation as $index => $grupo) {
+        $items = array_filter($grupo['items'], fn (array $item): bool => ! isset($item['permiso']) || auth()->user()->can($item['permiso']));
+        if ($items === []) {
+            unset($navigation[$index]);
+        } else {
+            $navigation[$index]['items'] = $items;
+        }
     }
 
     $currentSection = request()->routeIs('perfil.apariencia') ? 'Mi perfil' : null;

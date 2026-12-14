@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\PasswordChanged;
 use App\Models\Auditoria;
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +16,6 @@ use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class PerfilTest extends TestCase
@@ -62,7 +62,7 @@ class PerfilTest extends TestCase
     public function test_navigation_respects_administration_role(string $role, bool $canAdminister): void
     {
         $usuario = User::factory()->create(['activo' => true]);
-        Role::create(['name' => $role, 'guard_name' => 'web']);
+        $this->seed(PermissionSeeder::class);
         $usuario->assignRole($role);
         $this->login($usuario);
 
@@ -321,6 +321,6 @@ class PerfilTest extends TestCase
 
     private function login(User $usuario): void
     {
-        $this->post(route('login.store'), ['email' => $usuario->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
+        $this->post(route('login.store'), ['email' => $usuario->email, 'password' => 'password'])->assertRedirect(route($usuario->roles()->exists() ? 'dashboard' : 'perfil.show'));
     }
 }
