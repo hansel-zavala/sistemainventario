@@ -110,7 +110,7 @@ Route::middleware('auth')->group(function () {
         return view('dashboard');
     })->name('dashboard');
 
-    Route::middleware('role:Administrador')->group(function () {
+    Route::middleware('role:Administrador|super_admin,web')->group(function () {
 
         Route::get('/administracion/usuarios/exportar', InventoryExportController::class)
             ->defaults('module', 'usuarios')->name('administracion.usuarios.exportar');

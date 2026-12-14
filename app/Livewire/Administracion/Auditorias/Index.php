@@ -86,15 +86,7 @@ class Index extends Component
 
     private function autorizar(): void
     {
-        $usuario = Auth::user();
-
-        abort_unless(
-            $usuario instanceof User
-                && $usuario->roles()
-                    ->where('name', 'Administrador')
-                    ->exists(),
-            403
-        );
+        abort_unless(Auth::user()?->puedeAdministrarSistema(), 403);
     }
 
     /* Consultar auditorías */

@@ -63,8 +63,7 @@
                     </p>
                 </a>
 
-                {{-- Usuarios (Solo Administrador) --}}
-                @role('Administrador')
+                @if (auth()->user()->puedeAdministrarSistema())
                     <a
                         href="{{ route('administracion.usuarios') }}"
                         class="group block rounded-xl bg-surface p-6 shadow-sm transition hover:shadow-md"
@@ -88,7 +87,7 @@
                             Administración de cuentas y roles de usuarios.
                         </p>
                     </a>
-                @endrole
+                @endif
 
             </div>
         </div>

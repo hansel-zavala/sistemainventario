@@ -3,6 +3,7 @@
     $claseControl = 'min-h-11 w-full rounded-full border border-field-border bg-surface px-4 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-red-600';
     $claseError = 'mt-1 text-sm text-red-700';
     $roles = [
+        'super_admin' => ['lock', 'Control completo del sistema, administración de roles, permisos, usuarios y configuraciones críticas.'],
         'Administrador' => ['shield', 'Gestiona usuarios, configuraciones y operaciones del sistema.'],
         'Técnico' => ['user', 'Accede a las operaciones autorizadas de inventario y taller.'],
     ];
@@ -104,7 +105,8 @@
                 <fieldset @error('rolUsuario') aria-describedby="usuario-rol-error" @enderror>
                     <legend class="mb-1 text-sm font-medium">Rol del usuario <span aria-hidden="true" class="text-red-700">*</span></legend>
                     <div class="grid gap-2">
-                        @foreach ($roles as $rolDisponible => [$icono, $descripcion])
+                        @foreach ($rolesAsignables as $rolDisponible => $nombreRol)
+                            @php([$icono, $descripcion] = $roles[$rolDisponible])
                             <label wire:key="usuario-rol-{{ $loop->index }}"
                                 class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line px-3 py-2.5 hover:bg-canvas has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
                                 <input type="radio" name="usuario-rol" wire:model="rolUsuario" value="{{ $rolDisponible }}" required @checked($rolUsuario === $rolDisponible)
@@ -114,7 +116,7 @@
                                     <x-icon :name="$icono" class="size-4" />
                                 </span>
                                 <span class="min-w-0 flex-1">
-                                    <span id="usuario-rol-{{ $loop->index }}" class="block text-sm font-semibold">{{ $rolDisponible }}</span>
+                                    <span id="usuario-rol-{{ $loop->index }}" class="block text-sm font-semibold">{{ $nombreRol }}</span>
                                     <span id="usuario-rol-ayuda-{{ $loop->index }}" class="mt-0.5 block text-xs text-muted">{{ $descripcion }}</span>
                                 </span>
                                 <span aria-hidden="true" class="grid size-5 shrink-0 place-items-center rounded-full border border-field-border bg-surface text-transparent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent">
@@ -164,7 +166,7 @@
                     </div>
                     <dl class="flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-xs">
                         <dt class="text-muted">Rol asignado</dt>
-                        <dd class="font-semibold" x-text="$wire.rolUsuario"></dd>
+                        <dd class="font-semibold" x-text="@js($rolesAsignables)[$wire.rolUsuario]"></dd>
                     </dl>
                 </div>
             </section>

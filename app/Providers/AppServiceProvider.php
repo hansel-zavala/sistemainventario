@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Spatie\Permission\PermissionRegistrar;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,7 +30,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::define('acceder-taller', fn (User $user): bool => $user->activo && $user->hasAnyRole(['Administrador', 'Técnico']));
+        Gate::before(function (User $user, string $ability, array $arguments): ?bool {
+            if ($arguments !== [] || Gate::has($ability) || ! $user->esSuperadministradorActivo()) {
+                return null;
+            }
+
+            return app(PermissionRegistrar::class)->getPermissions(['name' => $ability, 'guard_name' => 'web'], true)->isNotEmpty()
+                ? true
+                : null;
+        });
+
+        Gate::define('acceder-taller', fn (User $user): bool => $user->activo && $user->hasRole(array_keys(User::ROLES_VISIBLES), 'web'));
 
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(30)->by('login-ip:'.$request->ip())

@@ -3,12 +3,16 @@
 namespace App\Livewire\Administracion\Usuarios;
 
 use App\Models\User;
+use App\Services\ProtegerSuperadministrador;
 use App\Services\RegistrarAuditoria;
 use App\Services\UsuariosTable;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -18,6 +22,11 @@ class Index extends Component
     use WithPagination;
 
     public const COLUMNS = UsuariosTable::COLUMNS;
+
+    public function boot(): void
+    {
+        abort_unless(Auth::user()?->puedeAdministrarSistema(), 403);
+    }
 
     public array $visibleColumns = ['name', 'email', 'rol', 'activo'];
 
@@ -78,6 +87,7 @@ class Index extends Component
 
     public bool $mostrarModal = false;
 
+    #[Locked]
     public ?int $usuarioId = null;
 
     public string $name = '';
@@ -88,7 +98,7 @@ class Index extends Component
 
     public string $password_confirmation = '';
 
-    public string $rolUsuario = 'Técnico';
+    public string $rolUsuario = User::ROL_TECNICO;
 
     public bool $activoUsuario = true;
 
@@ -115,20 +125,21 @@ class Index extends Component
         $this->email = '';
         $this->password = '';
         $this->password_confirmation = '';
-        $this->rolUsuario = 'Técnico';
+        $this->rolUsuario = User::ROL_TECNICO;
         $this->activoUsuario = true;
     }
 
     public function editarUsuario(int $id): void
     {
         $usuario = User::with('roles')->findOrFail($id);
+        abort_unless(Auth::user()?->puedeEditarUsuario($usuario), 403);
 
         $this->usuarioId = $usuario->id;
         $this->name = $usuario->name;
         $this->email = $usuario->email;
         $this->password = '';
         $this->password_confirmation = '';
-        $this->rolUsuario = $usuario->getRoleNames()->first() ?? 'Técnico';
+        $this->rolUsuario = $usuario->rolPrincipal() ?? User::ROL_TECNICO;
         $this->activoUsuario = (bool) $usuario->activo;
 
         $this->resetValidation();
@@ -169,13 +180,21 @@ class Index extends Component
 
             'rolUsuario' => [
                 'required',
-                'in:Administrador,Técnico',
+                Rule::in(array_keys($this->rolesAsignables())),
             ],
 
             'activoUsuario' => [
                 'boolean',
             ],
         ];
+    }
+
+    /** @return array<string, string> */
+    private function rolesAsignables(): array
+    {
+        return Auth::user()?->esSuperadministradorActivo()
+            ? User::ROLES_VISIBLES
+            : [User::ROL_TECNICO => User::ROLES_VISIBLES[User::ROL_TECNICO]];
     }
 
     protected function passwordRules(): array
@@ -232,6 +251,10 @@ class Index extends Component
         $esCreacion = $this->usuarioId === null;
 
         DB::transaction(function () use ($esCreacion) {
+            ProtegerSuperadministrador::bloquearRol();
+            $responsable = User::query()->find(Auth::id());
+            abort_unless($responsable?->puedeAdministrarSistema(), 403);
+            abort_unless($responsable->esSuperadministradorActivo() || $this->rolUsuario === User::ROL_TECNICO, 403);
 
             /* Crear usuario */
 
@@ -270,8 +293,15 @@ class Index extends Component
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $rolAnterior = $usuario->getRoleNames()->first()
-                ?? 'Sin rol';
+            abort_unless($responsable->puedeEditarUsuario($usuario), 403);
+
+            $rolAnterior = $usuario->rolPrincipal();
+            $rolCambiado = $rolAnterior !== $this->rolUsuario;
+            $correo = strtolower(trim($this->email));
+
+            if (! $responsable->esSuperadministradorActivo() && ($usuario->email !== $correo || $this->password !== '')) {
+                abort_unless($usuario->getAllPermissions()->diff($responsable->getAllPermissions())->isEmpty(), 403);
+            }
 
             /* Impedir autodesactivación */
 
@@ -284,39 +314,15 @@ class Index extends Component
                 ]);
             }
 
-            /* Proteger al último Administrador activo */
-
-            if ($rolAnterior === 'Administrador') {
-
-                $quitaraRolAdministrador =
-                    $this->rolUsuario !== 'Administrador';
-
-                $desactivaraAdministrador =
-                    ! $this->activoUsuario;
-
-                if (
-                    $quitaraRolAdministrador
-                    || $desactivaraAdministrador
-                ) {
-                    $otrosAdministradoresActivos = User::query()
-                        ->where('id', '!=', $usuario->id)
-                        ->where('activo', true)
-                        ->role('Administrador')
-                        ->count();
-
-                    if ($otrosAdministradoresActivos === 0) {
-                        throw ValidationException::withMessages([
-                            'rolUsuario' => 'Debe existir al menos un Administrador activo en el sistema.',
-                        ]);
-                    }
-                }
+            if (! $this->activoUsuario || ($rolCambiado && $rolAnterior === User::ROL_SUPERADMINISTRADOR)) {
+                ProtegerSuperadministrador::comprobarBaja($usuario, $this->activoUsuario ? 'rolUsuario' : 'activoUsuario');
             }
 
             /* Actualizar únicamente datos administrativos */
 
             $usuario->fill([
                 'name' => trim($this->name),
-                'email' => strtolower(trim($this->email)),
+                'email' => $correo,
                 'activo' => $this->activoUsuario,
             ]);
 
@@ -324,15 +330,13 @@ class Index extends Component
 
             /* Actualizar rol cuando haya cambiado */
 
-            if ($rolAnterior !== $this->rolUsuario) {
-
-                $usuario->syncRoles([
-                    $this->rolUsuario,
-                ]);
+            if ($rolCambiado) {
+                $rolesConservados = $usuario->roles->where('name', '!=', $rolAnterior);
+                $usuario->syncRoles([...$rolesConservados, $this->rolUsuario]);
 
                 RegistrarAuditoria::cambioRol(
                     $usuario,
-                    $rolAnterior,
+                    $rolAnterior ?? 'Sin rol',
                     $this->rolUsuario
                 );
             }
@@ -359,7 +363,7 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function render()
+    public function render(): View
     {
         $usuarios = app(UsuariosTable::class)->query([
             'buscar' => $this->buscar,
@@ -369,9 +373,11 @@ class Index extends Component
             'sortDirection' => $this->sortDirection,
         ])->paginate(10);
 
+        $rolesAsignables = $this->rolesAsignables();
+
         return view(
             'livewire.administracion.usuarios.index',
-            compact('usuarios')
+            compact('usuarios', 'rolesAsignables')
         );
     }
 }

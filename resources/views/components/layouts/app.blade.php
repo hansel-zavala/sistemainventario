@@ -35,7 +35,7 @@
         ]];
     }
 
-    if (auth()->user()->hasRole('Administrador')) {
+    if (auth()->user()->puedeAdministrarSistema()) {
         $navigation[] = ['label' => 'Administración', 'icon' => 'shield', 'items' => [
             ['administracion.usuarios', 'Usuarios', 'users'],
             ['administracion.auditorias', 'Auditoría del sistema', 'audit'],

@@ -17,7 +17,7 @@
                 <span aria-hidden="true" class="flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xl font-bold text-accent-ink">{{ mb_strtoupper(mb_substr($usuario->name, 0, 1)) }}</span>
                 <div class="min-w-0 flex-1">
                     <h2 id="profile-information-title" class="break-words text-lg font-semibold text-ink">{{ $usuario->name }}</h2>
-                    <p class="mt-1 text-sm text-muted">{{ $usuario->getRoleNames()->implode(', ') ?: 'Sin rol asignado' }}</p>
+                    <p class="mt-1 text-sm text-muted">{{ $usuario->rolesVisibles() ?: 'Sin rol asignado' }}</p>
                 </div>
                 <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">{{ $usuario->activo ? 'Cuenta activa' : 'Cuenta inactiva' }}</span>
             </div>
@@ -25,7 +25,7 @@
                 <dl class="grid gap-6 sm:grid-cols-2">
                     <div><dt class="text-sm text-muted">Nombre completo</dt><dd class="mt-1 break-words font-medium">{{ $usuario->name }}</dd></div>
                     <div><dt class="text-sm text-muted">Correo electrónico</dt><dd class="mt-1 break-all font-medium">{{ $usuario->email }}</dd></div>
-                    <div><dt class="text-sm text-muted">Rol</dt><dd class="mt-1 font-medium">{{ $usuario->getRoleNames()->implode(', ') ?: 'Sin rol asignado' }}</dd></div>
+                    <div><dt class="text-sm text-muted">Rol</dt><dd class="mt-1 font-medium">{{ $usuario->rolesVisibles() ?: 'Sin rol asignado' }}</dd></div>
                     <div><dt class="text-sm text-muted">Miembro desde</dt><dd class="mt-1 font-medium">{{ $usuario->created_at?->format('d/m/Y') ?? 'No disponible' }}</dd></div>
                 </dl>
                 <p class="flex items-start gap-2 text-sm text-muted"><x-icon name="lock" class="size-4" /><span>Para cambiar tu correo electrónico, contacta al administrador.</span></p>

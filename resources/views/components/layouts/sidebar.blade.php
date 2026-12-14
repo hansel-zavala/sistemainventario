@@ -59,7 +59,7 @@
             <span aria-hidden="true" class="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent-ink">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
             <div class="sidebar-label min-w-0">
                 <p class="truncate text-sm font-semibold" title="{{ auth()->user()->name }}">{{ auth()->user()->name }}</p>
-                <p class="truncate text-xs text-muted">{{ auth()->user()->getRoleNames()->implode(', ') ?: 'Sin rol asignado' }}</p>
+                <p class="truncate text-xs text-muted">{{ auth()->user()->rolesVisibles() ?: 'Sin rol asignado' }}</p>
             </div>
         </a>
         <form method="POST" action="{{ route('logout') }}" class="flex shrink-0 justify-center">

@@ -29,7 +29,7 @@
 
     @php
         $filterFields = [
-            'rol' => ['label' => 'Rol', 'options' => ['Administrador' => 'Administrador', 'Técnico' => 'Técnico'], 'value' => $rol],
+            'rol' => ['label' => 'Rol', 'options' => \App\Services\UsuariosTable::rolesFiltrables(), 'value' => $rol],
             'estado' => ['label' => 'Estado', 'options' => ['activo' => 'Activos', 'inactivo' => 'Inactivos'], 'value' => $estado],
         ];
         $activeFilters = array_filter($filterFields, fn ($field) => isset($field['options'][$field['value']]));
@@ -94,10 +94,12 @@
                     </td>
                 @endforeach
                 <td class="px-4 py-2 text-right">
-                    <div class="flex justify-end gap-1">
-                        <button type="button" wire:click="editarUsuario({{ $usuario->id }})" class="icon-button text-accent-ink"
-                            title="Editar usuario" aria-label="Editar usuario {{ $usuario->name }}"><x-icon name="edit" /></button>
-                    </div>
+                    @if (auth()->user()->puedeEditarUsuario($usuario))
+                        <div class="flex justify-end gap-1">
+                            <button type="button" wire:click="editarUsuario({{ $usuario->id }})" class="icon-button text-accent-ink"
+                                title="Editar usuario" aria-label="Editar usuario {{ $usuario->name }}"><x-icon name="edit" /></button>
+                        </div>
+                    @endif
                 </td>
             </tr>
         @empty

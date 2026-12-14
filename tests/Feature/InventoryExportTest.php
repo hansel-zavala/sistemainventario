@@ -154,7 +154,7 @@ class InventoryExportTest extends TestCase
             ->call('setVisibleColumns', ['name'])
             ->assertDontSee('usuarios-heading-email', false)
             ->assertDontSee('usuarios-export-column-email', false)
-            ->assertSee('Editar usuario Zulu');
+            ->assertSee('Editar usuario Alpha')->assertDontSee('Editar usuario Zulu');
     }
 
     /** @return array<string, mixed> */
