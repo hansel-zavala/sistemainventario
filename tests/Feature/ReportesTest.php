@@ -31,6 +31,7 @@ class ReportesTest extends TestCase
 
     public function test_el_catalogo_vacio_no_ofrece_acciones_y_el_menu_respeta_el_permiso_individual(): void
     {
+        $this->app->instance(CatalogoReportes::class, new CatalogoReportes([]));
         $this->get(route('reportes.index'))->assertRedirect(route('login'));
         $usuario = User::factory()->conRol()->create();
         Role::findByName(User::ROL_TECNICO)->revokePermissionTo('reportes.ver');

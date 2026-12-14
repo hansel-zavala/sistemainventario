@@ -8,7 +8,6 @@ use App\Services\MovimientosTable;
 use App\Services\Reportes\CatalogoReportes;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\MessageBag;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -82,10 +81,7 @@ class Generar extends Component
         $reporte = $catalogo->obtener(auth()->user(), $this->tipo);
         $this->modificar();
         $campos = $reporte->filtros($this->seleccion());
-        $reglas = ['filtros' => [$campos === [] ? 'max:0' : 'array:'.implode(',', array_keys($campos))]];
-        foreach ($campos as $clave => $campo) {
-            $reglas['filtros.'.$clave] = ['nullable', 'string', Rule::in(array_keys($campo['opciones']))];
-        }
+        $reglas = $reporte->reglas($campos);
 
         if ($reporte->historico) {
             $reglas['desde'] = ['nullable', 'date_format:Y-m-d'];
@@ -105,6 +101,15 @@ class Generar extends Component
             'desde' => $datos['desde'] ?? '',
             'hasta' => $datos['hasta'] ?? '',
         ], static fn (?string $valor): bool => filled($valor));
+    }
+
+    public function updatedFiltros(mixed $valor, ?string $clave): void
+    {
+        $reporte = app(CatalogoReportes::class)->obtener(auth()->user(), $this->tipo);
+        foreach ($reporte->dependencias[$clave] ?? [] as $campo) {
+            unset($this->filtros[$campo]);
+        }
+        $this->resetValidation();
     }
 
     /** @return array<string, string> */

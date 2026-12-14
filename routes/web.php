@@ -18,6 +18,7 @@ use App\Http\Controllers\PerfilController;
 use App\Http\Controllers\PrestamoDocumentoController;
 use App\Http\Controllers\PrestamosExportController;
 use App\Http\Controllers\RecargasExportController;
+use App\Http\Controllers\ReportesExportController;
 use App\Http\Controllers\SalidasExportController;
 use App\Http\Controllers\ServicioTallerDocumentoController;
 use App\Http\Controllers\ServicioTallerExportController;
@@ -114,6 +115,8 @@ Route::middleware('auth')->group(function () {
     Route::prefix('reportes')->name('reportes.')->middleware('can:reportes.ver')->group(function (): void {
         Route::get('/', ReportesIndex::class)->name('index');
         Route::get('/generar/{tipo}', GenerarReporte::class)->where('tipo', '[a-z0-9.-]+')->name('generar');
+        Route::get('/exportar/{tipo}/{formato}', ReportesExportController::class)
+            ->where('tipo', '[a-z0-9.-]+')->whereIn('formato', ['pdf', 'excel'])->name('exportar');
     });
 
     Route::get('/dashboard', function () {

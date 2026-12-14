@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reportes;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 
 abstract readonly class Reporte
 {
@@ -13,6 +14,7 @@ abstract readonly class Reporte
      * @param  array<string, string>  $columnas
      * @param  list<string>  $palabrasClave
      * @param  list<string>  $formatos
+     * @param  array<string, list<string>>  $dependencias
      */
     public function __construct(
         public string $clave,
@@ -25,6 +27,7 @@ abstract readonly class Reporte
         public array $palabrasClave = [],
         public array $formatos = [],
         public bool $historico = false,
+        public array $dependencias = [],
     ) {}
 
     /**
@@ -32,6 +35,20 @@ abstract readonly class Reporte
      * @return array<string, array{etiqueta: string, opciones: array<int|string, string>}>
      */
     abstract public function filtros(array $seleccion): array;
+
+    /**
+     * @param  array<string, array{etiqueta: string, opciones: array<int|string, string>}>  $campos
+     * @return array<string, array>
+     */
+    public function reglas(array $campos): array
+    {
+        $reglas = ['filtros' => $campos === [] ? ['array', 'max:0'] : ['array:'.implode(',', array_keys($campos))]];
+        foreach ($campos as $clave => $campo) {
+            $reglas['filtros.'.$clave] = ['nullable', 'string', Rule::in(array_keys($campo['opciones']))];
+        }
+
+        return $reglas;
+    }
 
     /**
      * @param  array<string, string>  $filtros

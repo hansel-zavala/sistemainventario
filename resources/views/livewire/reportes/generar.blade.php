@@ -48,8 +48,24 @@
     @else
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="font-semibold text-ink">Vista previa</h2>
-            <button type="button" wire:click="modificar" class="secondary-button rounded-full">Modificar filtros</button>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" wire:click="modificar" class="secondary-button rounded-full">Modificar filtros</button>
+                @if ($resultados->total())
+                    @foreach ($reporte->formatos as $formato)
+                        @can('reportes.'.$formato)
+                            <a wire:key="exportar-{{ $formato }}" class="primary-button rounded-full"
+                                href="{{ route('reportes.exportar', ['tipo' => $tipo, 'formato' => $formato, 'filtros' => $aplicados]) }}"
+                                @if ($formato === 'pdf') target="_blank" rel="noopener" @endif>
+                                {{ $formato === 'pdf' ? 'Imprimir / Guardar PDF' : 'Exportar Excel' }}
+                            </a>
+                        @endcan
+                    @endforeach
+                @endif
+            </div>
         </div>
+        @if ($resultados->total() && $reporte->formatos)
+            <p class="text-sm text-muted">La exportación incluye todas las páginas con los datos actualizados al momento de generar el documento.</p>
+        @endif
         <x-data-table id="vista-previa" :label="$reporte->nombre" :columns="$reporte->columnas"
             :show-search="false" :show-columns="false" :sortable="false" :show-actions="false">
             <x-slot:summary>{{ $resultados->total() }} {{ $resultados->total() === 1 ? 'registro' : 'registros' }} · Consulta del {{ now()->format('d/m/Y H:i') }}</x-slot:summary>

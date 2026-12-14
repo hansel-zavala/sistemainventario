@@ -17,8 +17,8 @@ final class CatalogoReportes
         'administrativos' => ['Administrativos', 'shield'],
     ];
 
-    /** @param list<Reporte> $reportes */
-    public function __construct(private readonly array $reportes = []) {}
+    /** @param list<Reporte>|null $reportes */
+    public function __construct(private readonly ?array $reportes = null) {}
 
     /** @return array<string, Reporte> */
     public function disponibles(User $usuario): array
@@ -26,7 +26,7 @@ final class CatalogoReportes
         abort_unless($usuario->can('reportes.ver'), 403);
 
         $disponibles = [];
-        foreach ($this->reportes as $reporte) {
+        foreach ($this->reportes ?? ReporteInventario::catalogo($usuario) as $reporte) {
             if ($reporte->permisosOrigen !== [] && $usuario->can(['reportes.'.$reporte->categoria, ...$reporte->permisosOrigen])) {
                 $disponibles[$reporte->clave] = $reporte;
             }
