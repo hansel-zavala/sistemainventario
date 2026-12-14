@@ -308,6 +308,8 @@ class Index extends Component
                 ]);
             }
 
+            $informaticaId = $ordenados->contains('tipo', 'equipo') ? Departamento::informaticaId() : null;
+
             foreach ($ordenados as $activo) {
                 $tipo = $activo['tipo'];
                 $id = (int) $activo['item_id'];
@@ -323,6 +325,12 @@ class Index extends Component
                     if (! $equipo || ! $equipo->activo) {
                         throw ValidationException::withMessages([
                             $campoError => 'El equipo no está disponible.',
+                        ]);
+                    }
+
+                    if ($informaticaId === null || $equipo->departamento_id !== $informaticaId) {
+                        throw ValidationException::withMessages([
+                            $campoError => 'Solo se pueden prestar equipos del Departamento de Informática.',
                         ]);
                     }
 
@@ -520,7 +528,8 @@ class Index extends Component
 
         $herramientasIndividuales = $this->herramientasIndividualesDisponibles();
         [$herramientasCantidad, $disponiblesCantidad] = $this->herramientasPorCantidadDisponibles();
-        $equipos = $this->equiposDisponibles();
+        $informaticaId = Departamento::informaticaId($departamentos);
+        $equipos = $this->equiposDisponibles($informaticaId);
 
         return view(
             'livewire.movimientos.prestamos.index',
@@ -534,6 +543,7 @@ class Index extends Component
                 'herramientasIndividuales',
                 'herramientasCantidad',
                 'disponiblesCantidad',
+                'informaticaId',
                 'equipos'
             )
         );
@@ -618,9 +628,14 @@ class Index extends Component
     }
 
     /** @return Collection<int, Equipo> */
-    private function equiposDisponibles(): Collection
+    private function equiposDisponibles(?int $informaticaId): Collection
     {
+        if ($informaticaId === null) {
+            return new Collection;
+        }
+
         return Equipo::query()
+            ->where('departamento_id', $informaticaId)
             ->where('activo', true)
             ->whereDoesntHave(
                 'prestamos',

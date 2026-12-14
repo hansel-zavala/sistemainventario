@@ -103,6 +103,14 @@
                     @endif
                 </div>
 
+                @if ($informaticaId === null)
+                    <p class="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-800" role="status">
+                        Para prestar equipos debe haber un único departamento activo llamado Informática o Departamento de Informática.
+                    </p>
+                @else
+                    <p class="text-sm text-muted">Solo se muestran equipos disponibles de Informática.</p>
+                @endif
+
                 @error('activosSeleccionados')
                     <p role="alert" class="{{ $claseError }}">{{ $message }}</p>
                 @enderror

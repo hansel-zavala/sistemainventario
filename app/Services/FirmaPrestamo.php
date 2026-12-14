@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Departamento;
+use App\Models\Equipo;
 use App\Models\Prestamo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,19 @@ class FirmaPrestamo
                 $prestamo = $this->pendiente($id);
                 if ($prestamo->fecha_prevista_devolucion->lessThanOrEqualTo(now())) {
                     throw ValidationException::withMessages(['archivo' => 'La fecha de devolución ya pasó. Cancele la reserva y registre un nuevo préstamo.']);
+                }
+
+                $equipos = $prestamo->detalles()->whereNotNull('equipo_id')->pluck('equipo_id');
+                if ($equipos->isNotEmpty()) {
+                    $informaticaId = Departamento::informaticaId();
+                    $validos = Equipo::query()->whereKey($equipos)->where('activo', true)
+                        ->where('departamento_id', $informaticaId)->orderBy('id')->lockForUpdate()->get(['id']);
+
+                    if ($informaticaId === null || $validos->count() !== $equipos->count()) {
+                        throw ValidationException::withMessages([
+                            'archivo' => 'Todos los equipos deben estar activos y pertenecer a Informática. Revise la reserva antes de entregar.',
+                        ]);
+                    }
                 }
 
                 $prestamo->update([

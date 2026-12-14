@@ -92,7 +92,7 @@ class PrestamosTableTest extends TestCase
             'nombre_singular' => 'Metro', 'nombre_plural' => 'Metros', 'permite_decimales' => true,
         ]);
         $tool = Herramienta::factory()->for($unit, 'unidadMedida')->create(['cantidad_actual' => 10]);
-        $equipment = Equipo::factory()->create();
+        $equipment = Equipo::factory()->for(Departamento::factory()->state(['nombre' => 'Informática']))->create();
         $existingLoan = $this->loan($user, $department, '2026-11-08 08:34:00', 'Préstamo anterior.');
         $existingLoan->detalles()->create([
             'herramienta_id' => $tool->id, 'cantidad_prestada' => 3.5, 'cantidad_devuelta' => 1.25, 'estado' => 'prestado',
@@ -145,10 +145,51 @@ class PrestamosTableTest extends TestCase
         $this->assertTrue(app(DevolucionesTable::class)->query([])->whereKey($loan)->exists());
     }
 
+    public function test_equipment_from_another_department_is_hidden_and_rejected_even_if_selected_manually(): void
+    {
+        $user = User::factory()->conRol()->create();
+        $other = Equipo::factory()->create();
+        $form = Livewire::actingAs($user)->test(Index::class)->call('nuevoPrestamo')
+            ->assertSee('un único departamento activo')->assertViewHas('equipos', fn ($items): bool => $items->isEmpty());
+        $it = Departamento::factory()->create(['nombre' => 'Departamento de Informática']);
+        $eligible = Equipo::factory()->for($it)->create();
+
+        $form->set('departamentoDestinoId', (string) $it->id)
+            ->set('personaRecibe', 'Laura Responsable')
+            ->set('fechaPrevistaDevolucion', now()->addDay()->format('Y-m-d\TH:i'))
+            ->set('activosSeleccionados.0.tipo', 'equipo')
+            ->assertViewHas('equipos', fn ($items): bool => $items->modelKeys() === [$eligible->id])
+            ->set('activosSeleccionados.0.item_id', (string) $other->id)
+            ->call('guardarPrestamo')->assertHasErrors('activosSeleccionados.0.cantidad')
+            ->assertSee('Solo se pueden prestar equipos del Departamento de Informática');
+        $this->assertDatabaseCount('prestamos', 0);
+    }
+
+    public function test_reassigned_equipment_cannot_be_activated_with_a_signed_sheet(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->conRol()->create();
+        $it = Departamento::factory()->create(['nombre' => 'Informática']);
+        $destination = Departamento::factory()->create();
+        $equipment = Equipo::factory()->for($it)->create();
+        $loan = $this->loan($user, $destination, now()->toDateTimeString(), 'Reserva');
+        $loan->update(['estado' => 'pendiente_firma', 'fecha_prevista_devolucion' => now()->addDay()]);
+        $loan->detalles()->create(['equipo_id' => $equipment->id, 'cantidad_prestada' => 1, 'cantidad_devuelta' => 0, 'estado' => 'prestado']);
+        $equipment->update(['departamento_id' => $destination->id]);
+
+        Livewire::actingAs($user)->test(Index::class)->call('abrirFirma', $loan->id)
+            ->set('archivo', UploadedFile::fake()->createWithContent('hoja.pdf', "%PDF-1.4\n%%EOF"))
+            ->set('confirmarFirma', true)->call('adjuntarFirma')->assertHasErrors('archivo')
+            ->assertSee('Todos los equipos deben estar activos y pertenecer a Informática');
+        $this->assertSame('pendiente_firma', $loan->refresh()->estado);
+        $this->assertNull($loan->archivo_firmado);
+        $this->assertSame([], Storage::disk('local')->allFiles('prestamos'));
+    }
+
     public function test_cancelling_an_unsigned_reservation_releases_the_equipment(): void
     {
         $user = User::factory()->conRol()->create(['activo' => true]);
-        $equipment = Equipo::factory()->create();
+        $equipment = Equipo::factory()->for(Departamento::factory()->state(['nombre' => 'Informática']))->create();
         $loan = $this->loan($user, Departamento::factory()->create(), '2026-11-08', 'Reserva');
         $loan->update(['estado' => 'pendiente_firma']);
         $loan->detalles()->create(['equipo_id' => $equipment->id, 'cantidad_prestada' => 1, 'cantidad_devuelta' => 0, 'estado' => 'prestado']);
