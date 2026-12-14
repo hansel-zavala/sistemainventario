@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\CatalogoPermisos;
 use App\Services\ProtegerSuperadministrador;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,7 +20,9 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasRoles, Notifiable {
+        HasRoles::hasPermissionTo as private tienePermisoSpatie;
+    }
 
     public const ROL_SUPERADMINISTRADOR = 'super_admin';
 
@@ -36,6 +39,44 @@ class User extends Authenticatable
     public function esSuperadministradorActivo(): bool
     {
         return $this->activo && $this->hasRole(self::ROL_SUPERADMINISTRADOR, 'web');
+    }
+
+    /** Apply the same restrictions to Spatie checks by name, ID or model. */
+    public function hasPermissionTo(mixed $permission, ?string $guardName = null): bool
+    {
+        if (! $this->activo) {
+            return false;
+        }
+
+        $permiso = $this->filterPermission($permission, $guardName);
+        $definicion = CatalogoPermisos::todos()[$permiso->name] ?? null;
+        if ($definicion === null || $this->esSuperadministradorActivo()) {
+            return $this->tienePermisoSpatie($permiso, $guardName);
+        }
+
+        if ($permiso->guard_name !== 'web' || $definicion['alcance'] === 'exclusivo') {
+            return false;
+        }
+
+        if ($definicion['alcance'] !== 'operativo' && ! $this->hasRole(self::ROL_ADMINISTRADOR, 'web')) {
+            return false;
+        }
+
+        if ($permiso->name === CatalogoPermisos::DELEGACION) {
+            return $this->hasDirectPermission($permiso);
+        }
+
+        if (! $this->tienePermisoSpatie($permiso, $guardName)) {
+            return false;
+        }
+
+        foreach ($definicion['requiere'] as $requisito) {
+            if (! $this->checkPermissionTo($requisito, 'web')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function puedeAdministrarSistema(): bool
