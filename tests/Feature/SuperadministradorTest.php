@@ -7,7 +7,9 @@ namespace Tests\Feature;
 use App\Livewire\Administracion\Usuarios\Index;
 use App\Models\Auditoria;
 use App\Models\User;
+use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -45,6 +47,8 @@ class SuperadministradorTest extends TestCase
     {
         $adminRole = Role::create(['name' => User::ROL_ADMINISTRADOR, 'guard_name' => 'web']);
         $admin = User::factory()->create(['activo' => true])->assignRole($adminRole);
+        $permiso = Permission::create(['name' => 'inventario.equipos.exportar', 'guard_name' => 'web']);
+        $admin->givePermissionTo($permiso);
         $inactive = User::factory()->create(['activo' => false]);
         $other = User::factory()->create(['activo' => true]);
 
@@ -56,7 +60,8 @@ class SuperadministradorTest extends TestCase
         $this->artisan('usuarios:inicializar-superadmin', ['usuario' => $admin->id, '--confirmar' => true])->assertSuccessful();
         $this->artisan('usuarios:inicializar-superadmin', ['usuario' => $other->id, '--confirmar' => true])->assertFailed();
 
-        $this->assertTrue($admin->fresh()->hasAllRoles([User::ROL_SUPERADMINISTRADOR, User::ROL_ADMINISTRADOR]));
+        $this->assertSame([User::ROL_SUPERADMINISTRADOR], $admin->fresh()->getRoleNames()->all());
+        $this->assertTrue($admin->fresh()->hasDirectPermission($permiso));
         $this->assertFalse($other->fresh()->hasRole(User::ROL_SUPERADMINISTRADOR));
         $this->assertSame(1, Auditoria::query()->where('registro_id', $admin->id)->where('accion', 'cambio_rol')->count());
     }
@@ -86,7 +91,7 @@ class SuperadministradorTest extends TestCase
     {
         $this->seed(RoleSeeder::class);
         $admin = User::factory()->create(['activo' => true])->assignRole(User::ROL_ADMINISTRADOR);
-        $superadmin = User::factory()->create(['activo' => true])->assignRole([User::ROL_ADMINISTRADOR, User::ROL_SUPERADMINISTRADOR]);
+        $superadmin = User::factory()->create(['activo' => true])->assignRole(User::ROL_SUPERADMINISTRADOR);
         $tech = User::factory()->create(['activo' => true])->assignRole(User::ROL_TECNICO);
 
         Livewire::actingAs($admin)->test(Index::class)->assertDontSee($superadmin->email)
@@ -106,7 +111,7 @@ class SuperadministradorTest extends TestCase
         $tech = User::factory()->create(['activo' => true])->assignRole(User::ROL_TECNICO);
 
         $form = Livewire::actingAs($admin)->test(Index::class)->call('editarUsuario', $tech->id);
-        $tech->assignRole(User::ROL_SUPERADMINISTRADOR);
+        $tech->syncRoles([User::ROL_SUPERADMINISTRADOR]);
 
         $form->set('activoUsuario', false)->call('guardarUsuario')->assertForbidden();
         $this->assertTrue($tech->fresh()->esSuperadministradorActivo());
@@ -117,13 +122,16 @@ class SuperadministradorTest extends TestCase
         $this->seed(RoleSeeder::class);
         $superadmin = User::factory()->create(['activo' => true])->assignRole(User::ROL_SUPERADMINISTRADOR);
         $candidate = User::factory()->create(['activo' => true])->assignRole(User::ROL_TECNICO);
+        $permiso = Permission::create(['name' => 'inventario.equipos.exportar', 'guard_name' => 'web']);
+        $candidate->givePermissionTo($permiso);
 
         Livewire::actingAs($superadmin)->test(Index::class)->call('editarUsuario', $superadmin->id)
             ->set('rolUsuario', User::ROL_ADMINISTRADOR)->call('guardarUsuario')->assertHasErrors('rolUsuario');
 
         Livewire::actingAs($superadmin)->test(Index::class)->call('editarUsuario', $candidate->id)
             ->set('rolUsuario', User::ROL_SUPERADMINISTRADOR)->call('guardarUsuario')->assertHasNoErrors();
-        $this->assertTrue($candidate->fresh()->esSuperadministradorActivo());
+        $this->assertSame([User::ROL_SUPERADMINISTRADOR], $candidate->fresh()->getRoleNames()->all());
+        $this->assertTrue($candidate->fresh()->hasDirectPermission($permiso));
 
         Livewire::actingAs($candidate->fresh())->test(Index::class)->call('editarUsuario', $superadmin->id)
             ->set('activoUsuario', false)->call('guardarUsuario')->assertHasNoErrors();
@@ -148,5 +156,55 @@ class SuperadministradorTest extends TestCase
         }
 
         $this->assertTrue($superadmin->fresh()->esSuperadministradorActivo());
+    }
+
+    public function test_migration_keeps_the_highest_existing_role_and_direct_permissions(): void
+    {
+        $migration = require database_path('migrations/2026_12_14_110331_enforce_single_role_on_model_has_roles_table.php');
+        $migration->down();
+        $this->seed(RoleSeeder::class);
+        $superadmin = User::factory()->create(['activo' => true])
+            ->assignRole([User::ROL_ADMINISTRADOR, User::ROL_SUPERADMINISTRADOR]);
+        $inactive = User::factory()->create(['activo' => false])
+            ->assignRole([User::ROL_TECNICO, User::ROL_ADMINISTRADOR]);
+        $tech = User::factory()->create(['activo' => true])->assignRole(User::ROL_TECNICO);
+        $permiso = Permission::create(['name' => 'inventario.equipos.exportar', 'guard_name' => 'web']);
+        $superadmin->givePermissionTo($permiso);
+
+        $migration->up();
+
+        $this->assertSame([User::ROL_SUPERADMINISTRADOR], $superadmin->fresh()->getRoleNames()->all());
+        $this->assertTrue($superadmin->fresh()->esSuperadministradorActivo());
+        $this->assertTrue($superadmin->fresh()->hasDirectPermission($permiso));
+        $this->assertSame([User::ROL_ADMINISTRADOR], $inactive->fresh()->getRoleNames()->all());
+        $this->assertFalse($inactive->fresh()->activo);
+        $this->assertSame([User::ROL_TECNICO], $tech->fresh()->getRoleNames()->all());
+        $this->assertSame(2, Auditoria::where('accion', 'cambio_rol')->count());
+    }
+
+    public function test_the_database_rejects_an_additional_role_without_losing_the_original(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $admin = User::factory()->create()->assignRole(User::ROL_ADMINISTRADOR);
+
+        try {
+            $admin->assignRole(User::ROL_TECNICO);
+            $this->fail('A second role was accepted.');
+        } catch (UniqueConstraintViolationException) {
+            $this->assertSame([User::ROL_ADMINISTRADOR], $admin->fresh()->getRoleNames()->all());
+        }
+    }
+
+    public function test_admin_seeder_respects_the_role_assigned_after_initialization(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $this->seed(AdminUserSeeder::class);
+        $admin = User::sole();
+        $this->assertSame([User::ROL_ADMINISTRADOR], $admin->getRoleNames()->all());
+        $admin->syncRoles([User::ROL_SUPERADMINISTRADOR]);
+
+        $this->seed(AdminUserSeeder::class);
+
+        $this->assertSame([User::ROL_SUPERADMINISTRADOR], $admin->fresh()->getRoleNames()->all());
     }
 }

@@ -38,20 +38,20 @@ Artisan::command('usuarios:inicializar-superadmin {usuario : ID de una cuenta ac
             return 1;
         }
 
-        if ($usuario->esSuperadministradorActivo()) {
+        if ($usuario->hasExactRoles([User::ROL_SUPERADMINISTRADOR], 'web')) {
             $this->info('La cuenta ya tiene el rol Superadministrador.');
 
             return 0;
         }
 
-        if (ProtegerSuperadministrador::existeActivo()) {
+        if (! $usuario->esSuperadministradorActivo() && ProtegerSuperadministrador::existeActivo()) {
             $this->error('Ya existe un Superadministrador activo. Gestiona los cambios posteriores desde Usuarios.');
 
             return 1;
         }
 
-        $rolAnterior = $usuario->rolPrincipal() ?? 'Sin rol';
-        $usuario->assignRole($rol);
+        $rolAnterior = $usuario->getRoleNames()->implode(', ') ?: 'Sin rol';
+        $usuario->syncRoles([$rol]);
         RegistrarAuditoria::cambioRol($usuario, $rolAnterior, User::ROL_SUPERADMINISTRADOR);
         $this->info("Se asignó el rol Superadministrador a la cuenta #{$usuario->id}.");
 

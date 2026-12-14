@@ -267,7 +267,7 @@ class Index extends Component
                     'activo' => $this->activoUsuario,
                 ]);
 
-                $usuario->assignRole($this->rolUsuario);
+                $usuario->syncRoles([$this->rolUsuario]);
 
                 /* Registrar creación sin incluir contraseña. */
                 RegistrarAuditoria::creacion($usuario, [
@@ -295,8 +295,8 @@ class Index extends Component
 
             abort_unless($responsable->puedeEditarUsuario($usuario), 403);
 
-            $rolAnterior = $usuario->rolPrincipal();
-            $rolCambiado = $rolAnterior !== $this->rolUsuario;
+            $rolAnterior = $usuario->getRoleNames()->implode(', ') ?: 'Sin rol';
+            $rolCambiado = ! $usuario->hasExactRoles([$this->rolUsuario], 'web');
             $correo = strtolower(trim($this->email));
 
             if (! $responsable->esSuperadministradorActivo() && ($usuario->email !== $correo || $this->password !== '')) {
@@ -314,7 +314,7 @@ class Index extends Component
                 ]);
             }
 
-            if (! $this->activoUsuario || ($rolCambiado && $rolAnterior === User::ROL_SUPERADMINISTRADOR)) {
+            if (! $this->activoUsuario || $this->rolUsuario !== User::ROL_SUPERADMINISTRADOR) {
                 ProtegerSuperadministrador::comprobarBaja($usuario, $this->activoUsuario ? 'rolUsuario' : 'activoUsuario');
             }
 
@@ -331,12 +331,11 @@ class Index extends Component
             /* Actualizar rol cuando haya cambiado */
 
             if ($rolCambiado) {
-                $rolesConservados = $usuario->roles->where('name', '!=', $rolAnterior);
-                $usuario->syncRoles([...$rolesConservados, $this->rolUsuario]);
+                $usuario->syncRoles([$this->rolUsuario]);
 
                 RegistrarAuditoria::cambioRol(
                     $usuario,
-                    $rolAnterior ?? 'Sin rol',
+                    $rolAnterior,
                     $this->rolUsuario
                 );
             }
