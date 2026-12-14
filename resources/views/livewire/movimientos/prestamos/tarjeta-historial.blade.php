@@ -3,7 +3,10 @@
     $titulo = 'Préstamo #'.$prestamo->id;
     $fechaPrestamo = $prestamo->fecha_prestamo;
     $fechaPrevista = $prestamo->fecha_prevista_devolucion;
+    $sinEntrega = in_array($prestamo->estado, ['pendiente_firma', 'cancelado'], true);
     [$estado, $estiloEstado] = match (true) {
+        $prestamo->estado === 'pendiente_firma' => ['Pendiente de firma', 'bg-amber-100 text-amber-800'],
+        $prestamo->estado === 'cancelado' => ['Cancelado', 'bg-canvas text-muted'],
         $prestamo->estado === 'completado' => ['Completado', 'bg-green-100 text-green-800'],
         $prestamo->esta_vencido => ['Vencido', 'bg-red-100 text-red-800'],
         default => ['Activo', 'bg-blue-100 text-blue-800'],
@@ -31,7 +34,7 @@
     });
     $cantidadArticulos = $articulos->count();
     $cantidadPendiente = round($articulos->sum('pendingQuantity'), 2);
-    $columnasDetalle = [
+    $columnasDetalle = $sinEntrega ? ['loaned' => ['Cantidad', 'text-ink']] : [
         'loaned' => ['Prestado', 'text-ink'],
         'returned' => ['Devuelto', 'text-ink'],
         'pending' => ['Pendiente', 'font-semibold'],
@@ -75,15 +78,25 @@
                 </div>
             @endforeach
         </dl>
+        @can('movimientos.prestamos.registrar')
+            @if ($prestamo->estado === 'pendiente_firma')
+                <button type="button" class="secondary-button mt-3" aria-haspopup="dialog"
+                    wire:click="abrirFirma({{ $prestamo->id }})">Imprimir o subir hoja firmada</button>
+            @elseif ($prestamo->archivo_firmado)
+                <a class="secondary-button mt-3" href="{{ route('movimientos.prestamos.firmado', $prestamo) }}">Descargar hoja firmada</a>
+            @endif
+        @endcan
     </header>
 
     <div class="px-3 py-4 sm:px-4">
         @if ($cantidadArticulos)
             <p class="text-sm font-semibold wrap-anywhere">
-                {{ $cantidadArticulos === 1 ? $articulos->first()['name'] : $cantidadArticulos.' artículos prestados' }}
+                {{ $cantidadArticulos === 1 ? $articulos->first()['name'] : $cantidadArticulos.($sinEntrega ? ' artículos' : ' artículos prestados') }}
             </p>
             <p class="mt-1 text-xs text-muted">
-                @if ($cantidadPendiente > 0)
+                @if ($sinEntrega)
+                    {{ $prestamo->estado === 'cancelado' ? 'Reserva cancelada sin entrega' : 'Artículos reservados hasta adjuntar la hoja firmada' }}
+                @elseif ($cantidadPendiente > 0)
                     {{ $formatearCantidad($cantidadPendiente) }} {{ $cantidadPendiente === 1.0 ? 'unidad pendiente' : 'unidades pendientes' }} de devolución
                 @else
                     Todos los artículos han sido devueltos
@@ -101,7 +114,9 @@
 
                 <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                     <p>{{ $cantidadArticulos }} {{ $cantidadArticulos === 1 ? 'artículo' : 'artículos' }} en el préstamo</p>
-                    @if ($cantidadPendiente > 0)
+                    @if ($sinEntrega)
+                        <span>Sin entrega</span>
+                    @elseif ($cantidadPendiente > 0)
                         <span class="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800">Devolución pendiente</span>
                     @else
                         <span class="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 font-medium text-green-800">

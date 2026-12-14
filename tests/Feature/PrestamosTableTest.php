@@ -9,8 +9,13 @@ use App\Models\Herramienta;
 use App\Models\Prestamo;
 use App\Models\UnidadMedida;
 use App\Models\User;
+use App\Services\DevolucionesTable;
+use App\Services\HistorialMovimientosTable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class PrestamosTableTest extends TestCase
@@ -78,9 +83,11 @@ class PrestamosTableTest extends TestCase
 
     public function test_new_loan_shows_available_stock_and_records_the_selected_return_time(): void
     {
+        Storage::fake('local');
         $this->travelTo(now()->setDate(2026, 11, 16)->setTime(10, 0));
         $user = User::factory()->conRol()->create(['activo' => true]);
         $department = Departamento::factory()->create();
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
         $unit = UnidadMedida::factory()->create([
             'nombre_singular' => 'Metro', 'nombre_plural' => 'Metros', 'permite_decimales' => true,
         ]);
@@ -109,7 +116,49 @@ class PrestamosTableTest extends TestCase
             'departamento_destino_id' => $department->id,
             'persona_recibe' => 'Laura Responsable',
             'fecha_prevista_devolucion' => '2026-11-20 14:35:00',
+            'estado' => 'pendiente_firma',
         ]);
+
+        $loan = Prestamo::where('persona_recibe', 'Laura Responsable')->sole();
+        $form->assertSet('firmaId', $loan->id)->assertSee('Imprimir hoja de compromiso')
+            ->call('cerrarFirma')->assertSee('Pendiente de firma')
+            ->assertViewHas('equipos', fn ($items): bool => ! $items->contains($equipment))
+            ->call('abrirFirma', $loan->id)->call('adjuntarFirma')->assertHasErrors(['archivo', 'confirmarFirma'])
+            ->set('archivo', UploadedFile::fake()->createWithContent('archivo.txt', 'Texto'))
+            ->call('adjuntarFirma')->assertHasErrors('archivo');
+
+        $this->assertFalse(app(HistorialMovimientosTable::class)->equipmentTimeline($equipment->id)->exists());
+        $this->assertFalse(app(DevolucionesTable::class)->query(['filtroEstado' => 'todos'])->whereKey($loan)->exists());
+        $this->get(route('movimientos.prestamos.imprimir', $loan))->assertOk()
+            ->assertSee('Laura Responsable')->assertSee('2.5 Metros')->assertSee($equipment->numero_inventario)
+            ->assertSee('Firma de quien recibe')->assertSee('Firma del jefe de Informática');
+        $this->get(route('movimientos.prestamos.firmado', $loan))->assertNotFound();
+
+        $form->set('archivo', UploadedFile::fake()->createWithContent('hoja.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF"))
+            ->set('confirmarFirma', true)->call('adjuntarFirma')->assertHasNoErrors()
+            ->assertSet('firmaId', null)->assertSee('Descargar hoja firmada');
+        $this->assertSame('activo', $loan->refresh()->estado);
+        $this->assertSame($user->id, $loan->firma_adjuntada_por);
+        Storage::disk('local')->assertExists($loan->archivo_firmado);
+        $this->get(route('movimientos.prestamos.firmado', $loan))->assertDownload('prestamo-'.$loan->id.'-firmado.pdf');
+        $this->assertTrue(app(HistorialMovimientosTable::class)->equipmentTimeline($equipment->id)->exists());
+        $this->assertTrue(app(DevolucionesTable::class)->query([])->whereKey($loan)->exists());
+    }
+
+    public function test_cancelling_an_unsigned_reservation_releases_the_equipment(): void
+    {
+        $user = User::factory()->conRol()->create(['activo' => true]);
+        $equipment = Equipo::factory()->create();
+        $loan = $this->loan($user, Departamento::factory()->create(), '2026-11-08', 'Reserva');
+        $loan->update(['estado' => 'pendiente_firma']);
+        $loan->detalles()->create(['equipo_id' => $equipment->id, 'cantidad_prestada' => 1, 'cantidad_devuelta' => 0, 'estado' => 'prestado']);
+
+        Livewire::actingAs($user)->test(Index::class)->call('abrirFirma', $loan->id)
+            ->call('cancelarReserva')->assertSee('Reserva cancelada sin entrega')
+            ->assertViewHas('equipos', fn ($items): bool => $items->contains($equipment));
+
+        $this->assertSame('cancelado', $loan->refresh()->estado);
+        $this->assertSame('cancelado', $loan->detalles()->sole()->estado);
     }
 
     public function test_active_loan_card_shows_pending_units_and_all_asset_details(): void
@@ -154,6 +203,20 @@ class PrestamosTableTest extends TestCase
             "Préstamo #{$loan->id}", 'Completado', 'Ver artículos', 'Martillo', 'Todos los artículos han sido devueltos',
             'Activo / Código', 'Martillo', 'MAR-02', '1 artículo en el préstamo', 'Sin pendientes',
         ])->assertDontSeeText('Devolución pendiente');
+    }
+
+    public function test_read_only_users_cannot_manage_or_access_loan_documents(): void
+    {
+        $user = User::factory()->conRol()->create();
+        Role::findByName(User::ROL_TECNICO)->revokePermissionTo('movimientos.prestamos.registrar');
+        $loan = $this->loan($user, Departamento::factory()->create(), '2026-11-08', 'Reserva');
+        $loan->update(['estado' => 'pendiente_firma']);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
+
+        $this->get(route('movimientos.prestamos.imprimir', $loan))->assertForbidden();
+        $this->get(route('movimientos.prestamos.firmado', $loan))->assertForbidden();
+        Livewire::actingAs($user)->test(Index::class)->assertDontSee('Imprimir o subir hoja firmada')
+            ->call('abrirFirma', $loan->id)->assertForbidden();
     }
 
     private function loan(User $user, Departamento $department, string $date, string $notes): Prestamo

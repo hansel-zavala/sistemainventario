@@ -15,6 +15,7 @@ use App\Http\Controllers\InventoryExportController;
 use App\Http\Controllers\PaseSalidaDocumentoController;
 use App\Http\Controllers\PasesSalidaExportController;
 use App\Http\Controllers\PerfilController;
+use App\Http\Controllers\PrestamoDocumentoController;
 use App\Http\Controllers\PrestamosExportController;
 use App\Http\Controllers\RecargasExportController;
 use App\Http\Controllers\SalidasExportController;
@@ -213,6 +214,12 @@ Route::middleware('auth')->group(function () {
         '/movimientos/prestamos',
         PrestamosIndex::class
     )->can('movimientos.prestamos.ver')->name('movimientos.prestamos');
+
+    Route::get('/movimientos/prestamos/{prestamo}/imprimir', [PrestamoDocumentoController::class, 'imprimir'])
+        ->can('movimientos.prestamos.registrar')->name('movimientos.prestamos.imprimir');
+
+    Route::get('/movimientos/prestamos/{prestamo}/firmado', [PrestamoDocumentoController::class, 'descargar'])
+        ->can('movimientos.prestamos.registrar')->name('movimientos.prestamos.firmado');
 
     Route::get('/movimientos/prestamos/exportar', PrestamosExportController::class)
         ->can('movimientos.prestamos.exportar')->name('movimientos.prestamos.exportar');

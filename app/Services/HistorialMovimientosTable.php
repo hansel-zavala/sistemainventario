@@ -520,6 +520,7 @@ class HistorialMovimientosTable
         // 2. Préstamos de herramientas y equipos.
         $prestamos = DB::table('prestamo_detalles as pd')
             ->join('prestamos as p', 'p.id', '=', 'pd.prestamo_id')
+            ->whereNotIn('p.estado', ['pendiente_firma', 'cancelado'])
             ->leftJoin(
                 'herramientas as h',
                 'h.id',

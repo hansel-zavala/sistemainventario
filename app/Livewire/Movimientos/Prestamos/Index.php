@@ -7,6 +7,7 @@ use App\Models\Equipo;
 use App\Models\Herramienta;
 use App\Models\Prestamo;
 use App\Models\PrestamoDetalle;
+use App\Services\FirmaPrestamo;
 use App\Services\MovimientosTable;
 use App\Services\PrestamosTable;
 use Illuminate\Contracts\View\View;
@@ -21,12 +22,22 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use WithFileUploads;
     use WithPagination;
+
+    #[Locked]
+    public ?int $firmaId = null;
+
+    public ?TemporaryUploadedFile $archivo = null;
+
+    public bool $confirmarFirma = false;
 
     private const FILTERS = ['filtroEstado', 'tipoArticulo', 'desde', 'hasta', 'destino', 'orden'];
 
@@ -283,7 +294,7 @@ class Index extends Component
             })
             ->values();
 
-        DB::transaction(function () use ($fecha, $ordenados) {
+        $id = DB::transaction(function () use ($fecha, $ordenados): int {
             $detallesValidados = [];
 
             $departamento = Departamento::query()
@@ -424,7 +435,7 @@ class Index extends Component
                 'persona_recibe' => trim($this->personaRecibe),
                 'fecha_prestamo' => now(),
                 'fecha_prevista_devolucion' => $fecha,
-                'estado' => 'activo',
+                'estado' => 'pendiente_firma',
                 'observaciones' => trim($this->observaciones) !== ''
                         ? trim($this->observaciones)
                         : null,
@@ -434,23 +445,64 @@ class Index extends Component
             foreach ($detallesValidados as $detalle) {
                 $prestamo->detalles()->create($detalle);
             }
+
+            return $prestamo->id;
         }, 3);
 
         $this->cerrarModal();
         $this->resetPage();
+        $this->abrirFirma($id);
+    }
 
-        session()->flash(
-            'mensaje',
-            'Préstamo registrado correctamente.'
-        );
+    public function abrirFirma(int $id): void
+    {
+        Gate::authorize('movimientos.prestamos.registrar');
+        Prestamo::query()->where('estado', 'pendiente_firma')->findOrFail($id);
+        $this->cerrarFirma();
+        $this->firmaId = $id;
+    }
+
+    public function cerrarFirma(): void
+    {
+        $this->reset('firmaId', 'archivo', 'confirmarFirma');
+        $this->resetValidation();
+    }
+
+    public function adjuntarFirma(FirmaPrestamo $firmas): void
+    {
+        Gate::authorize('movimientos.prestamos.registrar');
+        abort_if($this->firmaId === null, 409);
+        $this->validate([
+            'archivo' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'confirmarFirma' => ['accepted'],
+        ], [
+            'archivo.required' => 'Adjunte la hoja firmada.',
+            'archivo.mimes' => 'Adjunte un PDF, JPG o PNG.',
+            'archivo.max' => 'El archivo no debe superar los 10 MB.',
+            'confirmarFirma.accepted' => 'Confirme que la hoja corresponde a este préstamo y contiene ambas firmas.',
+        ]);
+
+        $firmas->adjuntar($this->firmaId, $this->archivo);
+        $this->cerrarFirma();
+        session()->flash('mensaje', 'Hoja firmada guardada. Préstamo activo. Ya puede entregar los artículos.');
+    }
+
+    public function cancelarReserva(FirmaPrestamo $firmas): void
+    {
+        Gate::authorize('movimientos.prestamos.registrar');
+        abort_if($this->firmaId === null, 409);
+        $firmas->cancelar($this->firmaId);
+        $this->cerrarFirma();
+        session()->flash('mensaje', 'Reserva cancelada. Los artículos quedaron disponibles.');
     }
 
     public function render(PrestamosTable $table): View
     {
-        if ($this->mostrarModal) {
+        if ($this->mostrarModal || $this->firmaId !== null) {
             Gate::authorize('movimientos.prestamos.registrar');
         }
 
+        $reserva = $this->firmaId === null ? null : Prestamo::findOrFail($this->firmaId);
         $filters = [
             'tipoArticulo' => $this->tipoArticulo,
             'filtroEstado' => $this->filtroEstado,
@@ -473,6 +525,7 @@ class Index extends Component
         return view(
             'livewire.movimientos.prestamos.index',
             compact(
+                'reserva',
                 'prestamos',
                 'filters',
                 'filterErrors',

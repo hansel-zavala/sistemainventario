@@ -12,7 +12,7 @@ class PrestamosTable
 {
     public const TYPES = ['equipo' => 'Equipo', 'herramienta_individual' => 'Herramienta individual', 'herramienta_cantidad' => 'Herramienta por cantidad'];
 
-    public const STATES = ['activo' => 'Activos', 'vencido' => 'Vencidos', 'completado' => 'Completados'];
+    public const STATES = ['pendiente_firma' => 'Pendientes de firma', 'cancelado' => 'Cancelados', 'activo' => 'Activos', 'vencido' => 'Vencidos', 'completado' => 'Completados'];
 
     public const COLUMNS = [
         'prestamo' => 'N.º de préstamo', 'fecha' => 'Fecha del préstamo', 'devolucion' => 'Devolución prevista',
@@ -143,6 +143,7 @@ class PrestamosTable
     {
         return $this->query($filters)->lazy(500)->flatMap(fn (Prestamo $loan) => $loan->detalles->map(
             function (PrestamoDetalle $detail) use ($loan, $columns): array {
+                $sinEntrega = in_array($loan->estado, ['pendiente_firma', 'cancelado'], true);
                 $values = [
                     'prestamo' => (string) $loan->id,
                     'fecha' => $loan->fecha_prestamo->format('d/m/Y H:i'),
@@ -150,12 +151,12 @@ class PrestamosTable
                     'destino' => $loan->departamentoDestino?->nombre ?? 'No disponible',
                     'receptor' => $loan->persona_recibe,
                     'usuario' => $loan->usuario?->name ?? 'No disponible',
-                    'estado' => $loan->esta_vencido ? 'Vencido' : ucfirst($loan->estado),
+                    'estado' => $loan->esta_vencido ? 'Vencido' : ucfirst(str_replace('_', ' ', $loan->estado)),
                     ...self::asset($detail),
-                    'prestado' => $detail->cantidad_prestada,
+                    'prestado' => $sinEntrega ? '0.00' : $detail->cantidad_prestada,
                     'devuelto' => $detail->cantidad_devuelta,
-                    'pendiente' => number_format($detail->cantidad_pendiente, 2, '.', ''),
-                    'estado_detalle' => ucfirst($detail->estado),
+                    'pendiente' => $sinEntrega ? '0.00' : number_format($detail->cantidad_pendiente, 2, '.', ''),
+                    'estado_detalle' => $loan->estado === 'pendiente_firma' ? 'Reservado' : ucfirst($detail->estado),
                     'observaciones' => $loan->observaciones ?? '',
                 ];
 

@@ -11,6 +11,7 @@ use App\Livewire\Taller\Ingresos\Formulario;
 use App\Models\Categoria;
 use App\Models\Equipo;
 use App\Models\User;
+use App\Services\AdministrarPermisos;
 use App\Services\CatalogoPermisos;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -36,6 +37,57 @@ class IntegracionPermisosTest extends TestCase
         $this->seed(PermissionSeeder::class);
 
         return User::factory()->create(['activo' => true])->assignRole(User::ROL_TECNICO);
+    }
+
+    public function test_solo_el_tecnico_con_permiso_individual_puede_crear_y_el_restablecimiento_revoca_la_accion(): void
+    {
+        $responsable = User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create();
+        $autorizado = User::factory()->conRol()->create();
+        $otro = User::factory()->conRol()->create();
+        $permiso = 'catalogos.categorias.crear';
+        $servicio = app(AdministrarPermisos::class);
+        $this->actingAs($responsable);
+        $servicio->actualizarRol(User::ROL_TECNICO, [], [$permiso]);
+        $servicio->actualizarUsuario($autorizado->id, [$permiso], []);
+
+        Livewire::actingAs($autorizado->fresh())->test(Categorias::class)
+            ->assertSeeHtml('wire:click="crearCategoria"')
+            ->call('crearCategoria')->set('nombre', 'Categoría permitida')->set('aplicaA', 'insumo')
+            ->call('guardarCategoria')->assertHasNoErrors();
+        $this->assertDatabaseHas('categorias', ['nombre' => 'Categoría permitida', 'creado_por' => $autorizado->id]);
+
+        Livewire::actingAs($otro->fresh())->test(Categorias::class)
+            ->assertOk()->assertDontSeeHtml('wire:click="crearCategoria"')
+            ->set('nombre', 'Categoría denegada')->set('aplicaA', 'insumo')
+            ->call('guardarCategoria')->assertForbidden();
+        $this->assertDatabaseMissing('categorias', ['nombre' => 'Categoría denegada']);
+
+        $this->actingAs($responsable);
+        $servicio->restablecerUsuario($autorizado->id);
+        Livewire::actingAs($autorizado->fresh())->test(Categorias::class)
+            ->assertOk()->assertDontSeeHtml('wire:click="crearCategoria"')
+            ->call('crearCategoria')->assertForbidden();
+    }
+
+    public function test_retirar_el_permiso_individual_bloquea_la_url_de_exportacion_ya_conocida(): void
+    {
+        $responsable = User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create();
+        $tecnico = User::factory()->conRol()->create();
+        $permiso = 'inventario.equipos.exportar';
+        $servicio = app(AdministrarPermisos::class);
+        $this->actingAs($responsable);
+        $servicio->actualizarRol(User::ROL_TECNICO, [], [$permiso]);
+        $servicio->actualizarUsuario($tecnico->id, [$permiso], []);
+        $url = route($permiso, ['format' => 'csv', 'columns' => ['numero_inventario']]);
+
+        $this->actingAsGuest();
+        $this->post(route('login.store'), ['email' => $tecnico->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
+        $this->get($url)->assertOk()->assertDownload();
+
+        $this->actingAs($responsable);
+        $servicio->actualizarUsuario($tecnico->id, [], [$permiso]);
+        $this->actingAs($tecnico->fresh())->get($url)->assertForbidden();
+        $this->get(route('inventario.equipos'))->assertOk()->assertDontSee('Exportar');
     }
 
     public function test_retirar_dashboard_oculta_el_enlace_y_bloquea_la_url(): void

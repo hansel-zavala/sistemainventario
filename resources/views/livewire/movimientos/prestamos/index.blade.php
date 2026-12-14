@@ -105,7 +105,9 @@
         </x-slot:pagination>
     </x-data-table>
 
-    @if ($mostrarModal)
+    @if ($reserva)
+        @include('livewire.movimientos.prestamos.firma')
+    @elseif ($mostrarModal)
         @include('livewire.movimientos.prestamos.modal')
     @endif
 </div>

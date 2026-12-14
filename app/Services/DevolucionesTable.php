@@ -47,6 +47,7 @@ class DevolucionesTable extends PrestamosTable
     public function query(array $filters): Builder
     {
         $query = $this->loanQuery($filters);
+        $query->whereIn('prestamos.estado', ['activo', 'completado']);
         $state = $filters['filtroEstado'] ?? self::DEFAULT_STATE;
         $registered = ($filters['tipoFecha'] ?? self::DEFAULT_DATE) === 'registrada';
         $direction = ($filters['orden'] ?? MovimientosTable::DEFAULT_ORDER) === 'antiguos' ? 'asc' : 'desc';

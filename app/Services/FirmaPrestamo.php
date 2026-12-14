@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Prestamo;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+class FirmaPrestamo
+{
+    public function adjuntar(int $id, UploadedFile $archivo): void
+    {
+        $ruta = $archivo->store('prestamos/'.$id, 'local');
+
+        if (! $ruta) {
+            throw ValidationException::withMessages(['archivo' => 'No se pudo guardar la hoja. Inténtelo nuevamente.']);
+        }
+
+        try {
+            DB::transaction(function () use ($id, $ruta): void {
+                $prestamo = $this->pendiente($id);
+                if ($prestamo->fecha_prevista_devolucion->lessThanOrEqualTo(now())) {
+                    throw ValidationException::withMessages(['archivo' => 'La fecha de devolución ya pasó. Cancele la reserva y registre un nuevo préstamo.']);
+                }
+
+                $prestamo->update([
+                    'estado' => 'activo',
+                    'archivo_firmado' => $ruta,
+                    'firma_adjuntada_at' => now(),
+                    'firma_adjuntada_por' => auth()->id(),
+                ]);
+            });
+        } catch (Throwable $error) {
+            Storage::disk('local')->delete($ruta);
+            throw $error;
+        }
+    }
+
+    public function cancelar(int $id): void
+    {
+        DB::transaction(function () use ($id): void {
+            $prestamo = $this->pendiente($id);
+            $prestamo->detalles()->update(['estado' => 'cancelado']);
+            $prestamo->update(['estado' => 'cancelado']);
+        });
+    }
+
+    private function pendiente(int $id): Prestamo
+    {
+        $prestamo = Prestamo::query()->lockForUpdate()->findOrFail($id);
+        abort_unless($prestamo->estado === 'pendiente_firma', 409);
+
+        return $prestamo;
+    }
+}

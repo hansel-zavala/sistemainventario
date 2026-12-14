@@ -19,11 +19,15 @@ class Prestamo extends Model
         'estado',
         'observaciones',
         'registrado_por',
+        'archivo_firmado',
+        'firma_adjuntada_at',
+        'firma_adjuntada_por',
     ];
 
     protected function casts(): array
     {
         return [
+            'firma_adjuntada_at' => 'datetime',
             'fecha_prestamo' => 'datetime',
             'fecha_prevista_devolucion' => 'datetime',
         ];
