@@ -18,7 +18,9 @@
         $orders = \App\Services\MovimientosTable::ORDERS;
         $coloresAccion = static fn (string $accion): array => match ($accion) {
             'creacion', 'inicio_sesion_exitoso', 'contrasena_restablecida' => ['bg-emerald-100', 'text-emerald-800'],
-            'actualizacion', 'cambio_rol', 'cambio_contrasena' => ['bg-orange-100', 'text-orange-800'],
+            'actualizacion', 'cambio_rol', 'cambio_contrasena', 'permisos_rol', 'cambio_permisos_individuales' => ['bg-orange-100', 'text-orange-800'],
+            'asignacion_individual' => ['bg-emerald-100', 'text-emerald-800'],
+            'retiro_individual', 'restablecimiento_individual' => ['bg-red-100', 'text-red-800'],
             'eliminacion', 'inicio_sesion_fallido', 'bloqueo_login' => ['bg-red-100', 'text-red-800'],
             'activacion', 'recuperacion_solicitada', 'codigo_recuperacion_verificado' => ['bg-blue-100', 'text-blue-800'],
             default => ['bg-neutral-state', 'text-neutral-state-ink'],

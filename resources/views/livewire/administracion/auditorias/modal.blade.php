@@ -10,6 +10,9 @@
         'activacion' => ['Activación de registro', 'Registro habilitado.', 'brand'],
         'desactivacion' => ['Desactivación de registro', 'Registro deshabilitado.', 'ban'],
         'cambio_rol' => [$detalle['accion'], 'Se modificó el rol asignado al usuario.', 'users'],
+        'permisos_rol' => [$detalle['accion'], 'El cambio afecta a las cuentas con este rol.', 'shield'],
+        'asignacion_individual', 'retiro_individual', 'cambio_permisos_individuales' => [$detalle['accion'], 'Solo se modificaron los permisos directos de esta cuenta.', 'key'],
+        'restablecimiento_individual' => [$detalle['accion'], 'Se retiraron los permisos directos y se conservaron los heredados.', 'history'],
         'cambio_contrasena' => [$detalle['accion'], 'Se modificó la contraseña del usuario.', 'lock'],
         'bloqueo_login' => [$detalle['accion'], 'Acceso bloqueado temporalmente por demasiados intentos.', 'lock'],
         'sesion_vencida' => [$detalle['accion'], 'La sesión alcanzó su tiempo límite.', 'history'],
@@ -24,6 +27,28 @@
     $idAuditoria = '#'.$auditoriaSeleccionada->id;
     $anteriores = $auditoriaSeleccionada->valores_anteriores ?? [];
     $nuevos = $auditoriaSeleccionada->valores_nuevos ?? [];
+    $listas = [];
+    if (isset(\App\Services\AuditoriasTable::ACCIONES_ACCESO[$auditoriaSeleccionada->accion], $nuevos['permisos'])) {
+        $catalogo = \App\Services\CatalogoPermisos::todos();
+        $etiquetar = static fn (array $claves): array => array_map(
+            static fn (string $clave): string => isset($catalogo[$clave])
+                ? $catalogo[$clave]['modulo'].' · '.$catalogo[$clave]['nombre']
+                : $clave,
+            $claves
+        );
+        $listas = [
+            'Permisos agregados' => $etiquetar($nuevos['agregados']),
+            'Permisos retirados' => $etiquetar($nuevos['retirados']),
+            'Permisos anteriores' => $etiquetar($anteriores['permisos']),
+            'Permisos posteriores' => $etiquetar($nuevos['permisos']),
+        ];
+        $roles = \App\Models\User::ROLES_VISIBLES;
+        $ambito = in_array($auditoriaSeleccionada->accion, ['cambio_rol', 'permisos_rol'], true)
+            ? 'Permisos del rol' : 'Permisos individuales';
+        $resultado = ucfirst($nuevos['resultado']);
+        $anteriores = ['rol' => $roles[$anteriores['rol']] ?? $anteriores['rol']];
+        $nuevos = ['rol' => $roles[$nuevos['rol']] ?? $nuevos['rol']];
+    }
     $campos = array_unique(array_merge(array_keys($anteriores), array_keys($nuevos)));
     $formatearValor = static fn ($valor) => match (true) {
         $valor === null => '—',
@@ -44,11 +69,13 @@
         'Módulo: '.$detalle['modulo'],
         'Registro afectado: '.$detalle['registro'],
         'Dirección IP: '.($ip ?? 'No registrada'),
+        ...($listas ? [$ambito, 'Resultado: '.$resultado] : []),
         ...($filas === [] ? [] : [
             '',
             'Campo | Valor anterior | Valor nuevo',
             ...array_map(static fn ($fila) => implode(' | ', $fila), $filas),
         ]),
+        ...array_map(static fn (string $titulo, array $lista): string => $titulo.' ('.count($lista).')'.PHP_EOL.implode(PHP_EOL, $lista), array_keys($listas), $listas),
     ]);
 @endphp
 
@@ -146,6 +173,29 @@
                     @endforeach
                 </dl>
             </section>
+
+            @if ($listas)
+                <section aria-labelledby="permisos-auditados" class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 id="permisos-auditados" class="text-base font-semibold">{{ $ambito }}</h3>
+                        <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">Resultado {{ mb_strtolower($resultado) }}</span>
+                    </div>
+                    @foreach ($listas as $titulo => $permisos)
+                        <details @if ($loop->index < 2 && $permisos) open @endif class="rounded-xl border border-line">
+                            <summary class="min-h-11 cursor-pointer rounded-xl px-3 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus">
+                                {{ $titulo }} ({{ count($permisos) }})
+                            </summary>
+                            <ul class="divide-y divide-line border-t border-line px-3 text-sm">
+                                @forelse ($permisos as $permiso)
+                                    <li class="py-2 wrap-anywhere">{{ $permiso }}</li>
+                                @empty
+                                    <li class="py-2 text-muted">Ninguno</li>
+                                @endforelse
+                            </ul>
+                        </details>
+                    @endforeach
+                </section>
+            @endif
 
             <details open class="group border-t border-line pt-2">
                 <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 rounded-lg text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">

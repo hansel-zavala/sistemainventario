@@ -20,6 +20,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Spatie\Permission\Models\Role;
 
 class AuditoriasTable
 {
@@ -28,6 +29,7 @@ class AuditoriasTable
     public const MODULOS = [
         'autenticacion' => 'Autenticación',
         User::class => 'Usuarios',
+        Role::class => 'Roles y permisos',
         Equipo::class => 'Equipos tecnológicos',
         IngresoTaller::class => 'Ingresos de taller',
         ServicioTaller::class => 'Hojas de servicio',
@@ -43,12 +45,21 @@ class AuditoriasTable
         UnidadMedida::class => 'Unidades de medida',
     ];
 
+    public const ACCIONES_ACCESO = [
+        'cambio_rol' => 'Cambio de rol',
+        'permisos_rol' => 'Modificación de permisos del rol',
+        'asignacion_individual' => 'Asignación de permisos individuales',
+        'retiro_individual' => 'Retiro de permisos individuales',
+        'cambio_permisos_individuales' => 'Asignación y retiro de permisos individuales',
+        'restablecimiento_individual' => 'Restablecimiento de permisos individuales',
+    ];
+
     public const ACCIONES = [
         'creacion' => 'Creación',
         'actualizacion' => 'Actualización',
         'activacion' => 'Activación',
         'desactivacion' => 'Desactivación',
-        'cambio_rol' => 'Cambio de rol',
+        ...self::ACCIONES_ACCESO,
         'cambio_contrasena' => 'Cambio de contraseña',
         'inicio_sesion_exitoso' => 'Inicio de sesión exitoso',
         'inicio_sesion_fallido' => 'Inicio de sesión fallido',
@@ -78,6 +89,7 @@ class AuditoriasTable
     public function query(array $filters): Builder
     {
         $query = Auditoria::query()->select('id', 'created_at', 'usuario_id', 'modelo', 'registro_id', 'accion')
+            ->addSelect('valores_nuevos->destino as nombre_destino', 'valores_nuevos->responsable as nombre_responsable')
             ->with(['usuario:id,name', 'usuarioAfectado:id,name']);
         foreach (['filtroModulo' => 'modelo', 'filtroAccion' => 'accion', 'filtroUsuario' => 'usuario_id'] as $filter => $column) {
             if (! empty($filters[$filter])) {
@@ -105,6 +117,9 @@ class AuditoriasTable
                     ->orWhere('ip_address', 'like', $term)
                     ->orWhereIn('modelo', $modules)
                     ->orWhereIn('accion', $actions)
+                    ->orWhere(fn (Builder $access) => $access->whereIn('accion', array_keys(self::ACCIONES_ACCESO))
+                        ->where(fn (Builder $names) => $names->where('valores_nuevos->destino', 'like', $term)
+                            ->orWhere('valores_nuevos->responsable', 'like', $term)))
                     ->orWhere(fn (Builder $auth) => $auth->where('modelo', 'autenticacion')
                         ->whereHas('usuarioAfectado', fn (Builder $user) => $user->where('name', 'like', $term)));
             });
@@ -120,12 +135,21 @@ class AuditoriasTable
     public static function values(Auditoria $audit): array
     {
         $authentication = $audit->modelo === 'autenticacion';
+        $registro = $authentication ? ($audit->usuarioAfectado?->name ?? 'Evento anónimo') : '#'.$audit->registro_id;
+        $responsable = $audit->usuario?->name ?? ($authentication ? 'Sistema / No autenticado' : 'Usuario no disponible');
+        if (isset(self::ACCIONES_ACCESO[$audit->accion])) {
+            $nombre = $audit->nombre_destino ?? $audit->valores_nuevos['destino'] ?? $audit->usuarioAfectado?->name;
+            $responsable = $audit->nombre_responsable ?? $audit->valores_nuevos['responsable'] ?? $responsable;
+            if ($nombre !== null) {
+                $registro = $nombre.' (#'.$audit->registro_id.')';
+            }
+        }
 
         return [
             'fecha' => $audit->created_at?->format('d/m/Y H:i:s') ?? 'Sin fecha',
-            'responsable' => $audit->usuario?->name ?? ($authentication ? 'Sistema / No autenticado' : 'Usuario no disponible'),
+            'responsable' => $responsable,
             'modulo' => self::MODULOS[$audit->modelo] ?? class_basename($audit->modelo),
-            'registro' => $authentication ? ($audit->usuarioAfectado?->name ?? 'Evento anónimo') : '#'.$audit->registro_id,
+            'registro' => $registro,
             'accion' => self::ACCIONES[$audit->accion] ?? ucfirst($audit->accion),
         ];
     }

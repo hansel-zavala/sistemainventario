@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class RegistrarAuditoria
 {
@@ -96,7 +97,7 @@ class RegistrarAuditoria
     /* Registrar cambio de rol */
 
     public static function cambioRol(
-        Model $modelo,
+        User $modelo,
         string $rolAnterior,
         string $rolNuevo
     ): void {
@@ -104,12 +105,64 @@ class RegistrarAuditoria
             return;
         }
 
-        self::registrar(
-            $modelo,
-            'cambio_rol',
-            ['rol' => $rolAnterior],
-            ['rol' => $rolNuevo]
-        );
+        $anteriores = explode(', ', $rolAnterior);
+        $roles = Role::query()->where('guard_name', 'web')
+            ->whereIn('name', [...$anteriores, $rolNuevo])->with('permissions')->get()->keyBy('name');
+        $permisos = static function (string $nombre) use ($roles): array {
+            if ($nombre === User::ROL_SUPERADMINISTRADOR) {
+                return array_keys(CatalogoPermisos::todos());
+            }
+
+            return $roles->get($nombre)?->permissions->pluck('name')->all() ?? [];
+        };
+
+        self::registrarAcceso($modelo, 'cambio_rol',
+            array_unique(array_merge(...array_map($permisos, $anteriores))),
+            $permisos($rolNuevo), $rolAnterior, $rolNuevo);
+    }
+
+    /**
+     * @param  list<string>  $antes
+     * @param  list<string>  $despues
+     */
+    public static function permisos(Role|User $destino, array $antes, array $despues, bool $restablecer = false): void
+    {
+        $accion = match (true) {
+            $destino instanceof Role => 'permisos_rol',
+            $restablecer => 'restablecimiento_individual',
+            array_diff($antes, $despues) === [] => 'asignacion_individual',
+            array_diff($despues, $antes) === [] => 'retiro_individual',
+            default => 'cambio_permisos_individuales',
+        };
+        $rol = $destino instanceof Role ? $destino->name : $destino->rolPrincipal();
+        self::registrarAcceso($destino, $accion, $antes, $despues, $rol, $rol);
+    }
+
+    /**
+     * @param  array<int, string>  $antes
+     * @param  array<int, string>  $despues
+     */
+    private static function registrarAcceso(
+        Role|User $destino, string $accion, array $antes, array $despues, ?string $rolAnterior, ?string $rolNuevo
+    ): void {
+        sort($antes, SORT_STRING);
+        sort($despues, SORT_STRING);
+        if ($antes === $despues && $rolAnterior === $rolNuevo) {
+            return;
+        }
+
+        self::registrar($destino, $accion, [
+            'rol' => $rolAnterior,
+            'permisos' => $antes,
+        ], [
+            'rol' => $rolNuevo,
+            'destino' => $destino->name,
+            'responsable' => Auth::user()?->name ?? 'Sistema',
+            'permisos' => $despues,
+            'agregados' => array_values(array_diff($despues, $antes)),
+            'retirados' => array_values(array_diff($antes, $despues)),
+            'resultado' => 'exitoso',
+        ]);
     }
 
     /* Registrar cambio de contraseña sin exponer datos sensibles */

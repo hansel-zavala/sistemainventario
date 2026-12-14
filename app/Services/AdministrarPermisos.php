@@ -95,6 +95,7 @@ final class AdministrarPermisos
 
             if ($directos !== []) {
                 $usuario->syncPermissions([]);
+                RegistrarAuditoria::permisos($usuario, $directos, [], restablecer: true);
             }
         }, 3);
     }
@@ -209,6 +210,7 @@ final class AdministrarPermisos
         }
 
         $destino->syncPermissions($permisos);
+        RegistrarAuditoria::permisos($destino, $actuales, $permisos->pluck('name')->all());
         if ($destino instanceof Role) {
             DB::afterCommit(fn () => $this->registrar->forgetCachedPermissions());
         }
