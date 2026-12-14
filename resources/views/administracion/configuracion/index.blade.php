@@ -12,13 +12,7 @@
             :icon="$personal ? 'palette' : 'settings'" description="Administra las preferencias visuales de tu cuenta." />
 
         <div class="appearance-columns">
-            <nav aria-label="Secciones de configuración" class="rounded-2xl border border-line bg-surface p-2.5">
-                <a href="#apariencia" aria-current="page" class="appearance-section-link flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold motion-safe:transition-colors">
-                    <x-icon name="palette" class="size-4" />
-                    <span class="flex-1">Apariencia</span>
-                    <x-icon name="chevron" class="size-4" />
-                </a>
-            </nav>
+            <x-configuracion-nav :personal="$personal" />
 
             <section id="apariencia" aria-labelledby="appearance-title" class="min-w-0 scroll-mt-20 rounded-2xl border border-line bg-surface px-3 py-4 sm:p-5">
                 <div class="flex items-center gap-3 border-b border-line pb-4">

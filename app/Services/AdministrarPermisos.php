@@ -129,8 +129,7 @@ final class AdministrarPermisos
     private function autorizarUsuario(int $usuarioId, bool $bloquear = false): array
     {
         $responsable = $this->responsable();
-        if ($responsable->id === $usuarioId || (! $responsable->esSuperadministradorActivo()
-            && ! ($responsable->hasRole(User::ROL_ADMINISTRADOR, 'web') && $responsable->can(CatalogoPermisos::DELEGACION)))) {
+        if ($responsable->id === $usuarioId || ! $responsable->puedeGestionarPermisosIndividuales()) {
             throw new AuthorizationException;
         }
 

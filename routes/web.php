@@ -21,6 +21,8 @@ use App\Http\Controllers\SalidasExportController;
 use App\Http\Controllers\ServicioTallerDocumentoController;
 use App\Http\Controllers\ServicioTallerExportController;
 use App\Livewire\Administracion\Auditorias\Index as AuditoriasIndex;
+use App\Livewire\Administracion\Configuracion\Individuales;
+use App\Livewire\Administracion\Configuracion\Roles;
 use App\Livewire\Administracion\Usuarios\Index as UsuariosIndex;
 use App\Livewire\Catalogos\Categorias\Index as CategoriasIndex;
 use App\Livewire\Catalogos\Departamentos\Index as DepartamentosIndex;
@@ -131,6 +133,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/administracion/configuracion', function () {
             return view('administracion.configuracion.index');
         })->name('administracion.configuracion');
+
+        Route::get('/administracion/configuracion/roles-y-permisos', Roles::class)
+            ->middleware('role:super_admin,web')->name('administracion.configuracion.roles');
+        Route::get('/administracion/configuracion/permisos-individuales', Individuales::class)
+            ->name('administracion.configuracion.individuales');
     });
 
     Route::get(

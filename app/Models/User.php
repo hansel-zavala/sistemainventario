@@ -84,6 +84,12 @@ class User extends Authenticatable
         return $this->activo && $this->hasRole([self::ROL_SUPERADMINISTRADOR, self::ROL_ADMINISTRADOR], 'web');
     }
 
+    public function puedeGestionarPermisosIndividuales(): bool
+    {
+        return $this->esSuperadministradorActivo()
+            || ($this->activo && $this->hasRole(self::ROL_ADMINISTRADOR, 'web') && $this->can(CatalogoPermisos::DELEGACION));
+    }
+
     public function puedeEditarUsuario(User $usuario): bool
     {
         return $this->esSuperadministradorActivo()
