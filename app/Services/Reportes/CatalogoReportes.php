@@ -29,6 +29,7 @@ final class CatalogoReportes
         $catalogo = $this->reportes ?? [
             ...ReporteInventario::catalogo($usuario), ...ReporteMovimiento::catalogo($usuario),
             ...ReporteTaller::catalogo($usuario), ...ReporteDepartamento::catalogo($usuario),
+            ...ReporteAdministrativo::catalogo($usuario),
         ];
         foreach ($catalogo as $reporte) {
             if ($reporte->permisosOrigen !== [] && $usuario->can(['reportes.'.$reporte->categoria, ...$reporte->permisosOrigen])) {

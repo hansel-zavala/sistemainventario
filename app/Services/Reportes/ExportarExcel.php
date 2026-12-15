@@ -77,6 +77,9 @@ final class ExportarExcel
             if (strlen($valor) === 10 && ($dia = DateTimeImmutable::createFromFormat('!d/m/Y', $valor))) {
                 return new DateTimeCell($dia, (new Style)->setFormat('dd/mm/yyyy'));
             }
+            if (strlen($valor) === 19 && ($instante = DateTimeImmutable::createFromFormat('!d/m/Y H:i:s', $valor))) {
+                return new DateTimeCell($instante, (new Style)->setFormat('dd/mm/yyyy hh:mm:ss'));
+            }
             $fecha = DateTimeImmutable::createFromFormat('!d/m/Y H:i', $valor);
             if ($fecha !== false) {
                 return new DateTimeCell($fecha, (new Style)->setFormat('dd/mm/yyyy hh:mm'));
