@@ -83,10 +83,14 @@ final readonly class ConsultaMovimiento
     /** @return EloquentBuilder<PrestamoDetalle> */
     private function prestamos(): EloquentBuilder
     {
+        $estado = $this->filtros['estado'] ?? '';
         $prestamos = app(PrestamosTable::class)->query([
             'desde' => $this->filtros['desde'] ?? '', 'hasta' => $this->filtros['hasta'] ?? '',
-            'destino' => $this->filtros['departamento'] ?? '', 'filtroEstado' => $this->filtros['estado'] ?? '',
+            'destino' => $this->filtros['departamento'] ?? '', 'filtroEstado' => $estado === 'parcial' ? 'activo' : $estado,
         ])->reorder()->select('id', 'fecha_prestamo', 'registrado_por', 'departamento_destino_id');
+        if ($estado === 'parcial') {
+            $prestamos->whereHas('detalles', static fn (EloquentBuilder $detalle) => $detalle->conDevolucion());
+        }
         $consulta = PrestamoDetalle::query()->select('prestamo_detalles.*')
             ->joinSub($prestamos, 'p', 'p.id', '=', 'prestamo_detalles.prestamo_id')
             ->with(['prestamo.usuario:id,name', 'prestamo.departamentoDestino:id,nombre', 'equipo.tipoEquipo', 'equipo.marca', 'herramienta.unidadMedida']);

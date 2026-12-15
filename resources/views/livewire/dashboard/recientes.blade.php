@@ -1,7 +1,10 @@
 <section aria-labelledby="actividad-reciente" class="col-span-full min-w-0 rounded-xl border border-line bg-surface p-5 shadow-sm">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h2 id="actividad-reciente" class="text-lg font-semibold text-ink">{{ $titulo }}</h2>
+            <div class="flex flex-wrap items-center gap-3">
+                <h2 id="actividad-reciente" class="text-lg font-semibold text-ink">{{ $titulo }}</h2>
+                <span wire:loading.delay role="status" class="text-sm text-muted">Actualizando…</span>
+            </div>
             <p class="text-sm text-muted">Últimas operaciones registradas en el sistema.</p>
         </div>
         @if (count($filtros) > 1)
@@ -12,7 +15,7 @@
             </select>
         @endif
     </div>
-    <div wire:loading.class="opacity-60" class="mt-3">
+    <div class="mt-3">
         @if ($eventos === null)
             <p class="py-5 text-sm text-muted">Información no disponible <button class="secondary-button" wire:click="$refresh">Reintentar</button></p>
         @elseif (! $eventos)

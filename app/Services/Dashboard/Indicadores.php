@@ -17,9 +17,10 @@ final class Indicadores
 {
     /**
      * @param  array<string, array{fuentes: list<string>}>  $widgets
+     * @param  array<string, array{resumen: array{total_bajas: int, agotadas: int}}|null>  $existencias
      * @return array<string, array<string, int>|null>
      */
-    public function consultar(array $widgets): array
+    public function consultar(array $widgets, array $existencias): array
     {
         $inventario = $widgets['inventario']['fuentes'] ?? [];
         $seguimiento = $widgets['seguimiento']['fuentes'] ?? [];
@@ -27,11 +28,17 @@ final class Indicadores
         $graficos = [...($widgets['disponibilidad']['fuentes'] ?? []), ...($widgets['taller']['fuentes'] ?? [])];
         $datos = [];
         $bajas = [];
+        foreach ($existencias as $tipo => $resultado) {
+            if ($resultado !== null) {
+                $bajas[$tipo] = $resultado['resumen'];
+            }
+        }
         foreach (array_unique([...$inventario, ...$seguimiento, ...$graficos, ...array_intersect($alertas, ['prestamos', 'taller'])]) as $fuente) {
             try {
-                if (in_array($fuente, ['herramientas', 'insumos', 'tintas'], true)
-                    && ($fuente !== 'herramientas' || in_array($fuente, $seguimiento, true))) {
-                    $bajas[$fuente] = $this->existenciasBajas($fuente);
+                if (in_array($fuente, ['insumos', 'tintas'], true) && ! isset($bajas[$fuente])) {
+                    $datos[$fuente] = null;
+
+                    continue;
                 }
 
                 if (in_array($fuente, $inventario, true) || $fuente === 'equipos') {
@@ -88,25 +95,12 @@ final class Indicadores
         return (array) $fila;
     }
 
-    /**
-     * @param  'herramientas'|'insumos'|'tintas'  $tipo
-     * @return array{total_bajas: int, agotadas: int}
-     */
-    private function existenciasBajas(string $tipo): array
-    {
-        $agotada = $tipo === 'tintas' ? 'botellas_completas = 0 AND porcentaje_botella_abierta = 0' : 'cantidad_actual = 0';
-        $fila = ConsultaInventario::existenciasBajas($tipo)->reorder()->toBase()
-            ->selectRaw("COUNT(*) as total_bajas, COUNT(CASE WHEN $agotada THEN 1 END) as agotadas")->first();
-
-        return (array) $fila;
-    }
-
     /** @return array{total: int, parciales: int, vencidos: int} */
     private function prestamos(): array
     {
         $consulta = app(PrestamosTable::class)->query(['filtroEstado' => 'activo'])->reorder()
             ->select('id', 'fecha_prevista_devolucion')
-            ->withExists(['detalles as parcial' => static fn (Builder $detalle) => $detalle->where('cantidad_devuelta', '>', 0)]);
+            ->withExists(['detalles as parcial' => static fn (Builder $detalle) => $detalle->conDevolucion()]);
         $fila = DB::query()->fromSub($consulta, 'activos')
             ->selectRaw('COUNT(*) as total, COUNT(CASE WHEN parcial THEN 1 END) as parciales,
                 COUNT(CASE WHEN fecha_prevista_devolucion < ? THEN 1 END) as vencidos', [now()])->first();

@@ -3,7 +3,7 @@
 <section aria-labelledby="alertas" class="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-sm">
     <h2 id="alertas" class="text-lg font-semibold text-ink">{{ $titulo }}</h2>
     @if ($alertas === null)
-        <p class="mt-4 text-sm text-muted">Información no disponible</p>
+        <x-dashboard.error />
     @elseif (! $alertas)
         <div class="grid min-h-48 place-content-center justify-items-center gap-2 text-center">
             <x-icon name="shield" class="size-8 text-green-700" />
@@ -37,7 +37,7 @@
             </details>
         @endif
         @if ($puedeVerBajas && array_intersect(array_column($alertas, 3), [route('inventario.insumos'), route('inventario.herramientas'), route('inventario.tintas')]))
-            <a href="{{ route('reportes.generar', 'inventario.existencias-bajas') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink hover:underline">Ver todas las existencias bajas</a>
+            <a href="{{ route('reportes.generar', ['tipo' => 'inventario.existencias-bajas', 'panel' => 'bajas']) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink hover:underline">Ver todas las existencias bajas</a>
         @endif
     @endif
 </section>

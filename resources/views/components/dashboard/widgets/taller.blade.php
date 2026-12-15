@@ -4,7 +4,7 @@
     <h3 class="font-semibold text-ink">{{ $titulo }}</h3>
     <p class="mt-1 text-sm text-muted">Ingresos emitidos · Estado actual</p>
     @if ($resumen === null)
-        <p class="my-auto py-8 text-center text-sm text-muted">Información no disponible</p>
+        <x-dashboard.error />
     @else
         @php
             $total = $resumen['total'] + $resumen['finalizadas'];
@@ -27,6 +27,9 @@
                 </div>
             @endforeach
         </dl>
+    @endif
+    @if (auth()->user()->can(['reportes.ver', 'reportes.taller', 'taller.ingresos.detalle']))
+        <a class="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink hover:underline" href="{{ route('reportes.generar', ['tipo' => 'taller.ingresos', 'panel' => 'pendientes']) }}">Reporte de atenciones pendientes</a>
     @endif
     <a class="mt-auto inline-flex min-h-11 items-center gap-2 border-t border-line pt-2 text-sm font-semibold text-accent-ink hover:underline" href="{{ route('taller.atencion.index') }}">
         Ver atenciones <x-icon name="arrow-right" class="size-4" />

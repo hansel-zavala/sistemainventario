@@ -66,6 +66,18 @@ class Generar extends Component
             $this->hasta = $registro->filters['hasta'] ?? '';
             $this->opciones = array_replace($this->opciones, array_intersect_key($registro->options, $this->opciones));
             $this->opciones['columnas'] = array_keys(array_intersect_key($reporte->columnas, $registro->options['columnas']));
+        } elseif (request()->has('panel')) {
+            $this->filtros = match ([$tipo, request()->query('panel')]) {
+                ['inventario.existencias-bajas', 'bajas'] => [],
+                ['inventario.equipos', 'activos'], ['inventario.herramientas', 'activos'],
+                ['inventario.insumos', 'activos'], ['inventario.tintas', 'activos'] => ['estado' => 'activo'],
+                ['inventario.equipos', 'prestados'] => ['estado' => 'activo', 'disponibilidad' => 'prestado'],
+                ['movimientos.prestamos', 'activos'] => ['estado' => 'activo'],
+                ['movimientos.prestamos', 'parciales'] => ['estado' => 'parcial'],
+                ['taller.ingresos', 'pendientes'] => ['estadoAtencion' => 'emitidos_sin_pase'],
+                default => abort(422),
+            };
+            $this->consultar(app(CatalogoReportes::class));
         } elseif (in_array($tipo, ['movimientos.entradas', 'movimientos.salidas', 'movimientos.prestamos', 'movimientos.devoluciones'], true)
             && request()->has(['desde', 'hasta'])) {
             $fechas = request()->validate([

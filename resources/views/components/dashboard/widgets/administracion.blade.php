@@ -3,7 +3,7 @@
 <section aria-labelledby="administracion" class="col-span-full rounded-xl border border-line bg-surface p-5 shadow-sm">
     <h2 id="administracion" class="flex items-center gap-2 text-lg font-semibold text-ink"><x-icon name="shield" class="text-accent-ink" />{{ $titulo }}</h2>
     @if ($resumen === null)
-        <p class="mt-3 text-sm text-muted">Información no disponible</p>
+        <x-dashboard.error />
     @else
         <div class="mt-3 flex flex-wrap gap-x-10 gap-y-3">
             @foreach ($resumen as $clave => $total)

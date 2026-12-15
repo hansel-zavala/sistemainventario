@@ -25,7 +25,7 @@
         @endif
     </div>
     @if ($valor === null)
-        <p class="text-sm text-muted">Información no disponible</p>
+        <x-dashboard.error />
     @else
         <p class="flex flex-wrap items-baseline gap-x-2">
             <span class="text-3xl font-bold tracking-tight text-ink tabular-nums">{{ number_format($valor) }}</span>

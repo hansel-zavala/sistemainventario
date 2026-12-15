@@ -13,6 +13,13 @@ class Actividad extends Component
 {
     public string $periodo;
 
+    public function placeholder(): View
+    {
+        $widgets = app(RegistroWidgets::class)->disponibles(auth()->user());
+
+        return view('livewire.dashboard.cargando-actividad', compact('widgets'));
+    }
+
     public function mount(): void
     {
         $this->periodo = config('dashboard.periodo');

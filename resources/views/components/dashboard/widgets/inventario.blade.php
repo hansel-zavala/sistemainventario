@@ -1,4 +1,4 @@
-@props(['fuentes', 'datos'])
+@props(['fuentes', 'datos', 'puedeVerBajas'])
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
     @foreach ($fuentes as $tipo)
@@ -13,7 +13,7 @@
             };
         @endphp
         <x-dashboard.indicador :titulo="$titulo" :icono="$icono" :unidad="$unidad"
-            :valor="$resumen['total'] ?? null" :url="route('inventario.'.$tipo)">
+            :valor="$resumen['total'] ?? null" :url="$puedeVerBajas ? route('reportes.generar', ['tipo' => 'inventario.'.$tipo, 'panel' => 'activos']) : route('inventario.'.$tipo)">
             @if ($resumen && $tipo === 'equipos')
                 <p><span class="font-medium text-green-700">{{ $resumen['disponibles'] }} {{ $resumen['disponibles'] === 1 ? 'disponible' : 'disponibles' }}</span> · {{ $resumen['prestados'] }} en préstamo</p>
                 <p>{{ $resumen['reservados'] }} en reserva</p>

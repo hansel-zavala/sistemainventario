@@ -17,6 +17,11 @@ class Recientes extends Component
 
     public bool $ampliado = false;
 
+    public function placeholder(): View
+    {
+        return view('livewire.dashboard.cargando-recientes');
+    }
+
     public function render(RegistroWidgets $registro, HistorialMovimientosTable $historial): View
     {
         $usuario = auth()->user();

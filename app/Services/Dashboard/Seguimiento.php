@@ -8,8 +8,8 @@ use App\Models\Tinta;
 use App\Models\User;
 use App\Services\AuditoriasTable;
 use App\Services\IngresosTallerTable;
-use App\Services\Reportes\ConsultaInventario;
 use App\Services\UsuariosTable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Spatie\Permission\Models\Role;
 
@@ -18,9 +18,10 @@ final class Seguimiento
     /**
      * @param  list<string>  $fuentes
      * @param  array<string, array<string, int>|null>  $datos
+     * @param  array<string, array{articulos: list<Model>}|null>  $bajas
      * @return list<array{int, string, string, string}>|null
      */
-    public function alertas(array $fuentes, array $datos): ?array
+    public function alertas(array $fuentes, array $datos, array $bajas): ?array
     {
         $alertas = [];
         try {
@@ -49,10 +50,10 @@ final class Seguimiento
                         $alertas[] = [2, 'Firma pendiente', 'Documentos de ingreso · '.$firmas, route('taller.ingresos.index', ['filtroEstado' => 'pendiente'])];
                     }
                 } else {
-                    $existencia = $tipo === 'tintas' ? 'botellas_completas * 100 + porcentaje_botella_abierta' : 'cantidad_actual';
-                    $articulos = ConsultaInventario::existenciasBajas($tipo)->reorder()
-                        ->orderByRaw($existencia)->orderBy('id')->limit(6)->get();
-                    foreach ($articulos as $item) {
+                    if (! isset($bajas[$tipo])) {
+                        return null;
+                    }
+                    foreach ($bajas[$tipo]['articulos'] as $item) {
                         $actual = (float) ($item instanceof Tinta ? $item->existencia_equivalente : $item->cantidad_actual);
                         $minimo = (float) ($item instanceof Tinta ? $item->stock_minimo_botellas : $item->stock_minimo);
                         $unidad = $item instanceof Tinta ? 'botellas equivalentes' : $item->unidadMedida?->nombre_plural;

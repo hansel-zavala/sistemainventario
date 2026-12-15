@@ -67,6 +67,12 @@ class PrestamoDetalle extends Model
         );
     }
 
+    /** @param Builder<PrestamoDetalle> $query */
+    public function scopeConDevolucion(Builder $query): void
+    {
+        $query->where('cantidad_devuelta', '>', 0);
+    }
+
     public function scopePrestados(Builder $query): Builder
     {
         return $query->where('estado', 'prestado');

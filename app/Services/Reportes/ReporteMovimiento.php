@@ -67,7 +67,7 @@ final readonly class ReporteMovimiento extends Reporte implements ReporteExporta
                 'articulo' => $campo('Artículo', $consulta->articulos($seleccion['tipoArticulo'] ?? '')),
             ],
             'movimientos.prestamos' => [
-                'estado' => $campo('Estado del préstamo', PrestamosTable::STATES),
+                'estado' => $campo('Estado del préstamo', [...PrestamosTable::STATES, 'parcial' => 'Activos con devolución parcial']),
                 'tipoArticulo' => $campo('Tipo de artículo', PrestamosTable::TYPES),
                 'articulo' => $campo('Artículo', $consulta->articulos($seleccion['tipoArticulo'] ?? '')),
             ],

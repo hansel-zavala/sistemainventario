@@ -1,5 +1,7 @@
 <x-layouts.app title="Dashboard">
-    <div class="space-y-6">
+    <div class="space-y-6" x-data="{ actualizando: false }"
+        x-on:pageshow.window="if ($event.persisted) { actualizando = true; window.location.reload() }"
+        x-on:click="if ($event.target.closest('[data-actualizar]') && !$event.ctrlKey && !$event.metaKey && !$event.shiftKey) actualizando = true">
         <x-page-header section="Panel de supervisión" icon="dashboard" :title="$titulo"
             description="Este es el resumen general de tu sistema de inventario.">
             <x-slot:actions>
@@ -10,53 +12,81 @@
             </x-slot:actions>
         </x-page-header>
 
-        @foreach ($widgets as $clave => $widget)
-            @if (in_array($clave, ['inventario', 'seguimiento'], true))
-                <section aria-labelledby="titulo-{{ $clave }}" class="space-y-4">
-                    <div>
-                        <h2 id="titulo-{{ $clave }}" class="text-lg font-semibold text-ink">{{ $widget['nombre'] }}</h2>
-                        <p class="text-sm text-muted">{{ $widget['descripcion'] }}</p>
+        <div class="flex flex-wrap items-center justify-end gap-3 text-sm text-muted">
+            <span>Última actualización · {{ $actualizado }}</span>
+            <a data-actualizar href="{{ route('dashboard') }}" class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 font-semibold text-accent-ink hover:bg-accent-soft">
+                <x-icon name="history" class="size-4" /> Actualizar
+            </a>
+        </div>
+        <div x-cloak x-show="actualizando" role="status" class="space-y-6">
+            <span class="sr-only">Actualizando el panel…</span>
+            @foreach (['inventario', 'seguimiento'] as $grupo)
+                @isset($widgets[$grupo])
+                    <div @class(['grid gap-4', 'sm:grid-cols-2 xl:grid-cols-4' => $grupo === 'inventario', 'md:grid-cols-3' => $grupo === 'seguimiento'])>
+                        @foreach ($widgets[$grupo]['fuentes'] as $fuente)
+                            @if ($grupo === 'inventario' || in_array($fuente, ['prestamos', 'taller'], true))
+                                <x-dashboard.esqueleto tipo="tarjeta" />
+                            @endif
+                        @endforeach
+                        @if ($grupo === 'seguimiento' && array_key_exists('bajas', $datos))
+                            <x-dashboard.esqueleto tipo="tarjeta" />
+                        @endif
                     </div>
-                    <x-dynamic-component :component="$widget['componente']" :datos="$datos"
-                        :fuentes="$widget['fuentes']" :puede-ver-bajas="$puedeVerBajas" />
-                </section>
-            @endif
-        @endforeach
-
-        @php
-            $historicos = isset($widgets['movimientos']) || isset($widgets['prestamos']);
-            $actuales = array_intersect_key($widgets, array_flip(['disponibilidad', 'taller']));
-        @endphp
-        @if ($historicos || $actuales)
-            <section aria-labelledby="actividad-sistema" class="space-y-4">
-                <div>
-                    <h2 id="actividad-sistema" class="text-lg font-semibold text-ink">Actividad del sistema</h2>
-                    <p class="text-sm text-muted">Resumen de las operaciones realizadas.</p>
-                </div>
-                <div @class(['grid gap-4', 'xl:grid-cols-3' => $historicos && $actuales, 'md:grid-cols-2' => ! $historicos])>
-                    @if ($historicos)
-                        <livewire:dashboard.actividad />
-                    @endif
-                    @foreach ($actuales as $clave => $widget)
-                        <x-dynamic-component :component="$widget['componente']" :resumen="$datos[$widget['fuentes'][0]]"
-                            :titulo="$widget['nombre']" />
-                    @endforeach
-                </div>
-            </section>
-        @endif
-
-        <div class="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
+                @endisset
+            @endforeach
+            @isset($widgets['alertas'])
+                <x-dashboard.esqueleto tipo="alertas" />
+            @endisset
+        </div>
+        <div x-show="!actualizando" class="space-y-6">
             @foreach ($widgets as $clave => $widget)
-                @if ($clave === 'alertas')
-                    <x-dashboard.widgets.alertas :titulo="$widget['nombre']" :alertas="$alertas" :puede-ver-bajas="$puedeVerBajas" />
-                @elseif ($clave === 'accesos')
-                    <x-dashboard.widgets.accesos :widget="$widget" />
-                @elseif ($clave === 'actividad')
-                    <livewire:dashboard.recientes />
-                @elseif ($clave === 'administracion')
-                    <x-dashboard.widgets.administracion :titulo="$widget['nombre']" :resumen="$administracion" />
+                @if (in_array($clave, ['inventario', 'seguimiento'], true))
+                    <section aria-labelledby="titulo-{{ $clave }}" class="space-y-4">
+                        <div>
+                            <h2 id="titulo-{{ $clave }}" class="text-lg font-semibold text-ink">{{ $widget['nombre'] }}</h2>
+                            <p class="text-sm text-muted">{{ $widget['descripcion'] }}</p>
+                        </div>
+                        <x-dynamic-component :component="$widget['componente']" :datos="$datos"
+                            :fuentes="$widget['fuentes']" :puede-ver-bajas="$puedeVerBajas" />
+                    </section>
                 @endif
             @endforeach
+
+            @php
+                $historicos = isset($widgets['movimientos']) || isset($widgets['prestamos']);
+                $actuales = array_intersect_key($widgets, array_flip(['disponibilidad', 'taller']));
+            @endphp
+            @if ($historicos || $actuales)
+                <section aria-labelledby="actividad-sistema" class="space-y-4">
+                    <div>
+                        <h2 id="actividad-sistema" class="text-lg font-semibold text-ink">Actividad del sistema</h2>
+                        <p class="text-sm text-muted">Resumen de las operaciones realizadas.</p>
+                    </div>
+                    <div @class(['grid gap-4', 'xl:grid-cols-3' => $historicos && $actuales, 'md:grid-cols-2' => ! $historicos])>
+                        @if ($historicos)
+                            <livewire:dashboard.actividad lazy />
+                        @endif
+                        @foreach ($actuales as $clave => $widget)
+                            <x-dynamic-component :component="$widget['componente']" :resumen="$datos[$widget['fuentes'][0]]"
+                                :titulo="$widget['nombre']" />
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            <div class="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
+                @foreach ($widgets as $clave => $widget)
+                    @if ($clave === 'alertas')
+                        <x-dashboard.widgets.alertas :titulo="$widget['nombre']" :alertas="$alertas" :puede-ver-bajas="$puedeVerBajas" />
+                    @elseif ($clave === 'accesos')
+                        <x-dashboard.widgets.accesos :widget="$widget" />
+                    @elseif ($clave === 'actividad')
+                        <livewire:dashboard.recientes lazy />
+                    @elseif ($clave === 'administracion')
+                        <x-dashboard.widgets.administracion :titulo="$widget['nombre']" :resumen="$administracion" />
+                    @endif
+                @endforeach
+            </div>
         </div>
     </div>
 </x-layouts.app>

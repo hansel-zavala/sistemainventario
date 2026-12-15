@@ -14,7 +14,7 @@
     @if (array_key_exists('bajas', $datos))
         <x-dashboard.indicador titulo="Existencias bajas" icono="alert-triangle" tono="alerta"
             :unidad="($datos['bajas']['total'] ?? 0) === 1 ? 'referencia' : 'referencias'"
-            :valor="$datos['bajas']['total'] ?? null" :url="$puedeVerBajas ? route('reportes.generar', 'inventario.existencias-bajas') : null">
+            :valor="$datos['bajas']['total'] ?? null" :url="$puedeVerBajas ? route('reportes.generar', ['tipo' => 'inventario.existencias-bajas', 'panel' => 'bajas']) : null">
             @if ($datos['bajas'])
                 <p>{{ $datos['bajas']['total'] - $datos['bajas']['agotadas'] }} con saldo bajo ·
                     <span @class(['font-medium text-red-700' => $datos['bajas']['agotadas'] > 0])>{{ $datos['bajas']['agotadas'] }} sin existencias</span>
@@ -32,3 +32,12 @@
         </x-dashboard.indicador>
     @endif
 </div>
+
+@if (in_array('prestamos', $fuentes, true) && auth()->user()->can(['reportes.ver', 'reportes.movimientos']))
+    <div class="flex flex-wrap gap-x-5 text-sm font-semibold text-accent-ink">
+        <a class="inline-flex min-h-11 items-center hover:underline" href="{{ route('reportes.generar', ['tipo' => 'movimientos.prestamos', 'panel' => 'activos']) }}">Reporte de préstamos activos</a>
+        @if ($datos['prestamos']['parciales'] ?? 0)
+            <a class="inline-flex min-h-11 items-center hover:underline" href="{{ route('reportes.generar', ['tipo' => 'movimientos.prestamos', 'panel' => 'parciales']) }}">Ver préstamos con devolución parcial</a>
+        @endif
+    </div>
+@endif
