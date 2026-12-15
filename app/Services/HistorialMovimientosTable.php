@@ -508,7 +508,59 @@ class HistorialMovimientosTable
             ");
     }
 
-    private function events(?int $equipoId = null, ?int $herramientaId = null): Builder
+    /**
+     * @param  list<string>  $tipos
+     * @return list<stdClass>
+     */
+    public function recientes(array $tipos, int $limite): array
+    {
+        $consultas = [];
+        $inventario = array_intersect($tipos, ['apertura', 'entrada', 'salida']);
+        if ($inventario !== []) {
+            $consultas[] = $this->inventoryEvents()->whereIn('m.tipo', $inventario);
+        }
+        if (in_array('recarga', $tipos, true)) {
+            $consultas[] = $this->refillEvents();
+        }
+        if (array_intersect($tipos, ['prestamo', 'devolucion'])) {
+            [$prestamos, $devoluciones, $historicas] = $this->loanEvents();
+            if (in_array('prestamo', $tipos, true)) {
+                $consultas[] = $prestamos;
+            }
+            if (in_array('devolucion', $tipos, true)) {
+                $consultas[] = $devoluciones;
+                $consultas[] = $historicas;
+            }
+        }
+        foreach ([self::FUENTE_INGRESOS => 'ingreso', self::FUENTE_SERVICIOS => 'servicio',
+            self::FUENTE_DIAGNOSTICOS => 'diagnostico', self::FUENTE_PASES => 'pase_salida'] as $fuente => $tipo) {
+            if (in_array('creacion_'.$tipo, $tipos, true)) {
+                $consultas[] = $this->workshopEvents($fuente);
+            }
+        }
+
+        $union = null;
+        foreach ($consultas as $consulta) {
+            $grupo = DB::query()->fromSub($consulta, 'e')
+                ->select('fecha', 'tipo', 'fuente', 'referencia_id', 'responsable_id')
+                ->selectRaw('MAX(origen_id) as origen_id, MIN(articulo) as articulo, COUNT(*) as lineas')
+                ->groupBy('fecha', 'tipo', 'fuente', 'referencia_id', 'responsable_id')
+                ->groupByRaw("CASE WHEN fuente LIKE 'auditoria%' THEN e.origen_id ELSE 0 END")
+                ->orderByDesc('fecha')->orderByDesc('origen_id')->limit($limite);
+            $ultimos = DB::query()->fromSub($grupo, 'ultimos');
+            $union = $union === null ? $ultimos : $union->unionAll($ultimos);
+        }
+        if ($union === null) {
+            return [];
+        }
+
+        return DB::query()->fromSub($union, 'e')->leftJoin('users as u', 'u.id', '=', 'e.responsable_id')
+            ->select('e.*', 'u.name as responsable')->orderByDesc('fecha')->orderByDesc('origen_id')
+            ->orderBy('fuente')->limit($limite)->get()->all();
+    }
+
+    /** @return array{Builder, Builder, Builder} */
+    private function loanEvents(): array
     {
         $equipmentLabel = $this->concat("'Equipo: '", self::EQUIPMENT_CODE);
         $assetIdentifiers = $this->concat("COALESCE(h.codigo_interno, '')", "' '", $this->equipmentIdentifiers());
@@ -516,8 +568,6 @@ class HistorialMovimientosTable
             "' | Recibe: '", "COALESCE(p.persona_recibe, 'No especificado')");
         $returnDescription = $this->concat("'Devolucion del prestamo #'", 'p.id', "' | '", "COALESCE(dv.observaciones, '')");
         $legacyDescription = $this->concat("'Devolucion historica del prestamo #'", 'p.id');
-
-        $inventario = $this->inventoryEvents();
 
         // 2. Préstamos de herramientas y equipos.
         $prestamos = DB::table('prestamo_detalles as pd')
@@ -710,6 +760,13 @@ class HistorialMovimientosTable
                 NULL AS nivel_posterior
             ");
 
+        return [$prestamos, $devoluciones, $devolucionesAntiguas];
+    }
+
+    private function events(?int $equipoId = null, ?int $herramientaId = null): Builder
+    {
+        $inventario = $this->inventoryEvents();
+        [$prestamos, $devoluciones, $devolucionesAntiguas] = $this->loanEvents();
         if ($equipoId !== null) {
             foreach ([$prestamos, $devoluciones, $devolucionesAntiguas] as $evento) {
                 $evento->where('pd.equipo_id', $equipoId)->whereNull('pd.herramienta_id');

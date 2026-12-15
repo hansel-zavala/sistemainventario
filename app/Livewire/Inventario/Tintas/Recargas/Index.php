@@ -76,6 +76,13 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function mount(): void
+    {
+        if (request()->query('accion') === 'crear') {
+            $this->nuevaRecarga();
+        }
+    }
+
     public function nuevaRecarga(): void
     {
         Gate::authorize('inventario.recargas.registrar');

@@ -6,13 +6,14 @@ namespace App\Http\Controllers;
 
 use App\Services\Dashboard\Indicadores;
 use App\Services\Dashboard\RegistroWidgets;
+use App\Services\Dashboard\Seguimiento;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 final class DashboardController extends Controller
 {
-    public function __invoke(Request $request, RegistroWidgets $registro, Indicadores $indicadores): View
+    public function __invoke(Request $request, RegistroWidgets $registro, Indicadores $indicadores, Seguimiento $seguimiento): View
     {
         $usuario = $request->user();
         $widgets = $registro->disponibles($usuario);
@@ -23,12 +24,16 @@ final class DashboardController extends Controller
             default => 'Buenas tardes',
         };
 
+        $datos = $indicadores->consultar($widgets);
+
         return view('dashboard', [
             'widgets' => $widgets,
             'titulo' => $saludo.', '.Str::before(Str::squish($usuario->name), ' '),
             'fecha' => Str::ucfirst($ahora->isoFormat('dddd, D [de] MMMM [de] YYYY')),
             'hoy' => $ahora->toDateString(),
-            'datos' => $indicadores->consultar($widgets),
+            'datos' => $datos,
+            'alertas' => isset($widgets['alertas']) ? $seguimiento->alertas($widgets['alertas']['fuentes'], $datos) : null,
+            'administracion' => isset($widgets['administracion']) ? $seguimiento->administracion($widgets['administracion']['fuentes']) : null,
             'puedeVerBajas' => $usuario->can(['reportes.ver', 'reportes.inventario']),
         ]);
     }

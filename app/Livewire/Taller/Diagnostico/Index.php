@@ -17,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -37,6 +38,7 @@ class Index extends Component
 
     public string $tecnico = '';
 
+    #[Url]
     public string $estado = '';
 
     public string $desde = '';

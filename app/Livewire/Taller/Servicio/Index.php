@@ -136,6 +136,8 @@ class Index extends Component
         $ingresoId = request()->integer('ingreso');
         if ($ingresoId > 0) {
             $this->crearDesdeIngreso($ingresoId);
+        } elseif (request()->query('accion') === 'crear') {
+            $this->nuevaHoja();
         }
     }
 

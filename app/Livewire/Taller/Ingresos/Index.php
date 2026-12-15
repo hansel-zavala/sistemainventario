@@ -29,6 +29,7 @@ class Index extends Component
 
     public string $departamentoId = '';
 
+    #[Url]
     public string $filtroEstado = '';
 
     #[Url]

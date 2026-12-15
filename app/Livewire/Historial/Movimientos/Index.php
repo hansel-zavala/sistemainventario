@@ -65,6 +65,14 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function mount(): void
+    {
+        if (request()->has('evento')) {
+            $datos = request()->validate(['evento' => ['required', 'integer', 'min:1'], 'fuente' => ['required', 'string', 'max:40']]);
+            $this->verDetalle($datos['fuente'], (int) $datos['evento']);
+        }
+    }
+
     public function verDetalle(string $fuente, int $id): void
     {
         Gate::authorize('historial.movimientos.detalle');

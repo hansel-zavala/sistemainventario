@@ -96,6 +96,13 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function mount(): void
+    {
+        if (request()->query('accion') === 'crear') {
+            $this->nuevoPrestamo();
+        }
+    }
+
     public function nuevoPrestamo(): void
     {
         Gate::authorize('movimientos.prestamos.registrar');

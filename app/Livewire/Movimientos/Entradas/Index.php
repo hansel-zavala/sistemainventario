@@ -69,6 +69,13 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function mount(): void
+    {
+        if (request()->query('accion') === 'crear') {
+            $this->nuevaEntrada();
+        }
+    }
+
     public function nuevaEntrada(): void
     {
         Gate::authorize('movimientos.entradas.registrar');

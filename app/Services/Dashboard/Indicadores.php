@@ -23,10 +23,11 @@ final class Indicadores
     {
         $inventario = $widgets['inventario']['fuentes'] ?? [];
         $seguimiento = $widgets['seguimiento']['fuentes'] ?? [];
+        $alertas = $widgets['alertas']['fuentes'] ?? [];
         $graficos = [...($widgets['disponibilidad']['fuentes'] ?? []), ...($widgets['taller']['fuentes'] ?? [])];
         $datos = [];
         $bajas = [];
-        foreach (array_unique([...$inventario, ...$seguimiento, ...$graficos]) as $fuente) {
+        foreach (array_unique([...$inventario, ...$seguimiento, ...$graficos, ...array_intersect($alertas, ['prestamos', 'taller'])]) as $fuente) {
             try {
                 if (in_array($fuente, ['herramientas', 'insumos', 'tintas'], true)
                     && ($fuente !== 'herramientas' || in_array($fuente, $seguimiento, true))) {

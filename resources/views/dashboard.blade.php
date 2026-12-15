@@ -45,19 +45,18 @@
             </section>
         @endif
 
-        @canany(['catalogos.categorias.ver', 'catalogos.tipos-equipo.ver', 'usuarios.ver'])
-            <nav aria-label="Accesos rápidos" class="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-                <h2 class="mr-2 text-base font-semibold text-ink">Accesos rápidos</h2>
-                @can('catalogos.categorias.ver')
-                    <a class="secondary-button" href="{{ route('catalogos.categorias') }}"><x-icon name="tag" class="size-4" /> Categorías</a>
-                @endcan
-                @can('catalogos.tipos-equipo.ver')
-                    <a class="secondary-button" href="{{ route('catalogos.tipos-equipo') }}"><x-icon name="monitor" class="size-4" /> Tipos de equipo</a>
-                @endcan
-                @can('usuarios.ver')
-                    <a class="secondary-button" href="{{ route('administracion.usuarios') }}"><x-icon name="users" class="size-4" /> Usuarios</a>
-                @endcan
-            </nav>
-        @endcanany
+        <div class="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
+            @foreach ($widgets as $clave => $widget)
+                @if ($clave === 'alertas')
+                    <x-dashboard.widgets.alertas :titulo="$widget['nombre']" :alertas="$alertas" :puede-ver-bajas="$puedeVerBajas" />
+                @elseif ($clave === 'accesos')
+                    <x-dashboard.widgets.accesos :widget="$widget" />
+                @elseif ($clave === 'actividad')
+                    <livewire:dashboard.recientes />
+                @elseif ($clave === 'administracion')
+                    <x-dashboard.widgets.administracion :titulo="$widget['nombre']" :resumen="$administracion" />
+                @endif
+            @endforeach
+        </div>
     </div>
 </x-layouts.app>

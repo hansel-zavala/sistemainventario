@@ -229,6 +229,13 @@ class Index extends Component
         $this->resetPage('ingresosEquipo');
     }
 
+    public function mount(): void
+    {
+        if (request()->query('accion') === 'crear') {
+            $this->crearEquipo();
+        }
+    }
+
     public function crearEquipo(): void
     {
         Gate::authorize('inventario.equipos.crear');
