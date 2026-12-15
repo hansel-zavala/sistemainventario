@@ -44,9 +44,24 @@
 
     <span wire:loading role="status" class="text-sm text-muted">Buscando reportes…</span>
     @if ($reportes)
-        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-live="polite">
-            @foreach ($reportes as $reporte)
-                <x-reportes.tarjeta :reporte="$reporte" wire:key="reporte-{{ $reporte->clave }}" />
+        <div class="space-y-6" aria-live="polite">
+            @foreach (collect($reportes)->groupBy('categoria') as $clave => $grupo)
+                <div wire:key="grupo-{{ $clave }}" class="space-y-4">
+                    @if ($categoria === '')
+                        <div class="flex items-center justify-between gap-3">
+                            <h2 class="flex items-center gap-2 text-base font-semibold text-ink">
+                                <x-icon :name="$categorias[$clave][1]" class="size-5 shrink-0 text-accent" />
+                                {{ $categorias[$clave][2] }}
+                            </h2>
+                            <span class="shrink-0 text-sm text-muted">{{ $grupo->count() }} {{ $grupo->count() === 1 ? 'reporte' : 'reportes' }}</span>
+                        </div>
+                    @endif
+                    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        @foreach ($grupo as $reporte)
+                            <x-reportes.tarjeta :reporte="$reporte" wire:key="reporte-{{ $reporte->clave }}" />
+                        @endforeach
+                    </div>
+                </div>
             @endforeach
         </div>
     @endif

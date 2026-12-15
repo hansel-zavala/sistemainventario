@@ -10,11 +10,11 @@ use Illuminate\Support\Str;
 final class CatalogoReportes
 {
     public const CATEGORIAS = [
-        'inventario' => ['Inventario', 'inventory'],
-        'movimientos' => ['Movimientos', 'movements'],
-        'taller' => ['Taller', 'tools'],
-        'departamentos' => ['Departamentos', 'building'],
-        'administrativos' => ['Administrativos', 'shield'],
+        'inventario' => ['Inventario', 'inventory', 'Reportes de inventario'],
+        'movimientos' => ['Movimientos', 'movements', 'Reportes de movimientos'],
+        'taller' => ['Taller', 'tools', 'Reportes de taller'],
+        'departamentos' => ['Departamentos', 'building', 'Reportes por departamento'],
+        'administrativos' => ['Administrativos', 'shield', 'Reportes administrativos'],
     ];
 
     /** @param list<Reporte>|null $reportes */

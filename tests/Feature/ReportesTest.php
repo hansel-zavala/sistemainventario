@@ -53,10 +53,14 @@ class ReportesTest extends TestCase
         $usuario = User::factory()->conRol()->create();
         $this->iniciarSesion($usuario);
         Livewire::test(Index::class)
+            ->assertSeeInOrder(['Reportes de inventario', '1 reporte', 'Listado técnico', 'Reportes por departamento', '1 reporte', 'Listado regional'])
+            ->assertDontSee('Reportes administrativos')
             ->assertSee('Listado técnico')->assertSee('Listado regional')->assertDontSee('Listado reservado')
             ->set('buscar', 'TECNICO')->assertSee('Listado técnico')->assertDontSee('Listado regional')
+            ->assertDontSee('Reportes por departamento')
             ->set('categoria', 'departamentos')->assertSee('No se encontraron reportes.')
             ->set('buscar', 'dependencia')->assertSee('Listado regional')
+            ->assertDontSee('Reportes por departamento')
             ->call('limpiar')->assertSee('Listado técnico')
             ->set('buscar', 'territorial')->assertSee('Listado regional')->assertDontSee('Listado técnico')
             ->set('buscar', 'inventario')->assertSee('Listado técnico')->assertDontSee('Listado regional');
