@@ -73,7 +73,10 @@ final class ExportarExcel
                 ? new NumericCell($valor / 100, (new Style)->setFormat('0.00%'))
                 : new NumericCell($valor, null);
         }
-        if ($clave === 'fecha' && $valor !== null) {
+        if (in_array($clave, ['fecha', 'recepcion', 'entrega', 'fecha_diagnostico'], true) && $valor !== null) {
+            if (strlen($valor) === 10 && ($dia = DateTimeImmutable::createFromFormat('!d/m/Y', $valor))) {
+                return new DateTimeCell($dia, (new Style)->setFormat('dd/mm/yyyy'));
+            }
             $fecha = DateTimeImmutable::createFromFormat('!d/m/Y H:i', $valor);
             if ($fecha !== false) {
                 return new DateTimeCell($fecha, (new Style)->setFormat('dd/mm/yyyy hh:mm'));

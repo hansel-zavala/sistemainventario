@@ -85,7 +85,7 @@ final readonly class ConsultaInventario
                     'tintas' => Tinta::query(),
                 })->where('activo', false)->orderBy('id'),
                 'inventario.existencias-bajas' => $this->bajas($tipo),
-                'inventario.equipos' => $this->equipos(),
+                'inventario.equipos' => self::equipos($this->filtros),
                 'inventario.herramientas' => $this->herramientas(),
                 'inventario.insumos' => $this->insumos(),
                 'inventario.tintas' => $this->tintas(),
@@ -125,15 +125,19 @@ final readonly class ConsultaInventario
         return $consulta;
     }
 
-    private function equipos(): Builder
+    /**
+     * @param  array<string, string>  $filtros
+     * @return Builder<Equipo>
+     */
+    public static function equipos(array $filtros): Builder
     {
-        $disponibilidad = $this->filtros['disponibilidad'] ?? '';
-        $consulta = app(EquiposTable::class)->query([...$this->filtros, 'estado' => $disponibilidad === 'disponible' ? 'disponible' : '']);
+        $disponibilidad = $filtros['disponibilidad'] ?? '';
+        $consulta = app(EquiposTable::class)->query([...$filtros, 'estado' => $disponibilidad === 'disponible' ? 'disponible' : '']);
         $reserva = static fn (Builder $detalle) => $detalle->where('estado', 'prestado')
             ->whereHas('prestamo', static fn (Builder $prestamo) => $prestamo->where('estado', 'pendiente_firma'));
         $consulta->withExists(['prestamos as reservado' => $reserva]);
-        if (isset($this->filtros['estado'])) {
-            $consulta->where('activo', $this->filtros['estado'] === 'activo');
+        if (isset($filtros['estado'])) {
+            $consulta->where('activo', $filtros['estado'] === 'activo');
         }
         if ($disponibilidad === 'reservado') {
             $consulta->where('activo', true)->whereHas('prestamos', $reserva);

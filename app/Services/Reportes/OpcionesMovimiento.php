@@ -45,6 +45,7 @@ final readonly class OpcionesMovimiento
             'movimientos.prestamos' => Prestamo::select('departamento_destino_id'),
             'movimientos.devoluciones' => (new ConsultaMovimiento($this->clave, []))->query()->reorder()->select('p.departamento_destino_id'),
             'movimientos.recargas' => Equipo::select('departamento_id')->whereHas('recargasTinta'),
+            'departamentos.tinta' => self::impresorasConDepartamento()->select('departamento_id')->whereHas('recargasTinta'),
         };
         $opciones = Departamento::whereIn('id', $ids)->orderBy('nombre')->pluck('nombre', 'id')->all();
         if ($this->clave === 'movimientos.salidas' && (clone $ids)->whereNull('departamento_destino_id')->exists()) {
@@ -101,7 +102,9 @@ final readonly class OpcionesMovimiento
     /** @return array<int, string> */
     private function equipos(string $relacion): array
     {
-        return Equipo::whereHas($relacion)->orderBy('numero_inventario')->get(['id', 'numero_inventario', 'numero_serie', 'modelo'])
+        $equipos = $this->clave === 'departamentos.tinta' ? self::impresorasConDepartamento() : Equipo::query();
+
+        return $equipos->whereHas($relacion)->orderBy('numero_inventario')->get(['id', 'numero_inventario', 'numero_serie', 'modelo'])
             ->mapWithKeys(static fn (Equipo $equipo): array => [$equipo->id => $equipo->numero_inventario ?? $equipo->numero_serie ?? ($equipo->modelo.' #'.$equipo->id)])->all();
     }
 
@@ -111,10 +114,19 @@ final readonly class OpcionesMovimiento
         return $this->equipos('recargasTinta');
     }
 
+    /** @return Builder<Equipo> */
+    public static function impresorasConDepartamento(): Builder
+    {
+        return Equipo::whereHas('departamento')->whereRelation('tipoEquipo', 'nombre', 'like', '%impresora%');
+    }
+
     /** @return Builder<Tinta> */
     private function tintasUsadas(string $impresora): Builder
     {
         $detalles = RecargaTintaDetalle::select('tinta_id');
+        if ($this->clave === 'departamentos.tinta') {
+            $detalles->whereHas('recarga', static fn (Builder $q) => $q->whereIn('equipo_id', self::impresorasConDepartamento()->select('id')));
+        }
         if ($impresora !== '') {
             $detalles->whereHas('recarga', static fn (Builder $q) => $q->where('equipo_id', (int) $impresora));
         }

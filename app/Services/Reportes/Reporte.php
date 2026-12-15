@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Reportes;
 
+use App\Models\User;
 use App\Services\MovimientosTable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 abstract readonly class Reporte
@@ -80,4 +82,34 @@ abstract readonly class Reporte
      * @return LengthAwarePaginator<int, array<string, string|int|float|null>>
      */
     abstract public function vistaPrevia(array $filtros): LengthAwarePaginator;
+
+    /** @param array<string,string> $filtros */
+    public function periodo(array $filtros): string
+    {
+        if (! $this->historico) {
+            return 'Estado actual';
+        }
+        if (! isset($filtros['desde']) && ! isset($filtros['hasta'])) {
+            return 'Todo el historial';
+        }
+
+        $fecha = static fn (string $valor): string => Carbon::parse($valor)->format('d/m/Y');
+
+        return (isset($filtros['desde']) ? $fecha($filtros['desde']) : 'Sin inicio').' — '.(isset($filtros['hasta']) ? $fecha($filtros['hasta']) : 'Sin límite');
+    }
+
+    /**
+     * @param  non-empty-list<string>  $origenes
+     * @return list<string>
+     */
+    protected static function formatosAutorizados(User $usuario, array $origenes): array
+    {
+        foreach ($origenes as $origen) {
+            if (! $usuario->can($origen.'.exportar')) {
+                return [];
+            }
+        }
+
+        return array_values(array_filter(['pdf', 'excel'], static fn (string $formato): bool => $usuario->can('reportes.'.$formato)));
+    }
 }

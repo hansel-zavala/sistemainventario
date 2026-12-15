@@ -11,7 +11,6 @@ use App\Services\MovimientosTable;
 use App\Services\PrestamosTable;
 use App\Services\SalidasTable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Carbon;
 
 final readonly class ReporteMovimiento extends Reporte implements ReporteExportable
 {
@@ -132,16 +131,5 @@ final readonly class ReporteMovimiento extends Reporte implements ReporteExporta
         }
 
         return $origenes === [] ? [] : $this->formatos;
-    }
-
-    public function periodo(array $filtros): string
-    {
-        if (! isset($filtros['desde']) && ! isset($filtros['hasta'])) {
-            return 'Todo el historial';
-        }
-
-        $fecha = static fn (string $valor): string => Carbon::parse($valor)->format('d/m/Y');
-
-        return (isset($filtros['desde']) ? $fecha($filtros['desde']) : 'Sin inicio').' — '.(isset($filtros['hasta']) ? $fecha($filtros['hasta']) : 'Sin límite');
     }
 }
