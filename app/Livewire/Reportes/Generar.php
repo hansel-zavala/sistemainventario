@@ -66,6 +66,15 @@ class Generar extends Component
             $this->hasta = $registro->filters['hasta'] ?? '';
             $this->opciones = array_replace($this->opciones, array_intersect_key($registro->options, $this->opciones));
             $this->opciones['columnas'] = array_keys(array_intersect_key($reporte->columnas, $registro->options['columnas']));
+        } elseif (in_array($tipo, ['movimientos.entradas', 'movimientos.salidas', 'movimientos.prestamos', 'movimientos.devoluciones'], true)
+            && request()->has(['desde', 'hasta'])) {
+            $fechas = request()->validate([
+                'desde' => ['required', 'date_format:Y-m-d'],
+                'hasta' => ['required', 'date_format:Y-m-d', 'after_or_equal:desde'],
+            ]);
+            $this->desde = $fechas['desde'];
+            $this->hasta = $fechas['hasta'];
+            $this->consultar(app(CatalogoReportes::class));
         }
     }
 

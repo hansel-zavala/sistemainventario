@@ -124,7 +124,7 @@ class IndicadoresDashboardTest extends TestCase
         $url = route('taller.atencion.index', ['estadoAtencion' => 'emitidos_sin_pase']);
         $datos = $this->get(route('dashboard'))->assertOk()->assertSee($url)->viewData('datos');
 
-        $this->assertSame(['total' => 2, 'sin_iniciar' => 1], $datos['taller']);
+        $this->assertSame(['total' => 2, 'finalizadas' => 1, 'sin_iniciar' => 1], $datos['taller']);
         $this->get($url)->assertOk()->assertSeeText($pendiente->folio)
             ->assertDontSeeText('BORRADOR-001')->assertDontSeeText($servicio->ingreso->folio);
     }

@@ -23,16 +23,17 @@ final class Indicadores
     {
         $inventario = $widgets['inventario']['fuentes'] ?? [];
         $seguimiento = $widgets['seguimiento']['fuentes'] ?? [];
+        $graficos = [...($widgets['disponibilidad']['fuentes'] ?? []), ...($widgets['taller']['fuentes'] ?? [])];
         $datos = [];
         $bajas = [];
-        foreach (array_unique([...$inventario, ...$seguimiento]) as $fuente) {
+        foreach (array_unique([...$inventario, ...$seguimiento, ...$graficos]) as $fuente) {
             try {
                 if (in_array($fuente, ['herramientas', 'insumos', 'tintas'], true)
                     && ($fuente !== 'herramientas' || in_array($fuente, $seguimiento, true))) {
                     $bajas[$fuente] = $this->existenciasBajas($fuente);
                 }
 
-                if (in_array($fuente, $inventario, true)) {
+                if (in_array($fuente, $inventario, true) || $fuente === 'equipos') {
                     $datos[$fuente] = match ($fuente) {
                         'equipos' => $this->equipos(),
                         'herramientas' => $this->herramientas(),
@@ -112,12 +113,13 @@ final class Indicadores
         return (array) $fila;
     }
 
-    /** @return array{total: int, sin_iniciar: int} */
+    /** @return array{total: int, sin_iniciar: int, finalizadas: int} */
     private function taller(): array
     {
-        $fila = app(IngresosTallerTable::class)->query(['estadoAtencion' => 'emitidos_sin_pase'], true)
+        $fila = app(IngresosTallerTable::class)->query([], true)->whereNotNull('ingresos_taller.folio')
             ->reorder()->toBase()->select([])
-            ->selectRaw('COUNT(DISTINCT ingresos_taller.id) as total,
+            ->selectRaw('COUNT(DISTINCT CASE WHEN pase.id IS NULL THEN ingresos_taller.id END) as total,
+                COUNT(DISTINCT CASE WHEN pase.id IS NOT NULL THEN ingresos_taller.id END) as finalizadas,
                 COUNT(DISTINCT CASE WHEN servicio.id IS NULL THEN ingresos_taller.id END) as sin_iniciar')->first();
 
         return (array) $fila;

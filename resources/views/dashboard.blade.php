@@ -23,6 +23,28 @@
             @endif
         @endforeach
 
+        @php
+            $historicos = isset($widgets['movimientos']) || isset($widgets['prestamos']);
+            $actuales = array_intersect_key($widgets, array_flip(['disponibilidad', 'taller']));
+        @endphp
+        @if ($historicos || $actuales)
+            <section aria-labelledby="actividad-sistema" class="space-y-4">
+                <div>
+                    <h2 id="actividad-sistema" class="text-lg font-semibold text-ink">Actividad del sistema</h2>
+                    <p class="text-sm text-muted">Resumen de las operaciones realizadas.</p>
+                </div>
+                <div @class(['grid gap-4', 'xl:grid-cols-3' => $historicos && $actuales, 'md:grid-cols-2' => ! $historicos])>
+                    @if ($historicos)
+                        <livewire:dashboard.actividad />
+                    @endif
+                    @foreach ($actuales as $clave => $widget)
+                        <x-dynamic-component :component="$widget['componente']" :resumen="$datos[$widget['fuentes'][0]]"
+                            :titulo="$widget['nombre']" />
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         @canany(['catalogos.categorias.ver', 'catalogos.tipos-equipo.ver', 'usuarios.ver'])
             <nav aria-label="Accesos rápidos" class="flex flex-wrap items-center gap-3 border-t border-line pt-5">
                 <h2 class="mr-2 text-base font-semibold text-ink">Accesos rápidos</h2>
