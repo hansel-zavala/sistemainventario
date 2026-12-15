@@ -56,7 +56,9 @@ final class Seguimiento
                     foreach ($bajas[$tipo]['articulos'] as $item) {
                         $actual = (float) ($item instanceof Tinta ? $item->existencia_equivalente : $item->cantidad_actual);
                         $minimo = (float) ($item instanceof Tinta ? $item->stock_minimo_botellas : $item->stock_minimo);
-                        $unidad = $item instanceof Tinta ? 'botellas equivalentes' : $item->unidadMedida?->nombre_plural;
+                        $unidad = $item instanceof Tinta
+                            ? ($actual === 1.0 ? 'botella equivalente' : 'botellas equivalentes')
+                            : ($actual === 1.0 ? $item->unidadMedida?->nombre_singular : $item->unidadMedida?->nombre_plural);
                         $estado = $actual === 0.0 ? 'Sin existencias' : 'Existencias bajas';
                         $nombre = $item instanceof Tinta ? $item->nombre.' · '.$item->color : $item->nombre;
                         $alertas[] = [$actual === 0.0 ? 0 : 1, $nombre,
@@ -89,7 +91,9 @@ final class Seguimiento
                 $resumen = (array) $usuarios;
             }
             if (in_array('auditoria', $fuentes, true)) {
-                $resumen['auditoria'] = app(AuditoriasTable::class)->query([])->where('created_at', '>=', today())
+                $inicio = today()->toImmutable();
+                $resumen['auditoria'] = app(AuditoriasTable::class)->query([])
+                    ->where('created_at', '>=', $inicio)->where('created_at', '<', $inicio->addDay())
                     ->whereIn('modelo', [User::class, Role::class, 'autenticacion'])->count();
             }
         } catch (QueryException $error) {

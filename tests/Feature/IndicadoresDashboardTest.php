@@ -16,6 +16,7 @@ use App\Models\Tinta;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -135,10 +136,16 @@ class IndicadoresDashboardTest extends TestCase
         Role::findByName(User::ROL_TECNICO)->syncPermissions(['dashboard.ver', 'inventario.insumos.ver']);
         Tinta::factory()->create(['botellas_completas' => 0]);
 
-        $datos = $this->actingAs($usuario->fresh())->get(route('dashboard'))->assertOk()
+        $this->actingAs($usuario->fresh());
+        DB::enableQueryLog();
+        $datos = $this->get(route('dashboard'))->assertOk()
             ->assertDontSeeText('Préstamos activos')->assertDontSeeText('Atenciones técnicas pendientes')
             ->assertDontSee(route('reportes.generar', 'inventario.existencias-bajas'))->viewData('datos');
+        $consultas = implode("\n", array_column(DB::getQueryLog(), 'query'));
+        DB::disableQueryLog();
 
+        $this->assertStringContainsString('insumos', $consultas);
+        $this->assertDoesNotMatchRegularExpression('/\b(equipos|herramientas|tintas|prestamos|ingresos_taller|auditorias|movimientos_inventario)\b/i', $consultas);
         $this->assertSame(['insumos', 'bajas'], array_keys($datos));
         $this->assertSame(0, $datos['bajas']['total']);
     }

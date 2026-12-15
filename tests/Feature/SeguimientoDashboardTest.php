@@ -10,6 +10,7 @@ use App\Models\IngresoTaller;
 use App\Models\Insumo;
 use App\Models\MovimientoInventario;
 use App\Models\Tinta;
+use App\Models\UnidadMedida;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
@@ -80,6 +81,21 @@ class SeguimientoDashboardTest extends TestCase
         $this->assertSame(['Cable agotado', 'Cian bajo · Negro', 'Atención técnica', 'Firma pendiente'], array_column($alertas, 1));
     }
 
+    public function test_las_alertas_respetan_la_unidad_y_el_saldo_equivalente_al_alcanzar_el_minimo(): void
+    {
+        $this->iniciarSesion();
+        $unidad = UnidadMedida::factory()->create(['nombre_singular' => 'metro', 'nombre_plural' => 'metros', 'permite_decimales' => true]);
+        foreach ([1, 1.5] as $saldo) {
+            Insumo::factory()->create(['unidad_medida_id' => $unidad->id, 'cantidad_actual' => $saldo, 'stock_minimo' => $saldo]);
+        }
+        Tinta::factory()->create(['botellas_completas' => 1, 'porcentaje_botella_abierta' => 0, 'stock_minimo_botellas' => 1]);
+
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSeeText('1 metro · mínimo 1')
+            ->assertSeeText('1.5 metros · mínimo 1.5')
+            ->assertSeeText('1 botella equivalente · mínimo 1');
+    }
+
     public function test_actividad_agrupa_detalles_filtra_taller_y_revalida_el_acceso(): void
     {
         $usuario = $this->iniciarSesion();
@@ -116,6 +132,13 @@ class SeguimientoDashboardTest extends TestCase
         User::factory()->create(['activo' => false]);
         $resumen = $this->get(route('dashboard'))->assertOk()->assertSeeText('Resumen administrativo')->viewData('administracion');
         $this->assertSame(['activos' => 1, 'inactivos' => 1, 'auditoria' => 0], $resumen);
+        foreach ([today()->subSecond(), today(), today()->endOfDay(), today()->addDay()] as $fecha) {
+            $evento = new Auditoria(['modelo' => User::class, 'registro_id' => $admin->id, 'usuario_id' => $admin->id, 'accion' => 'creacion']);
+            $evento->created_at = $fecha;
+            $evento->save();
+        }
+        $this->get(route('dashboard'))->assertOk()->assertViewHas('administracion', ['activos' => 1, 'inactivos' => 1, 'auditoria' => 2]);
+
         Role::findByName(User::ROL_ADMINISTRADOR)->syncPermissions(['dashboard.ver', 'usuarios.ver']);
         $this->actingAs($admin->fresh())->get(route('dashboard'))->assertOk()
             ->assertViewHas('administracion', ['activos' => 1, 'inactivos' => 1])->assertDontSeeText('Eventos de administración');

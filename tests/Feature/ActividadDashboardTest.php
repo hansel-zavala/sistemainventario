@@ -13,9 +13,13 @@ use App\Models\Insumo;
 use App\Models\MovimientoInventario;
 use App\Models\Prestamo;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Livewire\Livewire;
+use RuntimeException;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -108,6 +112,42 @@ class ActividadDashboardTest extends TestCase
 
         $rol->revokePermissionTo('movimientos.salidas.ver');
         Livewire::actingAs($usuario->fresh())->test(Actividad::class)->assertForbidden();
+    }
+
+    public function test_el_periodo_cruza_el_anio_sin_consultar_indicadores_actuales(): void
+    {
+        $this->iniciarSesion();
+        $this->travelTo(Carbon::parse('2026-01-01 09:00:00'));
+        $actividad = Livewire::test(Actividad::class)->assertViewHas('desde', '2025-08-01');
+
+        DB::enableQueryLog();
+        $actividad->set('periodo', 'semana')
+            ->assertViewHas('desde', '2025-12-29')->assertViewHas('hasta', '2026-01-01')
+            ->assertViewHas('series', fn (array $series): bool => $series['movimientos']['entrada'] === [0, 0, 0, 0]);
+        $consultas = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
+
+        $this->assertCount(2, array_filter($consultas, static fn (string $sql): bool => str_contains($sql, 'as periodo')));
+        $this->assertDoesNotMatchRegularExpression('/\b(equipos|herramientas|insumos|tintas|ingresos_taller|auditorias)\b/i', implode("\n", $consultas));
+    }
+
+    public function test_un_fallo_en_una_serie_permite_reintentar_y_conserva_la_otra(): void
+    {
+        $this->iniciarSesion();
+        Exceptions::fake();
+        $fallar = true;
+        DB::connection()->beforeExecuting(static function (string $sql) use (&$fallar): void {
+            if ($fallar && str_contains($sql, 'movimientos_inventario')) {
+                $fallar = false;
+                throw new QueryException('sqlite', $sql, [], new RuntimeException('Detalle interno de la consulta'));
+            }
+        });
+
+        Livewire::test(Actividad::class)
+            ->assertSee('Información no disponible')->assertSee('Reintentar')->assertDontSee('Detalle interno de la consulta')
+            ->assertViewHas('series', fn (array $series): bool => $series['movimientos'] === null && is_array($series['prestamos']))
+            ->call('$refresh')->assertDontSee('Información no disponible')->assertSee('Sin movimientos registrados');
+        Exceptions::assertReported(QueryException::class);
     }
 
     public function test_los_graficos_actuales_funcionan_sin_las_tarjetas_ni_los_graficos_historicos(): void
