@@ -86,7 +86,7 @@ final readonly class ConsultaInventario
                 })->where('activo', false)->orderBy('id'),
                 'inventario.existencias-bajas' => self::existenciasBajas($tipo),
                 'inventario.equipos' => self::equipos($this->filtros),
-                'inventario.herramientas' => $this->herramientas(),
+                'inventario.herramientas' => self::herramientas($this->filtros),
                 'inventario.insumos' => $this->insumos(),
                 'inventario.tintas' => $this->tintas(),
             };
@@ -150,17 +150,21 @@ final readonly class ConsultaInventario
         return $consulta;
     }
 
-    private function herramientas(): Builder
+    /**
+     * @param  array<string, string>  $filtros
+     * @return Builder<Herramienta>
+     */
+    public static function herramientas(array $filtros): Builder
     {
-        $consulta = app(HerramientasTable::class)->query(['filtroTipo' => $this->filtros['control'] ?? '', 'filtroEstado' => $this->filtros['estado'] ?? '']);
+        $consulta = app(HerramientasTable::class)->query(['filtroTipo' => $filtros['control'] ?? '', 'filtroEstado' => $filtros['estado'] ?? '']);
         $pendientes = PrestamoDetalle::query()->selectRaw('COALESCE(SUM(cantidad_prestada - cantidad_devuelta), 0)')
             ->whereColumn('herramienta_id', 'herramientas.id')->where('estado', 'prestado');
         $consulta->selectSub((clone $pendientes)->whereHas('prestamo', static fn (Builder $prestamo) => $prestamo->where('estado', 'pendiente_firma')), 'reservada');
-        if (isset($this->filtros['categoria'])) {
-            $consulta->where('categoria_id', $this->filtros['categoria']);
+        if (isset($filtros['categoria'])) {
+            $consulta->where('categoria_id', $filtros['categoria']);
         }
-        if (isset($this->filtros['disponibilidad'])) {
-            $consulta->where('activo', true)->where('cantidad_actual', $this->filtros['disponibilidad'] === 'disponible' ? '>' : '<=', $pendientes);
+        if (isset($filtros['disponibilidad'])) {
+            $consulta->where('activo', true)->where('cantidad_actual', $filtros['disponibilidad'] === 'disponible' ? '>' : '<=', $pendientes);
         }
 
         return $consulta;

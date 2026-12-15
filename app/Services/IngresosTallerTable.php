@@ -28,7 +28,11 @@ class IngresosTallerTable
         'etapaAtencion.in' => 'Seleccione una etapa de atención válida.',
     ];
 
-    public const ESTADOS_ATENCION = ['en_proceso' => 'En proceso', 'completadas' => 'Completadas'];
+    public const ESTADOS_ATENCION = [
+        'en_proceso' => 'En proceso',
+        'emitidos_sin_pase' => 'Ingresos emitidos sin pase de salida',
+        'completadas' => 'Completadas',
+    ];
 
     private const ATENCION_COMPLETADA = 5;
 
@@ -155,6 +159,7 @@ class IngresosTallerTable
 
         match ($estado) {
             'en_proceso' => $query->whereRaw("($etapa) < ?", [self::ATENCION_COMPLETADA]),
+            'emitidos_sin_pase' => $query->whereNotNull('ingresos_taller.folio')->whereNull('pase.id'),
             'completadas' => $query->whereRaw("($etapa) = ?", [self::ATENCION_COMPLETADA]),
             default => null,
         };

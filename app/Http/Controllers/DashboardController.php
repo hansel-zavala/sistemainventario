@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Services\Dashboard\Indicadores;
+use App\Services\Dashboard\RegistroWidgets;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+final class DashboardController extends Controller
+{
+    public function __invoke(Request $request, RegistroWidgets $registro, Indicadores $indicadores): View
+    {
+        $usuario = $request->user();
+        $widgets = $registro->disponibles($usuario);
+        $ahora = now()->locale('es');
+        $saludo = match (true) {
+            $ahora->hour < 6, $ahora->hour >= 18 => 'Buenas noches',
+            $ahora->hour < 12 => 'Buenos días',
+            default => 'Buenas tardes',
+        };
+
+        return view('dashboard', [
+            'widgets' => $widgets,
+            'titulo' => $saludo.', '.Str::before(Str::squish($usuario->name), ' '),
+            'fecha' => Str::ucfirst($ahora->isoFormat('dddd, D [de] MMMM [de] YYYY')),
+            'hoy' => $ahora->toDateString(),
+            'datos' => $indicadores->consultar($widgets),
+            'puedeVerBajas' => $usuario->can(['reportes.ver', 'reportes.inventario']),
+        ]);
+    }
+}
