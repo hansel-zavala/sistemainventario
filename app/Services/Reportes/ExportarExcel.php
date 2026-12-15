@@ -20,7 +20,7 @@ final class ExportarExcel
 {
     /**
      * @param  iterable<array<string, string|int|float|null>>  $filas
-     * @param  array<string, string>  $datos
+     * @param  array<string, string|int>  $datos
      */
     public function descargar(Reporte $reporte, iterable $filas, array $datos): StreamedResponse
     {
@@ -69,7 +69,7 @@ final class ExportarExcel
     private function celda(string $clave, string|int|float|null $valor): Cell
     {
         if (is_float($valor) || is_int($valor)) {
-            return $clave === 'abierta'
+            return in_array($clave, ['abierta', 'consumo', 'nivel_anterior', 'nivel_posterior'], true)
                 ? new NumericCell($valor / 100, (new Style)->setFormat('0.00%'))
                 : new NumericCell($valor, null);
         }

@@ -50,7 +50,8 @@ class ReportesInventarioTest extends TestCase
         $equipo = Equipo::factory()->create(['numero_inventario' => '000712']);
         $otro = Equipo::factory()->create(['numero_inventario' => 'EXCLUIDO']);
 
-        Livewire::test(Index::class)->assertViewHas('total', 7)->set('buscar', 'serie')->assertSee('Equipos tecnológicos');
+        Livewire::test(Index::class)->set('categoria', 'inventario')->assertViewHas('reportes', fn (array $reportes): bool => count($reportes) === 7)
+            ->set('buscar', 'serie')->assertSee('Equipos tecnológicos');
         Livewire::test(Generar::class, ['tipo' => 'inventario.equipos'])
             ->set('filtros.categoria', (string) $equipo->categoria_id)
             ->set('filtros.marca', (string) $otro->marca_id)->call('consultar')->assertHasErrors('filtros.marca')

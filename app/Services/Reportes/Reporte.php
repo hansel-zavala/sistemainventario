@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reportes;
 
+use App\Services\MovimientosTable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 
@@ -40,14 +41,38 @@ abstract readonly class Reporte
      * @param  array<string, array{etiqueta: string, opciones: array<int|string, string>}>  $campos
      * @return array<string, array>
      */
-    public function reglas(array $campos): array
+    public function reglas(array $campos, ?string $desde = null): array
     {
         $reglas = ['filtros' => $campos === [] ? ['array', 'max:0'] : ['array:'.implode(',', array_keys($campos))]];
         foreach ($campos as $clave => $campo) {
             $reglas['filtros.'.$clave] = ['nullable', 'string', Rule::in(array_keys($campo['opciones']))];
         }
 
+        if ($this->historico) {
+            $fechas = MovimientosTable::filterRules(['desde' => $desde]);
+            $reglas['desde'] = $fechas['desde'];
+            $reglas['hasta'] = $fechas['hasta'];
+        }
+
         return $reglas;
+    }
+
+    /**
+     * @param  array<string, string>  $filtros
+     * @return array<string, int>
+     */
+    public function totales(array $filtros): array
+    {
+        return [];
+    }
+
+    /**
+     * @param  array<string, string>  $filtros
+     * @return list<string>
+     */
+    public function formatosPara(array $filtros): array
+    {
+        return $this->formatos;
     }
 
     /**

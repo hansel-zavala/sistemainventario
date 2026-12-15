@@ -81,12 +81,7 @@ class Generar extends Component
         $reporte = $catalogo->obtener(auth()->user(), $this->tipo);
         $this->modificar();
         $campos = $reporte->filtros($this->seleccion());
-        $reglas = $reporte->reglas($campos);
-
-        if ($reporte->historico) {
-            $reglas['desde'] = ['nullable', 'date_format:Y-m-d'];
-            $reglas['hasta'] = ['nullable', 'date_format:Y-m-d', ...($this->desde !== '' ? ['after_or_equal:desde'] : [])];
-        }
+        $reglas = $reporte->reglas($campos, $this->desde);
 
         $datos = $this->validate($reglas, [
             'filtros.array' => 'Hay filtros no permitidos para este reporte.',
@@ -127,6 +122,8 @@ class Generar extends Component
             'erroresFechas' => new MessageBag(array_intersect_key($this->getErrorBag()->messages(), ['desde' => true, 'hasta' => true])),
             'campos' => $reporte->filtros($this->aplicados ?? $this->seleccion()),
             'resultados' => $this->aplicados === null ? null : $reporte->vistaPrevia($this->aplicados),
+            'totales' => $this->aplicados === null ? [] : $reporte->totales($this->aplicados),
+            'formatos' => $this->aplicados === null ? [] : $reporte->formatosPara($this->aplicados),
         ]);
     }
 }

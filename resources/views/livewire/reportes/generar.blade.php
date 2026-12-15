@@ -51,7 +51,7 @@
             <div class="flex flex-wrap gap-2">
                 <button type="button" wire:click="modificar" class="secondary-button rounded-full">Modificar filtros</button>
                 @if ($resultados->total())
-                    @foreach ($reporte->formatos as $formato)
+                    @foreach ($formatos as $formato)
                         @can('reportes.'.$formato)
                             <a wire:key="exportar-{{ $formato }}" class="primary-button rounded-full"
                                 href="{{ route('reportes.exportar', ['tipo' => $tipo, 'formato' => $formato, 'filtros' => $aplicados]) }}"
@@ -63,12 +63,22 @@
                 @endif
             </div>
         </div>
-        @if ($resultados->total() && $reporte->formatos)
+        @if ($resultados->total() && $formatos)
             <p class="text-sm text-muted">La exportación incluye todas las páginas con los datos actualizados al momento de generar el documento.</p>
+        @elseif ($resultados->total() && $reporte->formatos)
+            <p class="text-sm text-muted">Para exportar, selecciona un tipo de movimiento que tengas permiso de exportar.</p>
         @endif
         <x-data-table id="vista-previa" :label="$reporte->nombre" :columns="$reporte->columnas"
             :show-search="false" :show-columns="false" :sortable="false" :show-actions="false">
-            <x-slot:summary>{{ $resultados->total() }} {{ $resultados->total() === 1 ? 'registro' : 'registros' }} · Consulta del {{ now()->format('d/m/Y H:i') }}</x-slot:summary>
+            <x-slot:summary>
+                @foreach ($totales as $etiqueta => $total)
+                    {{ $etiqueta }} {{ $total }} ·
+                @endforeach
+                {{ $resultados->total() }} {{ $resultados->total() === 1 ? 'registro' : 'registros' }} · Consulta del {{ now()->format('d/m/Y H:i') }}
+                @if ($reporte->historico && ! isset($aplicados['desde']) && ! isset($aplicados['hasta']))
+                    · Todo el historial
+                @endif
+            </x-slot:summary>
             <x-slot:filterChips>
                 @foreach ($aplicados as $clave => $valor)
                     <span wire:key="aplicado-{{ $clave }}" class="rounded-full bg-accent-soft px-3 py-1 text-accent-ink">

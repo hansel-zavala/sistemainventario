@@ -26,7 +26,8 @@ final class CatalogoReportes
         abort_unless($usuario->can('reportes.ver'), 403);
 
         $disponibles = [];
-        foreach ($this->reportes ?? ReporteInventario::catalogo($usuario) as $reporte) {
+        $catalogo = $this->reportes ?? [...ReporteInventario::catalogo($usuario), ...ReporteMovimiento::catalogo($usuario)];
+        foreach ($catalogo as $reporte) {
             if ($reporte->permisosOrigen !== [] && $usuario->can(['reportes.'.$reporte->categoria, ...$reporte->permisosOrigen])) {
                 $disponibles[$reporte->clave] = $reporte;
             }

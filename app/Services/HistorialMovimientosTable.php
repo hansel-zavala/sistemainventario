@@ -210,7 +210,7 @@ class HistorialMovimientosTable
     /** @return LengthAwarePaginator<int, stdClass> */
     public function supplyTimeline(int $insumoId): LengthAwarePaginator
     {
-        $operaciones = $this->inventoryEvents($this->inkLabel())
+        $operaciones = $this->inventoryEvents()
             ->where('d.tipo_item', 'insumo')
             ->where('d.item_id', $insumoId);
 
@@ -220,7 +220,7 @@ class HistorialMovimientosTable
     /** @return LengthAwarePaginator<int, stdClass> */
     public function inkTimeline(int $tintaId): LengthAwarePaginator
     {
-        $operaciones = $this->inventoryEvents($this->inkLabel())
+        $operaciones = $this->inventoryEvents()
             ->where('d.tipo_item', 'tinta')
             ->where('d.item_id', $tintaId)
             ->unionAll($this->refillEvents()->where('rd.tinta_id', $tintaId));
@@ -373,8 +373,10 @@ class HistorialMovimientosTable
         return $this->concat("COALESCE(t.nombre, 'Tinta no disponible')", "' - '", "COALESCE(t.color, '')");
     }
 
-    private function inventoryEvents(string $inkLabel): Builder
+    public function inventoryEvents(): Builder
     {
+        $inkLabel = $this->inkLabel();
+
         return DB::table(
             'movimiento_inventario_detalles as d'
         )
@@ -429,7 +431,7 @@ class HistorialMovimientosTable
                 d.id AS origen_id,
                 'inventario' AS fuente,
                 COALESCE(h.codigo_interno, '') AS identificadores,
-                NULL AS referencia_id,
+                m.id AS referencia_id,
                 m.observaciones AS observaciones,
                 dep.nombre AS departamento,
                 m.motivo AS motivo,
@@ -515,7 +517,7 @@ class HistorialMovimientosTable
         $returnDescription = $this->concat("'Devolucion del prestamo #'", 'p.id', "' | '", "COALESCE(dv.observaciones, '')");
         $legacyDescription = $this->concat("'Devolucion historica del prestamo #'", 'p.id');
 
-        $inventario = $this->inventoryEvents($this->inkLabel());
+        $inventario = $this->inventoryEvents();
 
         // 2. Préstamos de herramientas y equipos.
         $prestamos = DB::table('prestamo_detalles as pd')
