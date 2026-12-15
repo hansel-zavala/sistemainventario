@@ -32,12 +32,3 @@
         </x-dashboard.indicador>
     @endif
 </div>
-
-@if (in_array('prestamos', $fuentes, true) && auth()->user()->can(['reportes.ver', 'reportes.movimientos']))
-    <div class="flex flex-wrap gap-x-5 text-sm font-semibold text-accent-ink">
-        <a class="inline-flex min-h-11 items-center hover:underline" href="{{ route('reportes.generar', ['tipo' => 'movimientos.prestamos', 'panel' => 'activos']) }}">Reporte de préstamos activos</a>
-        @if ($datos['prestamos']['parciales'] ?? 0)
-            <a class="inline-flex min-h-11 items-center hover:underline" href="{{ route('reportes.generar', ['tipo' => 'movimientos.prestamos', 'panel' => 'parciales']) }}">Ver préstamos con devolución parcial</a>
-        @endif
-    </div>
-@endif

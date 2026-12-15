@@ -56,7 +56,7 @@
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3 text-sm font-semibold text-accent-ink">
         @if ($ampliado || $hayMas)
-            <button type="button" wire:click="$toggle('ampliado')" class="min-h-11 cursor-pointer hover:underline">{{ $ampliado ? 'Mostrar menos' : 'Mostrar hasta 10' }}</button>
+            <button type="button" wire:click="$toggle('ampliado')" class="min-h-11 cursor-pointer hover:underline">{{ $ampliado ? 'Mostrar menos' : 'Mostrar hasta '.$maximo }}</button>
         @endif
         @if ($historial)
             <a href="{{ route('historial.movimientos') }}" class="ml-auto inline-flex min-h-11 items-center gap-2 hover:underline">Ver historial completo <x-icon name="arrow-right" class="size-4" /></a>

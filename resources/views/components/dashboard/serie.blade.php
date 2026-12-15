@@ -1,4 +1,4 @@
-@props(['titulo', 'clave', 'valores', 'etiquetas', 'reportes', 'desde', 'hasta'])
+@props(['titulo', 'clave', 'valores', 'etiquetas', 'reportes', 'desde', 'hasta', 'tipoGrafico'])
 
 @php
     $movimientos = $clave === 'movimientos';
@@ -6,7 +6,7 @@
         ? ['entrada' => ['Entradas', 'text-green-700', 'movimientos.entradas'], 'salida' => ['Salidas', 'text-red-700', 'movimientos.salidas']]
         : ['prestamo' => ['Préstamos', 'text-purple-800', 'movimientos.prestamos'], 'devolucion' => ['Devoluciones', 'text-teal-800', 'movimientos.devoluciones']];
     $totales = array_map('array_sum', $valores ?? []);
-    $barras = $movimientos && config('dashboard.grafico_movimientos') === 'barras';
+    $barras = $movimientos && $tipoGrafico === 'barras';
 @endphp
 
 <article x-data="{ barras: @js($barras) }" class="flex h-full min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-5">

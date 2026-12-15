@@ -62,6 +62,21 @@ class IntegracionDashboardTest extends TestCase
         $this->assertSame(['total' => 7, 'agotadas' => 0], $datos['bajas']);
     }
 
+    public function test_la_vista_respeta_el_orden_global_y_agrupa_los_graficos_visibles(): void
+    {
+        $this->iniciarSesion();
+        config([
+            'dashboard.widgets.alertas.orden' => 1,
+            'dashboard.widgets.seguimiento.visible' => false,
+            'dashboard.widgets.taller.orden' => 2,
+        ]);
+
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSeeTextInOrder(['Requiere atención', 'Actividad del sistema', 'Estado de taller', 'Resumen del inventario'])
+            ->assertDontSeeText('Seguimiento operativo')
+            ->assertSeeText('Última actualización');
+    }
+
     public function test_un_fallo_en_existencias_no_se_presenta_como_un_inventario_sin_alertas(): void
     {
         $this->iniciarSesion();

@@ -25,7 +25,8 @@ class Recientes extends Component
     public function render(RegistroWidgets $registro, HistorialMovimientosTable $historial): View
     {
         $usuario = auth()->user();
-        $widget = $registro->disponibles($usuario)['actividad'] ?? null;
+        $panel = $registro->para($usuario);
+        $widget = $panel['widgets']['actividad'] ?? null;
         abort_if($widget === null, 403);
 
         $movimientos = in_array('historial', $widget['fuentes'], true);
@@ -40,7 +41,8 @@ class Recientes extends Component
         $tipos = array_keys(array_filter($origenes, fn (string $modulo): bool => str_starts_with($modulo, 'taller.')
             ? $taller && $this->filtro !== 'movimientos'
             : $movimientos && $this->filtro !== 'taller'));
-        $limite = $this->ampliado ? 10 : config('dashboard.limite_actividad');
+        $maximo = RegistroWidgets::MAXIMO_ACTIVIDAD;
+        $limite = $this->ampliado ? $maximo : $panel['limite_actividad'];
         try {
             $eventos = $historial->recientes($tipos, $limite + 1);
         } catch (QueryException $error) {
@@ -51,7 +53,8 @@ class Recientes extends Component
         return view('livewire.dashboard.recientes', [
             'titulo' => $widget['nombre'], 'filtros' => $filtros, 'historial' => $movimientos,
             'eventos' => $eventos === null ? null : array_slice($eventos, 0, $limite),
-            'hayMas' => count($eventos ?? []) > $limite, 'tipos' => HistorialMovimientosTable::TYPES,
+            'maximo' => $maximo,
+            'hayMas' => $limite < $maximo && count($eventos ?? []) > $limite, 'tipos' => HistorialMovimientosTable::TYPES,
         ]);
     }
 }

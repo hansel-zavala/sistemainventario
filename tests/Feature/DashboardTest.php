@@ -97,4 +97,65 @@ class DashboardTest extends TestCase
 
         $this->assertSame(['alertas', 'movimientos', 'disponibilidad', 'prestamos', 'accesos', 'actividad', 'administracion'], array_keys($widgets));
     }
+
+    public function test_las_preferencias_reordenan_el_panel_sin_modificar_los_valores_predeterminados(): void
+    {
+        $usuario = User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create();
+        $registro = app(RegistroWidgets::class);
+        $original = $registro->para($usuario);
+
+        $panel = $registro->resolver($usuario, [
+            'widgets' => [
+                'alertas' => ['orden' => 0],
+                'inventario' => ['visible' => false],
+                'prestamos' => ['orden' => 25],
+                'disponibilidad' => ['visible' => false],
+            ],
+            'periodo' => 'mes', 'grafico_movimientos' => 'lineas', 'limite_actividad' => 8,
+            'accesos' => ['reporte', 'entrada', 'reporte', 'desconocido'],
+        ]);
+
+        $this->assertSame(['alertas', 'seguimiento', 'graficos', 'accesos', 'actividad', 'administracion'], $panel['secciones']);
+        $this->assertSame(['prestamos', 'movimientos'], array_keys($panel['historicos']));
+        $this->assertSame(3, $panel['actuales']['taller']['posicion']);
+        $this->assertSame(['reporte', 'entrada'], $panel['widgets']['accesos']['fuentes']);
+        $this->assertSame('mes', $panel['periodo']);
+        $this->assertSame('lineas', $panel['grafico_movimientos']);
+        $this->assertSame(8, $panel['limite_actividad']);
+        $this->assertSame($original, $registro->resolver($usuario, []));
+        $this->assertSame($original, $registro->resolver($usuario, [
+            'periodo' => 'otro', 'grafico_movimientos' => [], 'limite_actividad' => 1000,
+            'accesos' => ['inexistente'], 'widgets' => ['inventario' => ['visible' => 'false', 'orden' => -1]],
+        ]));
+    }
+
+    public function test_las_preferencias_no_conceden_permisos_ni_sustituyen_la_configuracion_protegida(): void
+    {
+        $usuario = User::factory()->conRol()->create();
+        Role::findByName(User::ROL_TECNICO)->syncPermissions(['dashboard.ver', 'inventario.insumos.ver', 'movimientos.entradas.registrar']);
+        config([
+            'dashboard.widgets.alertas.obligatorio' => true,
+            'dashboard.widgets.inventario.personalizable' => false,
+            'dashboard.widgets.seguimiento.habilitado' => false,
+        ]);
+
+        $registro = app(RegistroWidgets::class);
+        $this->assertArrayNotHasKey('accesos', $registro->resolver($usuario->fresh(), ['accesos' => ['entrada']])['widgets']);
+        $usuario->givePermissionTo('movimientos.entradas.ver');
+
+        $panel = $registro->resolver($usuario->fresh(), [
+            'widgets' => [
+                'inventario' => ['visible' => false, 'orden' => 99],
+                'administracion' => ['visible' => true, 'fuentes' => ['insumos']],
+                'seguimiento' => ['habilitado' => true, 'visible' => true],
+                'alertas' => ['visible' => false, 'componente' => 'otro'],
+            ],
+            'accesos' => ['salida', 'entrada', 'reporte'],
+        ]);
+
+        $this->assertSame(['inventario', 'alertas', 'accesos'], $panel['secciones']);
+        $this->assertTrue($panel['widgets']['alertas']['visible']);
+        $this->assertSame('dashboard.widgets.alertas', $panel['widgets']['alertas']['componente']);
+        $this->assertSame(['entrada'], $panel['widgets']['accesos']['fuentes']);
+    }
 }

@@ -1,6 +1,6 @@
-@props(['resumen', 'titulo'])
+@props(['resumen', 'titulo', 'posicion'])
 
-<article class="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5 shadow-sm xl:order-2">
+<article style="order: {{ $posicion }}" class="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5 shadow-sm">
     <h3 class="font-semibold text-ink">{{ $titulo }}</h3>
     <p class="mt-1 text-sm text-muted">Equipos activos · Estado actual</p>
     @if ($resumen === null)

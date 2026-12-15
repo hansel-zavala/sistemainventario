@@ -54,6 +54,7 @@ return [
         'obligatorio' => false,
         'usa_periodo' => false,
         'actual' => true,
+        'grupo' => null,
     ],
     'widgets' => [
         'inventario' => [
@@ -75,6 +76,7 @@ return [
             'fuentes' => ['prestamos', 'herramientas', 'insumos', 'tintas', 'taller'],
         ],
         'movimientos' => [
+            'grupo' => 'graficos',
             'nombre' => 'Movimientos de inventario',
             'descripcion' => 'Entradas y salidas por período.',
             'icono' => 'chart-column',
@@ -86,6 +88,7 @@ return [
             'fuentes' => ['movimientos'],
         ],
         'disponibilidad' => [
+            'grupo' => 'graficos',
             'nombre' => 'Disponibilidad de equipos',
             'descripcion' => 'Distribución de los equipos activos.',
             'icono' => 'monitor',
@@ -95,6 +98,7 @@ return [
             'fuentes' => ['equipos'],
         ],
         'prestamos' => [
+            'grupo' => 'graficos',
             'nombre' => 'Préstamos y devoluciones',
             'descripcion' => 'Operaciones registradas en el período.',
             'icono' => 'movements',
@@ -106,6 +110,7 @@ return [
             'fuentes' => ['prestamos_devoluciones'],
         ],
         'taller' => [
+            'grupo' => 'graficos',
             'nombre' => 'Estado de taller',
             'descripcion' => 'Avance de las atenciones técnicas.',
             'icono' => 'tools',
@@ -126,7 +131,7 @@ return [
         'accesos' => [
             'nombre' => 'Accesos rápidos',
             'descripcion' => 'Realiza las operaciones más frecuentes.',
-            'icono' => 'star',
+            'icono' => 'dashboard',
             'componente' => 'dashboard.widgets.accesos',
             'orden' => 80,
             'ancho' => 'mitad',

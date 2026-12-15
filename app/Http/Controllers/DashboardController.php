@@ -17,7 +17,8 @@ final class DashboardController extends Controller
     public function __invoke(Request $request, RegistroWidgets $registro, Indicadores $indicadores, Seguimiento $seguimiento, ExistenciasBajas $existencias): View
     {
         $usuario = $request->user();
-        $widgets = $registro->disponibles($usuario);
+        $panel = $registro->para($usuario);
+        $widgets = $panel['widgets'];
         $ahora = now()->locale('es');
         $saludo = match (true) {
             $ahora->hour < 6, $ahora->hour >= 18 => 'Buenas noches',
@@ -30,6 +31,9 @@ final class DashboardController extends Controller
 
         return view('dashboard', [
             'widgets' => $widgets,
+            'secciones' => $panel['secciones'],
+            'historicos' => $panel['historicos'],
+            'actuales' => $panel['actuales'],
             'titulo' => $saludo.', '.Str::before(Str::squish($usuario->name), ' '),
             'fecha' => Str::ucfirst($ahora->isoFormat('dddd, D [de] MMMM [de] YYYY')),
             'hoy' => $ahora->toDateString(),
