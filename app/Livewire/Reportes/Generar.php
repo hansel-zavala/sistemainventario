@@ -6,6 +6,9 @@ namespace App\Livewire\Reportes;
 
 use App\Services\MovimientosTable;
 use App\Services\Reportes\CatalogoReportes;
+use App\Services\Reportes\HistorialReportes;
+use App\Services\Reportes\OpcionesReporte;
+use App\Services\Reportes\ReporteExportable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\MessageBag;
 use Livewire\Attributes\Layout;
@@ -41,9 +44,29 @@ class Generar extends Component
     #[Locked]
     public ?array $aplicados = null;
 
+    /** @var array<string,mixed> */
+    public array $opciones = [];
+
+    #[Locked]
+    public bool $repetir = false;
+
     public function mount(string $tipo): void
     {
         $this->tipo = $tipo;
+        $usuario = auth()->user();
+        $reporte = app(CatalogoReportes::class)->obtener($usuario, $tipo);
+        $this->opciones = OpcionesReporte::validar($reporte, ['resumen' => $usuario->report_preferences['resumen'] ?? false]);
+        $this->opciones['columnas'] = array_keys($reporte->columnas);
+        if ($id = request()->integer('repetir')) {
+            $registro = app(HistorialReportes::class)->obtener($usuario, $id);
+            abort_unless($registro->report_type === $tipo, 404);
+            $this->repetir = true;
+            $this->filtros = array_diff_key($registro->filters, ['desde' => true, 'hasta' => true]);
+            $this->desde = $registro->filters['desde'] ?? '';
+            $this->hasta = $registro->filters['hasta'] ?? '';
+            $this->opciones = array_replace($this->opciones, array_intersect_key($registro->options, $this->opciones));
+            $this->opciones['columnas'] = array_keys(array_intersect_key($reporte->columnas, $registro->options['columnas']));
+        }
     }
 
     public function limpiar(): void
@@ -61,6 +84,7 @@ class Generar extends Component
 
     public function elegirPeriodo(string $periodo): void
     {
+        $this->modificar();
         $hoy = today()->toImmutable();
         [$inicio, $fin] = match ($periodo) {
             'hoy' => [$hoy, $hoy],
@@ -91,6 +115,13 @@ class Generar extends Component
             ...MovimientosTable::FILTER_MESSAGES,
         ]);
 
+        if (empty($this->opciones['detalle']) && empty($this->opciones['resumen'])) {
+            $this->addError('opciones', 'Incluye el resumen o el detalle de registros.');
+
+            return;
+        }
+        $opciones = OpcionesReporte::validar($reporte, $this->opciones);
+        $this->opciones = [...$opciones, 'columnas' => array_keys($opciones['columnas'])];
         $this->aplicados = array_filter([
             ...$datos['filtros'],
             'desde' => $datos['desde'] ?? '',
@@ -107,6 +138,13 @@ class Generar extends Component
         $this->resetValidation();
     }
 
+    public function updating(string $campo): void
+    {
+        if ($this->aplicados !== null && in_array(explode('.', $campo)[0], ['desde', 'hasta', 'filtros', 'opciones'], true)) {
+            $this->modificar();
+        }
+    }
+
     /** @return array<string, string> */
     private function seleccion(): array
     {
@@ -117,13 +155,24 @@ class Generar extends Component
     {
         $reporte = $catalogo->obtener(auth()->user(), $this->tipo);
 
+        $formatos = $this->aplicados === null ? [] : $reporte->formatosPara($this->aplicados);
+        $preferido = auth()->user()->report_preferences['formato'] ?? 'pdf';
+        if (in_array($preferido, $formatos, true)) {
+            $formatos = [$preferido, ...array_diff($formatos, [$preferido])];
+        }
+        $grupos = OpcionesReporte::grupos($reporte);
+        $seleccion = $this->aplicados === null ? null : OpcionesReporte::validar($reporte, $this->opciones);
+        $resumen = $seleccion && $seleccion['resumen'] && $reporte instanceof ReporteExportable
+            ? OpcionesReporte::resumen($reporte->filas($this->aplicados), $seleccion) : [];
+
         return view('livewire.reportes.generar', [
             'reporte' => $reporte,
             'erroresFechas' => new MessageBag(array_intersect_key($this->getErrorBag()->messages(), ['desde' => true, 'hasta' => true])),
             'campos' => $reporte->filtros($this->aplicados ?? $this->seleccion()),
             'resultados' => $this->aplicados === null ? null : $reporte->vistaPrevia($this->aplicados),
             'totales' => $this->aplicados === null ? [] : $reporte->totales($this->aplicados),
-            'formatos' => $this->aplicados === null ? [] : $reporte->formatosPara($this->aplicados),
+            'formatos' => $formatos, 'grupos' => $grupos, 'resumen' => $resumen, 'columnas' => $seleccion['columnas'] ?? $reporte->columnas,
+            'obligatorias' => OpcionesReporte::obligatorias($reporte),
         ]);
     }
 }

@@ -42,6 +42,7 @@ use App\Livewire\Movimientos\Entradas\Index as EntradasIndex;
 use App\Livewire\Movimientos\Prestamos\Index as PrestamosIndex;
 use App\Livewire\Movimientos\Salidas\Index as SalidasIndex;
 use App\Livewire\Reportes\Generar as GenerarReporte;
+use App\Livewire\Reportes\Historial;
 use App\Livewire\Reportes\Index as ReportesIndex;
 use App\Livewire\Taller\Atencion\Detalle as AtencionTallerDetalle;
 use App\Livewire\Taller\Diagnostico\Index as DiagnosticoTallerIndex;
@@ -114,8 +115,10 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('reportes')->name('reportes.')->middleware('can:reportes.ver')->group(function (): void {
         Route::get('/', ReportesIndex::class)->name('index');
+        Route::get('/historial', Historial::class)->can('reportes.historial')->name('historial');
+        Route::get('/historial/{id}/original', [ReportesExportController::class, 'original'])->whereNumber('id')->can('reportes.descargar')->name('original');
         Route::get('/generar/{tipo}', GenerarReporte::class)->where('tipo', '[a-z0-9.-]+')->name('generar');
-        Route::get('/exportar/{tipo}/{formato}', ReportesExportController::class)
+        Route::match(['get', 'post'], '/exportar/{tipo}/{formato}', ReportesExportController::class)
             ->where('tipo', '[a-z0-9.-]+')->whereIn('formato', ['pdf', 'excel'])->name('exportar');
     });
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Reportes;
 
 use App\Services\Reportes\CatalogoReportes;
+use App\Services\Reportes\HistorialReportes;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -21,14 +22,31 @@ class Index extends Component
         $this->reset('buscar', 'categoria');
     }
 
-    public function render(CatalogoReportes $catalogo): View
+    public function favorito(string $tipo, CatalogoReportes $catalogo): void
     {
-        $disponibles = $catalogo->disponibles(auth()->user());
+        $usuario = auth()->user();
+        $catalogo->obtener($usuario, $tipo);
+        $preferencias = $usuario->report_preferences ?? [];
+        $lista = $preferencias['favoritos'] ?? [];
+        $preferencias['favoritos'] = in_array($tipo, $lista, true) ? array_values(array_diff($lista, [$tipo])) : [...$lista, $tipo];
+        $usuario->report_preferences = $preferencias;
+        $usuario->save();
+    }
+
+    public function render(CatalogoReportes $catalogo, HistorialReportes $historial): View
+    {
+        $usuario = auth()->user();
+        $disponibles = $catalogo->disponibles($usuario);
+        $favoritos = array_intersect_key($disponibles, array_flip($usuario->report_preferences['favoritos'] ?? []));
+        $soloFavoritos = $this->categoria === 'favoritos';
+        $recientes = $usuario->can('reportes.historial') && $this->categoria === '' && $this->buscar === ''
+            ? $historial->visibles($usuario, $disponibles, true)->where('status', 'generado')->latest('id')->limit(3)->get() : collect();
 
         return view('livewire.reportes.index', [
             'total' => count($disponibles),
             'categorias' => array_intersect_key(CatalogoReportes::CATEGORIAS, array_flip(array_column($disponibles, 'categoria'))),
-            'reportes' => $catalogo->buscar($disponibles, $this->categoria, $this->buscar),
+            'reportes' => $catalogo->buscar($soloFavoritos ? $favoritos : $disponibles, $soloFavoritos ? '' : $this->categoria, $this->buscar),
+            'favoritos' => $favoritos, 'recientes' => $recientes, 'disponibles' => $disponibles, 'historial' => $historial,
         ]);
     }
 }

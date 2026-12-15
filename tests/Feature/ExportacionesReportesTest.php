@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Livewire\Reportes\Generar;
+use App\Livewire\Reportes\Historial;
+use App\Livewire\Reportes\Index;
+use App\Livewire\Reportes\Preferencias;
+use App\Models\Auditoria;
+use App\Models\Equipo;
+use App\Models\ReportHistory;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class ExportacionesReportesTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    /** @return array<string, mixed> */
+    protected function migrateFreshUsing(): array
+    {
+        return ['--realpath' => true, '--path' => array_values(array_filter(
+            glob(database_path('migrations/*.php')),
+            fn (string $path): bool => ! str_contains($path, '082647_upgrade_prestamos'),
+        ))];
+    }
+
+    private function iniciarSesion(string $rol = User::ROL_ADMINISTRADOR, ?User $usuario = null): User
+    {
+        $usuario ??= User::factory()->conRol($rol)->create();
+        $this->actingAs($usuario)->withSession(['auth_window' => [
+            'user_id' => $usuario->id,
+            'expires_at' => now()->addHour()->timestamp,
+            'password' => hash('sha256', $usuario->getAuthPassword()),
+        ]]);
+
+        return $usuario;
+    }
+
+    public function test_genera_pdf_real_con_firmas_y_resumen_sin_conservar_original(): void
+    {
+        $this->iniciarSesion();
+        Storage::fake('local');
+        Equipo::factory()->create();
+        $ruta = route('reportes.exportar', ['inventario.equipos', 'pdf']);
+        $opciones = ['resumen' => true, 'grafico' => true, 'grupo' => 'estado', 'firmas' => true];
+        $this->get($ruta.'?'.http_build_query(['opciones' => $opciones]))->assertOk()->assertSee('Revisado por')->assertSee('100%');
+        $this->assertDatabaseCount('report_histories', 0);
+        $respuesta = $this->post($ruta, compact('opciones'))->assertOk()->assertDownload();
+        $this->assertStringStartsWith('%PDF-', $respuesta->streamedContent());
+        $registro = ReportHistory::sole();
+        $this->assertSame('generado', $registro->status);
+        $this->assertSame(1, $registro->record_count);
+        $this->assertNull($registro->file_path);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertSame(1, Auditoria::where('accion', 'reporte_generado')->count());
+    }
+
+    public function test_fallo_de_pdf_no_registra_exito_y_las_opciones_invalidas_se_rechazan(): void
+    {
+        $this->iniciarSesion();
+        Storage::fake('local');
+        config(['reportes.navegador' => 'inexistente']);
+        $ruta = route('reportes.exportar', ['inventario.equipos', 'pdf']);
+        $this->post($ruta, ['opciones' => ['columnas' => ['password']]])->assertUnprocessable();
+        $this->post($ruta, ['opciones' => ['detalle' => false]])->assertUnprocessable();
+        $this->post($ruta)->assertStatus(500)->assertDontSee('REPORTS_BROWSER_PATH');
+        $this->assertSame('fallido', ReportHistory::sole()->status);
+        $this->assertSame(1, Auditoria::where('accion', 'reporte_fallido')->count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_favoritos_y_preferencias_pertenecen_a_la_cuenta_y_respetan_permisos(): void
+    {
+        $usuario = $this->iniciarSesion(User::ROL_TECNICO);
+        Livewire::test(Index::class)->call('favorito', 'inventario.equipos')->set('categoria', 'favoritos')
+            ->assertSee('Equipos tecnológicos')->assertDontSee('Inventario de herramientas');
+        Livewire::test(Preferencias::class)->set('formato', 'excel')->set('resumen', true)->set('pagina', 25)->call('guardar')->assertHasNoErrors();
+        $this->assertSame(['inventario.equipos'], $usuario->fresh()->report_preferences['favoritos']);
+        Livewire::test(Generar::class, ['tipo' => 'inventario.equipos'])->assertSet('opciones.resumen', true);
+        $this->iniciarSesion(User::ROL_TECNICO);
+        Livewire::test(Index::class)->set('categoria', 'favoritos')->assertSee('No se encontraron reportes.');
+        Role::findByName(User::ROL_TECNICO)->revokePermissionTo('inventario.equipos.ver');
+        Livewire::actingAs($usuario->fresh())->test(Index::class)->set('categoria', 'favoritos')->assertDontSee('Equipos tecnológicos');
+    }
+
+    public function test_historial_revalida_acceso_y_descarga_el_original_sin_generar_otra_vez(): void
+    {
+        $autor = $this->iniciarSesion(User::ROL_TECNICO);
+        Storage::fake('local');
+        config(['reportes.conservar_archivos' => true]);
+        Equipo::factory()->create(['activo' => true]);
+        $filtros = ['estado' => 'activo'];
+        $opciones = ['resumen' => true, 'grupo' => 'estado', 'grafico' => true, 'columnas' => ['estado']];
+        $contenido = $this->post(route('reportes.exportar', ['inventario.equipos', 'excel']), compact('filtros', 'opciones'))->assertDownload()->streamedContent();
+        $registro = ReportHistory::sole();
+        $this->assertSame('PK', substr($contenido, 0, 2));
+        $this->assertArrayHasKey('codigo', $registro->options['columnas']);
+        Livewire::test(Index::class)->assertSee('Reportes recientes')->assertSee('Ver parámetros');
+        Livewire::test(Historial::class)->set('formato', 'excel')->set('buscar', $registro->referencia())
+            ->assertSee($registro->referencia())->call('toggleColumn', 'cantidad')->call('verDetalle', $registro->id)
+            ->assertSee('Descargar original')->assertSee('Activo')->call('cerrarDetalle')->set('estado', 'fallido')->assertSee('No se encontraron generaciones.');
+        $this->get(route('reportes.generar', ['inventario.equipos', 'repetir' => $registro->id]))->assertOk()->assertSee('parámetros recuperados');
+        $url = route('reportes.original', $registro->id);
+        $this->assertSame($contenido, $this->get($url)->assertDownload()->streamedContent());
+        $this->assertDatabaseCount('report_histories', 1);
+        $this->assertSame(1, Auditoria::where('accion', 'reporte_descargado')->count());
+        $this->iniciarSesion(User::ROL_TECNICO);
+        $this->get($url)->assertNotFound();
+        $this->get(route('reportes.historial', ['detalle' => $registro->id]))->assertNotFound();
+        $this->iniciarSesion();
+        $this->get(route('reportes.historial', ['detalle' => $registro->id]))->assertOk()->assertSee($registro->referencia());
+        Role::findByName(User::ROL_TECNICO)->revokePermissionTo('inventario.equipos.exportar');
+        $this->iniciarSesion(usuario: $autor->fresh());
+        $this->get($url)->assertForbidden();
+    }
+
+    public function test_resumen_incluye_todas_las_paginas_y_modificar_filtros_invalida_la_consulta(): void
+    {
+        $this->iniciarSesion();
+        Equipo::factory()->count(16)->create(['activo' => true]);
+        Livewire::test(Generar::class, ['tipo' => 'inventario.equipos'])->set('opciones.resumen', true)->set('opciones.grupo', 'estado')
+            ->set('opciones.grafico', true)->call('consultar')->assertViewHas('resumen', ['Activo' => 16])->assertSee('100.0%')
+            ->set('filtros.estado', 'inactivo')->assertSet('aplicados', null)->call('consultar')->assertSee('No se encontraron registros.');
+        $this->assertDatabaseCount('report_histories', 0);
+    }
+}

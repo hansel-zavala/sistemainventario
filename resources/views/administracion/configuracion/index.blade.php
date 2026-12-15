@@ -84,5 +84,8 @@
                 </div>
             </section>
         </div>
+        @can('reportes.ver')
+            <livewire:reportes.preferencias />
+        @endcan
     </div>
 </x-layouts.app>

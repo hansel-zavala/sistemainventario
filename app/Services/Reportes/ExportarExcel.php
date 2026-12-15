@@ -14,7 +14,6 @@ use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\AutoFilter;
 use OpenSpout\Writer\XLSX\Entity\SheetView;
 use OpenSpout\Writer\XLSX\Writer;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ExportarExcel
 {
@@ -22,48 +21,57 @@ final class ExportarExcel
      * @param  iterable<array<string, string|int|float|null>>  $filas
      * @param  array<string, string|int>  $datos
      */
-    public function descargar(Reporte $reporte, iterable $filas, array $datos): StreamedResponse
+    public function generar(string $destino, Reporte $reporte, iterable $filas, array $datos, array $opciones, array $grupos): void
     {
-        return response()->streamDownload(function () use ($reporte, $filas, $datos): void {
-            $writer = new Writer;
-            $writer->openToFile('php://output');
-            try {
-                $encabezado = (new Style)->setFontBold()->setBackgroundColor('DCEAF8');
+        $writer = new Writer;
+        $writer->openToFile($destino);
+        try {
+            $encabezado = (new Style)->setFontBold()->setBackgroundColor('DCEAF8');
+            $columnas = $opciones['columnas'];
+            if ($opciones['detalle']) {
                 $hoja = $writer->getCurrentSheet()->setName('Detalle');
                 $hoja->setSheetView((new SheetView)->setFreezeRow(2));
-                $hoja->setColumnWidthForRange(24, 1, count($reporte->columnas));
-                $writer->addRow(new Row(array_map(static fn (string $titulo): StringCell => new StringCell($titulo, $encabezado), array_values($reporte->columnas))));
+                foreach (array_values($columnas) as $indice => $titulo) {
+                    $hoja->setColumnWidth(max(24, mb_strlen($titulo) + 5), $indice + 1);
+                }
+                $writer->addRow(new Row(array_map(static fn (string $titulo): StringCell => new StringCell($titulo, $encabezado), array_values($columnas))));
                 $total = 0;
                 foreach ($filas as $fila) {
                     $celdas = [];
-                    foreach ($reporte->columnas as $clave => $titulo) {
+                    foreach ($columnas as $clave => $titulo) {
                         $celdas[] = $this->celda($clave, $fila[$clave] ?? null);
                     }
                     $writer->addRow(new Row($celdas));
                     $total++;
                 }
-                $hoja->setAutoFilter(new AutoFilter(0, 1, count($reporte->columnas) - 1, $total + 1));
-
-                $resumen = $writer->addNewSheetAndMakeItCurrent()->setName('Información');
-                $resumen->setColumnWidth(30, 1);
-                $resumen->setColumnWidth(62, 2);
-                foreach ([
-                    'Institución' => 'Municipalidad de La Ceiba',
-                    'Departamento' => 'Departamento de Informática',
-                    'Sistema' => 'Sistema de Inventario',
-                    'Reporte' => $reporte->nombre,
-                    ...$datos,
-                    'Total de registros' => $total,
-                ] as $campo => $valor) {
-                    $writer->addRow(new Row([new StringCell($campo, $encabezado), $this->celda('', $valor)]));
-                }
-            } finally {
-                $writer->close();
+                $hoja->setAutoFilter(new AutoFilter(0, 1, count($columnas) - 1, $total + 1));
             }
-        }, $reporte->clave.'-'.now()->format('Y-m-d-His').'.xlsx', [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Cache-Control' => 'private, no-store',
-        ]);
+            if ($opciones['resumen']) {
+                $agrupacion = ($opciones['detalle'] ? $writer->addNewSheetAndMakeItCurrent() : $writer->getCurrentSheet())->setName('Resumen');
+                $agrupacion->setSheetView((new SheetView)->setFreezeRow(2));
+                $agrupacion->setColumnWidthForRange(38, 1, 3);
+                $writer->addRow(new Row([new StringCell($reporte->columnas[$opciones['grupo']], $encabezado), new StringCell('Registros', $encabezado), new StringCell('Participación', $encabezado)]));
+                $suma = array_sum($grupos);
+                foreach ($grupos as $nombre => $cantidad) {
+                    $writer->addRow(new Row([new StringCell((string) $nombre, null), new NumericCell($cantidad, null), new NumericCell($cantidad / $suma, (new Style)->setFormat('0.00%'))]));
+                }
+            }
+
+            $resumen = $writer->addNewSheetAndMakeItCurrent()->setName('Información');
+            $resumen->setColumnWidth(30, 1);
+            $resumen->setColumnWidth(62, 2);
+            foreach ([
+                'Institución' => 'Municipalidad de La Ceiba',
+                'Departamento' => 'Departamento de Informática',
+                'Sistema' => 'Sistema de Inventario',
+                'Reporte' => $reporte->nombre,
+                ...$datos,
+            ] as $campo => $valor) {
+                $writer->addRow(new Row([new StringCell($campo, $encabezado), $this->celda('', $valor)]));
+            }
+        } finally {
+            $writer->close();
+        }
     }
 
     private function celda(string $clave, string|int|float|null $valor): Cell

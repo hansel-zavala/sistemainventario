@@ -9,6 +9,7 @@
     'searchPlaceholder' => 'Buscar...',
     'showSearch' => true,
     'showColumns' => true,
+    'persistLocal' => true,
     'sortable' => true,
     'showActions' => true,
     'actionsLabel' => 'Acciones',
@@ -25,7 +26,7 @@
 <section {{ $attributes->class(['rounded-xl border border-line bg-surface shadow-sm'])->merge(['aria-label' => $label]) }}
     id="{{ $id }}"
     x-data="{ menu: '' }"
-    @if ($showColumns)
+    @if ($showColumns && $persistLocal)
         data-storage-key="{{ $id }}.visibleColumns"
         x-init="(() => {
             const storageKey = $el.dataset.storageKey;

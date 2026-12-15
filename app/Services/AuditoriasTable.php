@@ -12,6 +12,7 @@ use App\Models\IngresoTaller;
 use App\Models\Insumo;
 use App\Models\Marca;
 use App\Models\PaseSalida;
+use App\Models\ReportHistory;
 use App\Models\ServicioTaller;
 use App\Models\Tinta;
 use App\Models\TipoEquipo;
@@ -27,6 +28,7 @@ class AuditoriasTable
     public const COLUMNS = ['fecha' => 'Fecha', 'responsable' => 'Responsable', 'modulo' => 'Módulo', 'registro' => 'Registro', 'accion' => 'Acción'];
 
     public const MODULOS = [
+        ReportHistory::class => 'Reportes',
         'autenticacion' => 'Autenticación',
         User::class => 'Usuarios',
         Role::class => 'Roles y permisos',
@@ -55,6 +57,9 @@ class AuditoriasTable
     ];
 
     public const ACCIONES = [
+        'reporte_generado' => 'Reporte generado',
+        'reporte_fallido' => 'Generación fallida',
+        'reporte_descargado' => 'Descarga de original',
         'creacion' => 'Creación',
         'actualizacion' => 'Actualización',
         'activacion' => 'Activación',
