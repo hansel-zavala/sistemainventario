@@ -84,7 +84,7 @@ final readonly class ConsultaInventario
                     'insumos' => Insumo::query(),
                     'tintas' => Tinta::query(),
                 })->where('activo', false)->orderBy('id'),
-                'inventario.existencias-bajas' => $this->bajas($tipo),
+                'inventario.existencias-bajas' => self::existenciasBajas($tipo),
                 'inventario.equipos' => self::equipos($this->filtros),
                 'inventario.herramientas' => $this->herramientas(),
                 'inventario.insumos' => $this->insumos(),
@@ -108,7 +108,8 @@ final readonly class ConsultaInventario
         });
     }
 
-    private function bajas(string $tipo): Builder
+    /** @param  'herramientas'|'insumos'|'tintas'  $tipo */
+    public static function existenciasBajas(string $tipo): Builder
     {
         $consulta = match ($tipo) {
             'herramientas' => Herramienta::with('unidadMedida')->where('tipo_control', 'cantidad'),

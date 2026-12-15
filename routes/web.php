@@ -50,6 +50,9 @@ use App\Livewire\Taller\Ingresos\Formulario as IngresoTallerFormulario;
 use App\Livewire\Taller\Ingresos\Index as IngresosTallerIndex;
 use App\Livewire\Taller\Salidas\Index as SalidasTallerIndex;
 use App\Livewire\Taller\Servicio\Index as ServicioTallerIndex;
+use App\Services\Dashboard\RegistroWidgets;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -122,8 +125,8 @@ Route::middleware('auth')->group(function () {
             ->where('tipo', '[a-z0-9.-]+')->whereIn('formato', ['pdf', 'excel'])->name('exportar');
     });
 
-    Route::get('/dashboard', function () {
-        return view('dashboard');
+    Route::get('/dashboard', function (Request $request, RegistroWidgets $registro): View {
+        return view('dashboard', ['widgets' => $registro->disponibles($request->user())]);
     })->can('dashboard.ver')->name('dashboard');
 
     Route::middleware('role:Administrador|super_admin,web')->group(function () {
