@@ -1,11 +1,5 @@
 <div wire:loading.delay role="status" class="fixed right-4 bottom-4 z-30 rounded-xl border border-line bg-surface px-4 py-2 text-sm shadow-sm">Actualizando…</div>
 <div @class(['space-y-2', 'sticky bottom-2 z-10' => $cambios || $errors->has('permisos')])>
-    @if (session('permisosGuardados'))
-        <div role="status" x-data x-init="setTimeout(() => $el.hidden = true, 4500)"
-            class="fixed right-4 bottom-4 left-4 z-30 ml-auto max-w-sm rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 shadow-sm">
-            {{ session('permisosGuardados') }}
-        </div>
-    @endif
     @error('permisos')
         <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-sm">{{ $message }}</div>
     @enderror

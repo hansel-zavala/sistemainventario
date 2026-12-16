@@ -150,7 +150,7 @@ abstract class EditorPermisos extends Component
         }
 
         $this->cancelar();
-        session()->flash('permisosGuardados', 'Los permisos se actualizaron correctamente.');
+        $this->dispatch('toast', type: 'success', title: 'Cambios guardados', message: 'Los permisos se actualizaron correctamente.');
     }
 
     /** @param array<string, mixed> $estado */

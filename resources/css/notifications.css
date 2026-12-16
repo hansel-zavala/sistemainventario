@@ -1,0 +1,51 @@
+:root {
+    --notice-success: #15803d;
+    --notice-success-soft: #dcfce7;
+    --notice-warning: #b45309;
+    --notice-warning-soft: #fef3c7;
+    --notice-error: #b91c1c;
+    --notice-error-soft: #fee2e2;
+    --notice-info: #1d4ed8;
+    --notice-info-soft: #dbeafe;
+    --notice-processing: #475569;
+    --notice-processing-soft: #e2e8f0;
+}
+
+html[data-theme='dark'] {
+    --notice-success: #86efac;
+    --notice-success-soft: #14532d;
+    --notice-warning: #fcd34d;
+    --notice-warning-soft: #78350f;
+    --notice-error: #fca5a5;
+    --notice-error-soft: #7f1d1d;
+    --notice-info: #93c5fd;
+    --notice-info-soft: #1e3a5f;
+    --notice-processing: #cbd5e1;
+    --notice-processing-soft: #334155;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .toast {
+        animation: toast-entry 180ms ease-out both;
+    }
+
+    .toast[data-closing='true'] {
+        animation: toast-exit 150ms ease-in both;
+    }
+
+    .toast-progress {
+        animation: toast-countdown linear forwards;
+    }
+}
+
+@keyframes toast-entry {
+    from { opacity: 0; transform: translateY(-0.5rem); }
+}
+
+@keyframes toast-exit {
+    to { opacity: 0; transform: translateX(0.5rem); }
+}
+
+@keyframes toast-countdown {
+    to { transform: scaleX(0); }
+}

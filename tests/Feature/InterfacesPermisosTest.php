@@ -79,10 +79,11 @@ class InterfacesPermisosTest extends TestCase
             ->assertSet('cambios', [self::EXPORTAR => false])
             ->assertSee('Parcial')->call('cancelar')->assertSet('cambios', [])
             ->call('alternar', self::EXPORTAR)->call('revisar')
-            ->assertSee('Usuarios afectados (1)')->assertSee('Confirmar y guardar');
+            ->assertSee('Usuarios afectados (1)')->assertSee('Confirmar y guardar')->assertNotDispatched('toast');
         $this->assertTrue($tecnico->fresh()->can(self::EXPORTAR));
         $editor->call('cerrarConfirmacion')->call('revisar')->call('confirmar')
-            ->assertHasNoErrors()->assertSet('cambios', [])->assertSee('Los permisos se actualizaron correctamente.');
+            ->assertHasNoErrors()->assertSet('cambios', [])
+            ->assertDispatched('toast', type: 'success', title: 'Cambios guardados', message: 'Los permisos se actualizaron correctamente.');
         $this->assertFalse($tecnico->fresh()->can(self::EXPORTAR));
         $this->assertTrue($tecnico->fresh()->can(self::VER));
     }
@@ -139,7 +140,8 @@ class InterfacesPermisosTest extends TestCase
             ->call('alternar', self::EXPORTAR)->call('revisar');
         $servicio = app(AdministrarPermisos::class);
         $servicio->actualizarRol(User::ROL_ADMINISTRADOR, [], ['auditoria.exportar']);
-        $editor->call('confirmar')->assertHasErrors('permisos')->assertSee('Los accesos cambiaron');
+        $editor->call('confirmar')->assertHasErrors('permisos')->assertSee('Los accesos cambiaron')
+            ->assertNotDispatched('toast', type: 'success');
         $this->assertContains(self::EXPORTAR, $servicio->consultarRol(User::ROL_ADMINISTRADOR)['habilitados']);
     }
 
@@ -155,7 +157,7 @@ class InterfacesPermisosTest extends TestCase
             ->assertSee('Exportar listado')->assertDontSee('Heredado del rol')
             ->call('alternar', self::EXPORTAR)->call('revisar')->assertSee($primero->email);
         $this->assertFalse($primero->fresh()->can(self::EXPORTAR));
-        $editor->call('confirmar')->assertHasNoErrors()->set('filtro', 'individuales')
+        $editor->call('confirmar')->assertHasNoErrors()->assertDispatched('toast', type: 'success')->set('filtro', 'individuales')
             ->assertSee('Permiso individual')->set('adicionales', 'con')->assertDontSee($segundo->email)
             ->call('revisarRestablecimiento')->assertSee('Confirmar restablecimiento');
         $this->assertTrue($primero->fresh()->can(self::EXPORTAR));
