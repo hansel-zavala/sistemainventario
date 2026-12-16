@@ -1,6 +1,6 @@
 @import 'tailwindcss';
-@import './appearance.css';
 @import './notifications.css';
+@import './appearance.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -52,6 +52,24 @@
     --app-overlay: rgb(0 0 0 / 0.5);
     --app-neutral-state: var(--color-gray-100);
     --app-neutral-state-ink: var(--color-gray-700);
+}
+
+/* Keep confirmation controls readable while semantic colors are unavailable. */
+@property --tone {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #1d4ed8;
+}
+
+@property --soft {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #dbeafe;
+}
+
+.app-shell {
+    --tone: var(--app-accent-ink);
+    --soft: var(--app-accent-soft);
 }
 
 @property --page-header-surface {
