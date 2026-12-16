@@ -90,11 +90,7 @@
                                 title="Editar tipo de equipo" aria-label="Editar tipo de equipo {{ $tipoEquipo->nombre }}"><x-icon name="edit" /></button>
                         @endif
                         @if (auth()->user()->can($tipoEquipo->activo ? 'catalogos.tipos-equipo.desactivar' : 'catalogos.tipos-equipo.activar'))
-                            <button type="button" wire:click="cambiarEstado({{ $tipoEquipo->id }})" wire:loading.attr="disabled"
-                                wire:confirm="¿Desea {{ $tipoEquipo->activo ? 'desactivar' : 'activar' }} el tipo de equipo {{ $tipoEquipo->nombre }}?"
-                                class="icon-button {{ $tipoEquipo->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                                title="{{ $tipoEquipo->activo ? 'Desactivar tipo de equipo' : 'Activar tipo de equipo' }}"
-                                aria-label="{{ $tipoEquipo->activo ? 'Desactivar' : 'Activar' }} tipo de equipo {{ $tipoEquipo->nombre }}"><x-icon name="power" /></button>
+                            <x-status-toggle :id="$tipoEquipo->id" :active="(bool) $tipoEquipo->activo" label="tipo de equipo" :record="$tipoEquipo->nombre" />
                         @endif
                     </div>
                 </td>

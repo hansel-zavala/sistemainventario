@@ -146,15 +146,30 @@ class EquiposTableTest extends TestCase
             ->assertViewHas('equipos', fn ($rows): bool => $rows->total() === 2);
     }
 
+    public function test_stale_confirmation_cannot_reverse_another_users_change(): void
+    {
+        $user = User::factory()->conRol()->create(['activo' => true]);
+        $equipo = Equipo::factory()->create();
+        $component = Livewire::actingAs($user)->test(Index::class)
+            ->assertSee('Desactivar equipo '.$equipo->numero_inventario);
+
+        $equipo->update(['activo' => false]);
+        $component->call('cambiarEstado', $equipo->id, true)
+            ->assertHasErrors('estadoRegistro')->assertDontSee('Equipo activado correctamente.');
+
+        $this->assertFalse($equipo->fresh()->activo);
+        $this->assertDatabaseMissing('auditorias', ['modelo' => Equipo::class, 'registro_id' => $equipo->id, 'accion' => 'activacion']);
+    }
+
     public function test_deactivation_and_reactivation_are_audited_and_inactive_rows_stay_visible(): void
     {
         $user = User::factory()->conRol()->create(['activo' => true]);
         $equipo = Equipo::factory()->create();
-        $component = Livewire::actingAs($user)->test(Index::class)->call('cambiarEstado', $equipo->id)
+        $component = Livewire::actingAs($user)->test(Index::class)->call('cambiarEstado', $equipo->id, true)
             ->assertHasNoErrors()->assertSee('Inactivo');
         $this->assertDatabaseHas('equipos', ['id' => $equipo->id, 'activo' => false]);
         $this->assertDatabaseHas('auditorias', ['modelo' => Equipo::class, 'registro_id' => $equipo->id, 'accion' => 'desactivacion', 'usuario_id' => $user->id]);
-        $component->call('cambiarEstado', $equipo->id)->assertHasNoErrors()->assertSee('Disponible');
+        $component->call('cambiarEstado', $equipo->id, false)->assertHasNoErrors()->assertSee('Disponible');
         $this->assertDatabaseHas('equipos', ['id' => $equipo->id, 'activo' => true]);
         $this->assertDatabaseHas('auditorias', ['registro_id' => $equipo->id, 'accion' => 'activacion']);
     }
@@ -208,8 +223,8 @@ class EquiposTableTest extends TestCase
         RegistrarAuditoria::guardarActualizacion($other->fill(['modelo' => 'Cambio de otro equipo']));
 
         Livewire::actingAs($user)->test(Index::class)
-            ->call('cambiarEstado', $equipo->id)
-            ->call('cambiarEstado', $equipo->id)
+            ->call('cambiarEstado', $equipo->id, true)
+            ->call('cambiarEstado', $equipo->id, false)
             ->call('verEquipo', $equipo->id)
             ->assertViewHas('movimientosEquipo', fn ($movimientos): bool => $movimientos->pluck('tipo')->all() === ['activacion', 'desactivacion', 'actualizacion', 'devolucion', 'prestamo']
                 && $movimientos->pluck('responsable')->unique()->values()->all() === [$user->name])
@@ -224,7 +239,7 @@ class EquiposTableTest extends TestCase
         $inactive = Equipo::factory()->create(['activo' => false]);
         $borrowed = Equipo::factory()->create();
         $this->loan($borrowed);
-        Livewire::actingAs($user)->test(Index::class)->call('cambiarEstado', $borrowed->id)
+        Livewire::actingAs($user)->test(Index::class)->call('cambiarEstado', $borrowed->id, true)
             ->assertHasErrors('estadoEquipo')->assertSee('préstamo pendiente')
             ->call('sortBy', 'disponibilidad')
             ->assertViewHas('equipos', fn ($rows): bool => $rows->pluck('id')->all() === [$available->id, $inactive->id, $borrowed->id])

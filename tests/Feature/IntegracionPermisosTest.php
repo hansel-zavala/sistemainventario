@@ -153,7 +153,7 @@ class IntegracionPermisosTest extends TestCase
             ->assertDontSee('editarEquipo(', false)->assertDontSee('cambiarEstado(', false)
             ->call('verEquipo', $equipo->id)->assertSee($equipo->numero_inventario)
             ->assertDontSee('Ver movimientos')->assertDontSee('Historial técnico')
-            ->call('cambiarEstado', $equipo->id)->assertForbidden();
+            ->call('cambiarEstado', $equipo->id, true)->assertForbidden();
         $this->assertTrue($equipo->fresh()->activo);
     }
 

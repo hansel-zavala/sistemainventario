@@ -90,11 +90,7 @@
                                 title="Editar departamento" aria-label="Editar departamento {{ $departamento->nombre }}"><x-icon name="edit" /></button>
                         @endif
                         @if (auth()->user()->can($departamento->activo ? 'catalogos.departamentos.desactivar' : 'catalogos.departamentos.activar'))
-                            <button type="button" wire:click="cambiarEstado({{ $departamento->id }})" wire:loading.attr="disabled"
-                                wire:confirm="¿Desea {{ $departamento->activo ? 'desactivar' : 'activar' }} el departamento {{ $departamento->nombre }}?"
-                                class="icon-button {{ $departamento->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                                title="{{ $departamento->activo ? 'Desactivar departamento' : 'Activar departamento' }}"
-                                aria-label="{{ $departamento->activo ? 'Desactivar' : 'Activar' }} departamento {{ $departamento->nombre }}"><x-icon name="power" /></button>
+                            <x-status-toggle :id="$departamento->id" :active="(bool) $departamento->activo" label="departamento" :record="$departamento->nombre" />
                         @endif
                     </div>
                 </td>

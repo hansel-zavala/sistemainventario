@@ -97,6 +97,7 @@
         </div>
         <div data-navigation-tooltip hidden role="tooltip" class="pointer-events-none fixed z-[70] max-w-64 rounded-lg bg-ink px-3 py-2 text-xs font-medium text-surface shadow-lg"></div>
     </div>
+    <x-confirmation-dialog />
     @persist('toasts-'.auth()->id())
         <x-toast-stack />
     @endpersist

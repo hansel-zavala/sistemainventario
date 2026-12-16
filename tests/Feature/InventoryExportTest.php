@@ -600,7 +600,7 @@ class InventoryExportTest extends TestCase
         $otherRefill = RecargaTinta::create(['equipo_id' => $printer->id, 'realizado_por' => $user->id, 'observaciones' => 'Recarga de otro registro']);
         $otherRefill->detalles()->create(['tinta_id' => $otherInk->id, 'porcentaje_antes' => 20, 'porcentaje_agregado' => 15, 'porcentaje_despues' => 35]);
 
-        $component->assertSee('ver-tinta-'.$ink->id, false)->call('cambiarEstado', $ink->id)->call('verTinta', $ink->id)
+        $component->assertSee('ver-tinta-'.$ink->id, false)->call('cambiarEstado', $ink->id, true)->call('verTinta', $ink->id)
             ->assertSee('Información general')->assertSee('Movimientos')->assertDontSee('Historial técnico')
             ->assertSee('Tinta de almacén')->assertSee('2.25 botellas')->assertSee('Stock bajo')
             ->assertSee('Apertura')->assertSee('Impresora: IMP-42')->assertSee('20 % de botella')

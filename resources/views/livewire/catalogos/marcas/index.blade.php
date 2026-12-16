@@ -90,11 +90,7 @@
                                 title="Editar marca" aria-label="Editar marca {{ $marca->nombre }}"><x-icon name="edit" /></button>
                         @endif
                         @if (auth()->user()->can($marca->activo ? 'catalogos.marcas.desactivar' : 'catalogos.marcas.activar'))
-                            <button type="button" wire:click="cambiarEstado({{ $marca->id }})" wire:loading.attr="disabled"
-                                wire:confirm="¿Desea {{ $marca->activo ? 'desactivar' : 'activar' }} la marca {{ $marca->nombre }}?"
-                                class="icon-button {{ $marca->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                                title="{{ $marca->activo ? 'Desactivar marca' : 'Activar marca' }}"
-                                aria-label="{{ $marca->activo ? 'Desactivar' : 'Activar' }} marca {{ $marca->nombre }}"><x-icon name="power" /></button>
+                            <x-status-toggle :id="$marca->id" :active="(bool) $marca->activo" label="marca" :record="$marca->nombre" />
                         @endif
                     </div>
                 </td>

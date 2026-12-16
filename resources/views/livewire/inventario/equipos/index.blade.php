@@ -134,11 +134,7 @@
                                 title="Editar equipo" aria-label="Editar equipo {{ $equipo->numero_inventario }}"><x-icon name="edit" /></button>
                         @endif
                         @if (auth()->user()->can($equipo->activo ? 'inventario.equipos.desactivar' : 'inventario.equipos.activar'))
-                            <button type="button" wire:click.stop="cambiarEstado({{ $equipo->id }})" wire:loading.attr="disabled"
-                                wire:confirm="¿Desea {{ $equipo->activo ? 'desactivar' : 'reactivar' }} el equipo {{ $equipo->numero_inventario }}?"
-                                class="icon-button {{ $equipo->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                                title="{{ $equipo->activo ? 'Desactivar equipo' : 'Reactivar equipo' }}"
-                                aria-label="{{ $equipo->activo ? 'Desactivar' : 'Reactivar' }} equipo {{ $equipo->numero_inventario }}"><x-icon name="power" /></button>
+                            <x-status-toggle :id="$equipo->id" :active="(bool) $equipo->activo" label="equipo" :record="$equipo->numero_inventario" />
                         @endif
                     </div>
                 </td>

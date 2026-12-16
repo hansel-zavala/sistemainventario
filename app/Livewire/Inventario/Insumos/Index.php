@@ -8,6 +8,7 @@ use App\Models\Insumo;
 use App\Models\Marca;
 use App\Models\UnidadMedida;
 use App\Services\CatalogoPermisos;
+use App\Services\ConfirmarCambioEstado;
 use App\Services\HistorialMovimientosTable;
 use App\Services\InsumosTable;
 use App\Services\MovimientosTable;
@@ -726,9 +727,10 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function cambiarEstado(int $id): void
+    public function cambiarEstado(int $id, bool $activoEsperado): void
     {
-        $nuevoEstado = DB::transaction(function () use ($id) {
+        $this->resetValidation('estadoRegistro');
+        $nuevoEstado = DB::transaction(function () use ($id, $activoEsperado) {
 
             /* Obtener y bloquear el insumo. */
             $insumo = Insumo::query()
@@ -737,7 +739,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $insumo->activo;
-            Gate::authorize($estadoAnterior ? 'inventario.insumos.desactivar' : 'inventario.insumos.activar');
+            ConfirmarCambioEstado::verificar('inventario.insumos', $estadoAnterior, $activoEsperado);
             $nuevoEstado = ! $estadoAnterior;
 
             /* Actualizar estado. */

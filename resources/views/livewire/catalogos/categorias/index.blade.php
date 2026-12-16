@@ -99,11 +99,7 @@
                                 title="Editar categoría" aria-label="Editar categoría {{ $categoria->nombre }}"><x-icon name="edit" /></button>
                         @endif
                         @if (auth()->user()->can($categoria->activo ? 'catalogos.categorias.desactivar' : 'catalogos.categorias.activar'))
-                            <button type="button" wire:click="cambiarEstado({{ $categoria->id }})" wire:loading.attr="disabled"
-                                wire:confirm="¿Desea {{ $categoria->activo ? 'desactivar' : 'activar' }} la categoría {{ $categoria->nombre }}?"
-                                class="icon-button {{ $categoria->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                                title="{{ $categoria->activo ? 'Desactivar categoría' : 'Activar categoría' }}"
-                                aria-label="{{ $categoria->activo ? 'Desactivar' : 'Activar' }} categoría {{ $categoria->nombre }}"><x-icon name="power" /></button>
+                            <x-status-toggle :id="$categoria->id" :active="(bool) $categoria->activo" label="categoría" :record="$categoria->nombre" />
                         @endif
                     </div>
                 </td>

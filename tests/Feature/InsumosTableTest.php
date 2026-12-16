@@ -63,7 +63,7 @@ class InsumosTableTest extends TestCase
         RegistrarAuditoria::guardarActualizacion($other->fill(['activo' => false]));
 
         Livewire::actingAs($user)->test(Index::class)
-            ->call('cambiarEstado', $item->id)
+            ->call('cambiarEstado', $item->id, false)
             ->call('verInsumo', $item->id)
             ->assertViewHas('movimientosInsumo', fn ($movimientos): bool => $movimientos->total() === 11 && $movimientos->pluck('tipo')->take(5)->all() === [
                 'activacion', 'desactivacion', 'actualizacion', 'salida', 'salida',
@@ -192,10 +192,10 @@ class InsumosTableTest extends TestCase
         $item = Insumo::factory()->create(['cantidad_actual' => 4.5]);
 
         $component = Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
-            ->call('cambiarEstado', $item->id)->assertSee('Insumo desactivado correctamente.');
+            ->call('cambiarEstado', $item->id, true)->assertSee('Insumo desactivado correctamente.');
         $this->assertDatabaseHas('insumos', ['id' => $item->id, 'activo' => false, 'cantidad_actual' => 4.5]);
         $this->assertDatabaseHas('auditorias', ['modelo' => Insumo::class, 'registro_id' => $item->id, 'accion' => 'desactivacion']);
-        $component->call('cambiarEstado', $item->id)->assertSee('Insumo activado correctamente.');
+        $component->call('cambiarEstado', $item->id, false)->assertSee('Insumo activado correctamente.');
         $this->assertTrue($item->fresh()->activo);
         $this->assertDatabaseHas('auditorias', ['modelo' => Insumo::class, 'registro_id' => $item->id, 'accion' => 'activacion']);
     }

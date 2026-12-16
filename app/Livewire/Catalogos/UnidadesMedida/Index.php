@@ -3,6 +3,7 @@
 namespace App\Livewire\Catalogos\UnidadesMedida;
 
 use App\Models\UnidadMedida;
+use App\Services\ConfirmarCambioEstado;
 use App\Services\RegistrarAuditoria;
 use App\Services\UnidadesMedidaTable;
 use Illuminate\Support\Facades\Auth;
@@ -334,9 +335,10 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function cambiarEstado(int $id): void
+    public function cambiarEstado(int $id, bool $activoEsperado): void
     {
-        $nuevoEstado = DB::transaction(function () use ($id) {
+        $this->resetValidation('estadoRegistro');
+        $nuevoEstado = DB::transaction(function () use ($id, $activoEsperado) {
 
             /* Obtener y bloquear la unidad. */
             $unidad = UnidadMedida::query()
@@ -345,7 +347,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $unidad->activo;
-            Gate::authorize($estadoAnterior ? 'catalogos.unidades-medida.desactivar' : 'catalogos.unidades-medida.activar');
+            ConfirmarCambioEstado::verificar('catalogos.unidades-medida', $estadoAnterior, $activoEsperado);
             $nuevoEstado = ! $estadoAnterior;
 
             /* Actualizar el estado. */

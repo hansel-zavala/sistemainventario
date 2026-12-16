@@ -90,11 +90,7 @@
                                 title="Editar unidad" aria-label="Editar unidad {{ $unidad->nombre_singular }}"><x-icon name="edit" /></button>
                         @endif
                         @if (auth()->user()->can($unidad->activo ? 'catalogos.unidades-medida.desactivar' : 'catalogos.unidades-medida.activar'))
-                            <button type="button" wire:click="cambiarEstado({{ $unidad->id }})" wire:loading.attr="disabled"
-                                wire:confirm="¿Desea {{ $unidad->activo ? 'desactivar' : 'activar' }} la unidad {{ $unidad->nombre_singular }}?"
-                                class="icon-button {{ $unidad->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                                title="{{ $unidad->activo ? 'Desactivar unidad' : 'Activar unidad' }}"
-                                aria-label="{{ $unidad->activo ? 'Desactivar' : 'Activar' }} unidad {{ $unidad->nombre_singular }}"><x-icon name="power" /></button>
+                            <x-status-toggle :id="$unidad->id" :active="(bool) $unidad->activo" label="unidad" :record="$unidad->nombre_singular" />
                         @endif
                     </div>
                 </td>

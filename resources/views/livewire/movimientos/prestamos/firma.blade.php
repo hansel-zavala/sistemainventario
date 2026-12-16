@@ -26,8 +26,11 @@
             @error('confirmarFirma') <p id="confirmacion-error" role="alert" class="text-red-700">{{ $message }}</p> @enderror
         </div>
         <footer class="flex flex-wrap items-center gap-3 border-t border-line p-5 text-sm">
-            <button type="button" wire:click="cancelarReserva" wire:loading.attr="disabled" class="min-h-11 text-red-700"
-                wire:confirm="¿Cancelar la reserva y liberar todos los artículos?">Cancelar reserva</button>
+            <button type="button" wire:loading.attr="disabled" class="min-h-11 text-(--notice-error)" aria-haspopup="dialog"
+                data-record="Préstamo #{{ $firmaId }} · {{ $reserva->persona_recibe }}"
+                x-on:click="$dispatch('confirm-action', { type: 'cancelReservation', record: $el.dataset.record, run: () => $wire.cancelarReserva() })">
+                Cancelar reserva
+            </button>
             <button type="button" x-ref="cerrar" wire:click="cerrarFirma" wire:loading.attr="disabled" class="secondary-button ml-auto">Continuar después</button>
             <button type="submit" wire:loading.attr="disabled" class="primary-button">Activar préstamo</button>
         </footer>

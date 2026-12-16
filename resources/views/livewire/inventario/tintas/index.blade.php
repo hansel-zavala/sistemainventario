@@ -136,11 +136,7 @@
                                 title="Editar tinta" aria-label="Editar tinta {{ $tinta->nombre }}"><x-icon name="edit" /></button>
                         @endif
                         @if (auth()->user()->can($tinta->activo ? 'inventario.tintas.desactivar' : 'inventario.tintas.activar'))
-                            <button type="button" wire:click.stop="cambiarEstado({{ $tinta->id }})" wire:loading.attr="disabled"
-                                wire:confirm="¿Desea {{ $tinta->activo ? 'desactivar' : 'activar' }} la tinta {{ $tinta->nombre }}?"
-                                class="icon-button {{ $tinta->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                                title="{{ $tinta->activo ? 'Desactivar tinta' : 'Activar tinta' }}"
-                                aria-label="{{ $tinta->activo ? 'Desactivar' : 'Activar' }} tinta {{ $tinta->nombre }}"><x-icon name="power" /></button>
+                            <x-status-toggle :id="$tinta->id" :active="(bool) $tinta->activo" label="tinta" :record="$tinta->nombre" />
                         @endif
                     </div>
                 </td>

@@ -190,11 +190,7 @@
                                 title="Editar insumo" aria-label="Editar insumo {{ $insumo->nombre }}"><x-icon name="edit" /></button>
                         @endif
                         @if (auth()->user()->can($insumo->activo ? 'inventario.insumos.desactivar' : 'inventario.insumos.activar'))
-                            <button type="button" wire:click.stop="cambiarEstado({{ $insumo->id }})" wire:loading.attr="disabled"
-                                wire:confirm="¿Desea {{ $insumo->activo ? 'desactivar' : 'activar' }} el insumo {{ $insumo->nombre }}?"
-                                class="icon-button {{ $insumo->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                                title="{{ $insumo->activo ? 'Desactivar insumo' : 'Activar insumo' }}"
-                                aria-label="{{ $insumo->activo ? 'Desactivar' : 'Activar' }} insumo {{ $insumo->nombre }}"><x-icon name="power" /></button>
+                            <x-status-toggle :id="$insumo->id" :active="(bool) $insumo->activo" label="insumo" :record="$insumo->nombre" />
                         @endif
                     </div>
 

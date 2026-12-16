@@ -10,6 +10,7 @@ use App\Models\IngresoTaller;
 use App\Models\Marca;
 use App\Models\TipoEquipo;
 use App\Services\CatalogoPermisos;
+use App\Services\ConfirmarCambioEstado;
 use App\Services\EquiposTable;
 use App\Services\HistorialMovimientosTable;
 use App\Services\MovimientosTable;
@@ -183,15 +184,15 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function cambiarEstado(int $id): void
+    public function cambiarEstado(int $id, bool $activoEsperado): void
     {
         abort_unless(Auth::user()?->activo, 403);
-        $this->resetValidation('estadoEquipo');
+        $this->resetValidation(['estadoRegistro', 'estadoEquipo']);
 
-        DB::transaction(function () use ($id): void {
+        DB::transaction(function () use ($id, $activoEsperado): void {
             $equipo = Equipo::query()->whereKey($id)->lockForUpdate()->firstOrFail();
             $anterior = (bool) $equipo->activo;
-            Gate::authorize($anterior ? 'inventario.equipos.desactivar' : 'inventario.equipos.activar');
+            ConfirmarCambioEstado::verificar('inventario.equipos', $anterior, $activoEsperado);
 
             if ($anterior && $equipo->prestamos()->where('estado', 'prestado')->exists()) {
                 throw ValidationException::withMessages([

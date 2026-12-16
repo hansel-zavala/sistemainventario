@@ -4,6 +4,7 @@ namespace App\Livewire\Catalogos\TiposEquipo;
 
 use App\Models\Categoria;
 use App\Models\TipoEquipo;
+use App\Services\ConfirmarCambioEstado;
 use App\Services\RegistrarAuditoria;
 use App\Services\TiposEquipoTable;
 use Illuminate\Support\Facades\Auth;
@@ -290,9 +291,10 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function cambiarEstado(int $id): void
+    public function cambiarEstado(int $id, bool $activoEsperado): void
     {
-        $nuevoEstado = DB::transaction(function () use ($id) {
+        $this->resetValidation('estadoRegistro');
+        $nuevoEstado = DB::transaction(function () use ($id, $activoEsperado) {
 
             /* Obtener y bloquear el registro. */
 
@@ -302,7 +304,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $tipoEquipo->activo;
-            Gate::authorize($estadoAnterior ? 'catalogos.tipos-equipo.desactivar' : 'catalogos.tipos-equipo.activar');
+            ConfirmarCambioEstado::verificar('catalogos.tipos-equipo', $estadoAnterior, $activoEsperado);
             $nuevoEstado = ! $estadoAnterior;
 
             /* Actualizar estado. */

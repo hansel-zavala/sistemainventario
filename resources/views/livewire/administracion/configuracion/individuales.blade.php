@@ -17,8 +17,13 @@
             'ejemplo' => 'Nombre o correo', 'objeto' => 'usuarios', 'opciones' => $filtrosUsuarios, 'limpiar' => 'limpiarUsuarios',
         ])
         @forelse ($usuarios as $usuario)
-            <button type="button" wire:key="usuario-{{ $usuario->id }}" wire:click="seleccionarUsuario({{ $usuario->id }})"
-                @if ($cambios) wire:confirm="Hay cambios pendientes. ¿Descartarlos y cambiar de usuario?" @endif
+            <button type="button" wire:key="usuario-{{ $usuario->id }}"
+                @if ($cambios)
+                    aria-haspopup="dialog" data-record="Cambiar a {{ $usuario->name }}"
+                    x-on:click="$dispatch('confirm-action', { type: 'discard', record: $el.dataset.record, run: () => $wire.seleccionarUsuario({{ $usuario->id }}) })"
+                @else
+                    wire:click="seleccionarUsuario({{ $usuario->id }})"
+                @endif
                 aria-pressed="{{ $usuarioId === $usuario->id ? 'true' : 'false' }}" @disabled($usuarioId === $usuario->id)
                 class="block w-full cursor-pointer rounded-xl border border-line p-3 text-left enabled:hover:bg-canvas aria-pressed:cursor-default aria-pressed:border-accent aria-pressed:bg-accent-soft">
                 @include('livewire.administracion.configuracion.usuario', ['persona' => $usuario, 'ficha' => false])

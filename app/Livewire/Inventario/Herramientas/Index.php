@@ -9,6 +9,7 @@ use App\Models\Marca;
 use App\Models\PrestamoDetalle;
 use App\Models\UnidadMedida;
 use App\Services\CatalogoPermisos;
+use App\Services\ConfirmarCambioEstado;
 use App\Services\HerramientasTable;
 use App\Services\HistorialMovimientosTable;
 use App\Services\MovimientosTable;
@@ -839,9 +840,10 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function cambiarEstado(int $id): void
+    public function cambiarEstado(int $id, bool $activoEsperado): void
     {
-        DB::transaction(function () use ($id) {
+        $this->resetValidation(['estadoRegistro', 'estadoHerramienta']);
+        DB::transaction(function () use ($id, $activoEsperado) {
 
             $herramienta = Herramienta::query()
                 ->whereKey($id)
@@ -849,7 +851,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $herramienta->activo;
-            Gate::authorize($estadoAnterior ? 'inventario.herramientas.desactivar' : 'inventario.herramientas.activar');
+            ConfirmarCambioEstado::verificar('inventario.herramientas', $estadoAnterior, $activoEsperado);
 
             $nuevoEstado = ! $estadoAnterior;
 

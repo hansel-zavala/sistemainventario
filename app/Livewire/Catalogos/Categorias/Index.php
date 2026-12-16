@@ -4,6 +4,7 @@ namespace App\Livewire\Catalogos\Categorias;
 
 use App\Models\Categoria;
 use App\Services\CategoriasTable;
+use App\Services\ConfirmarCambioEstado;
 use App\Services\RegistrarAuditoria;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -290,9 +291,10 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function cambiarEstado(int $id): void
+    public function cambiarEstado(int $id, bool $activoEsperado): void
     {
-        $nuevoEstado = DB::transaction(function () use ($id) {
+        $this->resetValidation('estadoRegistro');
+        $nuevoEstado = DB::transaction(function () use ($id, $activoEsperado) {
 
             /* Obtener y bloquear la categoría. */
             $categoria = Categoria::query()
@@ -301,7 +303,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $categoria->activo;
-            Gate::authorize($estadoAnterior ? 'catalogos.categorias.desactivar' : 'catalogos.categorias.activar');
+            ConfirmarCambioEstado::verificar('catalogos.categorias', $estadoAnterior, $activoEsperado);
             $nuevoEstado = ! $estadoAnterior;
 
             /* Actualizar el estado. */

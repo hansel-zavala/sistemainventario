@@ -139,7 +139,7 @@ class HerramientasTableTest extends TestCase
         RegistrarAuditoria::guardarActualizacion($other->fill(['activo' => false]));
 
         Livewire::actingAs($user)->test(Index::class)
-            ->call('cambiarEstado', $tool->id)
+            ->call('cambiarEstado', $tool->id, false)
             ->call('verHerramienta', $tool->id)
             ->assertViewHas('movimientosHerramienta', fn ($movimientos): bool => $movimientos->total() === 11 && $movimientos->pluck('tipo')->all() === [
                 'activacion', 'desactivacion', 'actualizacion', 'devolucion', 'devolucion', 'prestamo', 'prestamo', 'salida', 'entrada', 'entrada',
@@ -195,13 +195,13 @@ class HerramientasTableTest extends TestCase
         $this->loan($tool, 2, 1);
 
         $component = Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
-            ->call('cambiarEstado', $tool->id)->assertHasErrors('estadoHerramienta');
+            ->call('cambiarEstado', $tool->id, true)->assertHasErrors('estadoHerramienta');
         $this->assertTrue($tool->fresh()->activo);
         PrestamoDetalle::query()->update(['cantidad_devuelta' => 2, 'estado' => 'devuelto']);
-        $component->call('cambiarEstado', $tool->id);
+        $component->call('cambiarEstado', $tool->id, true)->assertHasNoErrors();
         $this->assertFalse($tool->fresh()->activo);
         $this->assertDatabaseHas('auditorias', ['modelo' => Herramienta::class, 'registro_id' => $tool->id, 'accion' => 'desactivacion']);
-        $component->call('cambiarEstado', $tool->id);
+        $component->call('cambiarEstado', $tool->id, false);
         $this->assertTrue($tool->fresh()->activo);
         $this->assertDatabaseHas('auditorias', ['modelo' => Herramienta::class, 'registro_id' => $tool->id, 'accion' => 'activacion']);
     }

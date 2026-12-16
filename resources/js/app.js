@@ -1,8 +1,12 @@
 import './navigation';
 import './searchable-select';
 import { toastStack } from './toast-stack';
+import { confirmationDialog } from './confirmation-dialog';
 
-document.addEventListener('alpine:init', () => window.Alpine.data('toastStack', toastStack));
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('toastStack', toastStack);
+    window.Alpine.data('confirmationDialog', confirmationDialog);
+});
 
 document.querySelectorAll('[data-password-toggle]').forEach((button) => {
     const input = document.getElementById(button.getAttribute('aria-controls'));

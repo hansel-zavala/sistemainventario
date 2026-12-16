@@ -79,7 +79,8 @@ class InterfacesPermisosTest extends TestCase
             ->assertSet('cambios', [self::EXPORTAR => false])
             ->assertSee('Parcial')->call('cancelar')->assertSet('cambios', [])
             ->call('alternar', self::EXPORTAR)->call('revisar')
-            ->assertSee('Usuarios afectados (1)')->assertSee('Confirmar y guardar')->assertNotDispatched('toast');
+            ->assertSee('Usuarios afectados (1)')->assertSet('confirmacion', 'guardar')
+            ->assertSeeHtml('aria-labelledby="permisos-title"')->assertNotDispatched('toast');
         $this->assertTrue($tecnico->fresh()->can(self::EXPORTAR));
         $editor->call('cerrarConfirmacion')->call('revisar')->call('confirmar')
             ->assertHasNoErrors()->assertSet('cambios', [])
@@ -159,7 +160,8 @@ class InterfacesPermisosTest extends TestCase
         $this->assertFalse($primero->fresh()->can(self::EXPORTAR));
         $editor->call('confirmar')->assertHasNoErrors()->assertDispatched('toast', type: 'success')->set('filtro', 'individuales')
             ->assertSee('Permiso individual')->set('adicionales', 'con')->assertDontSee($segundo->email)
-            ->call('revisarRestablecimiento')->assertSee('Confirmar restablecimiento');
+            ->call('revisarRestablecimiento')->assertSet('confirmacion', 'restablecer')
+            ->assertSeeHtml('aria-labelledby="permisos-title"');
         $this->assertTrue($primero->fresh()->can(self::EXPORTAR));
         $this->assertFalse($segundo->fresh()->can(self::EXPORTAR));
         $editor->call('confirmar')->assertHasNoErrors()->assertSee('No se encontraron usuarios.');

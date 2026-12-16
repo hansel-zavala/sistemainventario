@@ -3,6 +3,7 @@
 namespace App\Livewire\Catalogos\Departamentos;
 
 use App\Models\Departamento;
+use App\Services\ConfirmarCambioEstado;
 use App\Services\DepartamentosTable;
 use App\Services\RegistrarAuditoria;
 use Illuminate\Support\Facades\Auth;
@@ -278,9 +279,10 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function cambiarEstado(int $id): void
+    public function cambiarEstado(int $id, bool $activoEsperado): void
     {
-        $nuevoEstado = DB::transaction(function () use ($id) {
+        $this->resetValidation('estadoRegistro');
+        $nuevoEstado = DB::transaction(function () use ($id, $activoEsperado) {
 
             /* Obtener y bloquear el departamento */
 
@@ -290,7 +292,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $departamento->activo;
-            Gate::authorize($estadoAnterior ? 'catalogos.departamentos.desactivar' : 'catalogos.departamentos.activar');
+            ConfirmarCambioEstado::verificar('catalogos.departamentos', $estadoAnterior, $activoEsperado);
             $nuevoEstado = ! $estadoAnterior;
 
             /* Actualizar estado */

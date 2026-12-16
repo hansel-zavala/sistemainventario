@@ -13,8 +13,13 @@
     <x-slot:lista>
         <h2 class="px-1 text-base font-semibold">Roles del sistema</h2>
         @foreach ($roles as $id => $datos)
-            <button type="button" wire:key="rol-{{ $id }}" wire:click="seleccionarRol('{{ $id }}')"
-                @if ($cambios) wire:confirm="Hay cambios pendientes. ¿Descartarlos y cambiar de rol?" @endif
+            <button type="button" wire:key="rol-{{ $id }}"
+                @if ($cambios)
+                    aria-haspopup="dialog" data-record="Cambiar a {{ $datos['nombre'] }}"
+                    x-on:click="$dispatch('confirm-action', { type: 'discard', record: $el.dataset.record, run: () => $wire.seleccionarRol(@js($id)) })"
+                @else
+                    wire:click="seleccionarRol('{{ $id }}')"
+                @endif
                 aria-pressed="{{ $rol === $id ? 'true' : 'false' }}" @disabled($rol === $id)
                 class="block w-full cursor-pointer space-y-2 rounded-xl border border-line p-3 text-left enabled:hover:bg-canvas aria-pressed:cursor-default aria-pressed:border-accent aria-pressed:bg-accent-soft">
                 <span class="flex items-center gap-2 text-sm font-semibold">

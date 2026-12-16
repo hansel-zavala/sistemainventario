@@ -5,6 +5,7 @@ namespace App\Livewire\Catalogos\Marcas;
 use App\Models\Categoria;
 use App\Models\Marca;
 use App\Services\CategoriasTable;
+use App\Services\ConfirmarCambioEstado;
 use App\Services\MarcasTable;
 use App\Services\RegistrarAuditoria;
 use Illuminate\Support\Facades\Auth;
@@ -294,9 +295,10 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function cambiarEstado(int $id): void
+    public function cambiarEstado(int $id, bool $activoEsperado): void
     {
-        $nuevoEstado = DB::transaction(function () use ($id) {
+        $this->resetValidation('estadoRegistro');
+        $nuevoEstado = DB::transaction(function () use ($id, $activoEsperado) {
 
             $marca = Marca::query()
                 ->whereKey($id)
@@ -304,7 +306,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $marca->activo;
-            Gate::authorize($estadoAnterior ? 'catalogos.marcas.desactivar' : 'catalogos.marcas.activar');
+            ConfirmarCambioEstado::verificar('catalogos.marcas', $estadoAnterior, $activoEsperado);
             $nuevoEstado = ! $estadoAnterior;
 
             $marca->update([

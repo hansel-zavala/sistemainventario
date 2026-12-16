@@ -6,6 +6,7 @@ use App\Models\Categoria;
 use App\Models\Marca;
 use App\Models\Tinta;
 use App\Services\CatalogoPermisos;
+use App\Services\ConfirmarCambioEstado;
 use App\Services\HistorialMovimientosTable;
 use App\Services\MovimientosTable;
 use App\Services\RegistrarAperturaInventario;
@@ -596,9 +597,10 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function cambiarEstado(int $id): void
+    public function cambiarEstado(int $id, bool $activoEsperado): void
     {
-        $nuevoEstado = DB::transaction(function () use ($id) {
+        $this->resetValidation('estadoRegistro');
+        $nuevoEstado = DB::transaction(function () use ($id, $activoEsperado) {
 
             /* Obtener y bloquear la tinta */
 
@@ -608,7 +610,7 @@ class Index extends Component
                 ->firstOrFail();
 
             $estadoAnterior = (bool) $tinta->activo;
-            Gate::authorize($estadoAnterior ? 'inventario.tintas.desactivar' : 'inventario.tintas.activar');
+            ConfirmarCambioEstado::verificar('inventario.tintas', $estadoAnterior, $activoEsperado);
 
             $nuevoEstado = ! $estadoAnterior;
 

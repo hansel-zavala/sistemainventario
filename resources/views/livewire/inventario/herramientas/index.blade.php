@@ -281,11 +281,7 @@
                                 title="Editar herramienta" aria-label="Editar herramienta {{ $herramienta->nombre }}"><x-icon name="edit" /></button>
                         @endif
                         @if (auth()->user()->can($herramienta->activo ? 'inventario.herramientas.desactivar' : 'inventario.herramientas.activar'))
-                            <button type="button" wire:click.stop="cambiarEstado({{ $herramienta->id }})" wire:loading.attr="disabled"
-                                wire:confirm="¿Desea {{ $herramienta->activo ? 'desactivar' : 'activar' }} la herramienta {{ $herramienta->nombre }}?"
-                                class="icon-button {{ $herramienta->activo ? 'text-red-600' : 'text-green-700' }} disabled:opacity-50"
-                                title="{{ $herramienta->activo ? 'Desactivar herramienta' : 'Activar herramienta' }}"
-                                aria-label="{{ $herramienta->activo ? 'Desactivar' : 'Activar' }} herramienta {{ $herramienta->nombre }}"><x-icon name="power" /></button>
+                            <x-status-toggle :id="$herramienta->id" :active="(bool) $herramienta->activo" label="herramienta" :record="$herramienta->nombre" />
                         @endif
                     </div>
 
