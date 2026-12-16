@@ -32,6 +32,7 @@
             <button type="button" autofocus x-ref="cancel" x-on:click="finish(false)" :disabled="busy"
                 class="secondary-button rounded-full disabled:opacity-60" x-text="variant.label ? 'Cancelar' : 'Entendido'"></button>
             <button type="button" x-show="variant.label" x-on:click="finish(true)" :disabled="busy || !!error"
+                :aria-label="busy ? 'Procesando…' : variant.label"
                 class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-(--tone) px-5 py-2 text-sm font-semibold text-surface hover:brightness-95 disabled:cursor-wait disabled:opacity-60">
                 <span x-show="busy" aria-hidden="true" class="size-4 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"></span>
                 <span role="status" x-text="busy ? 'Procesando…' : variant.label"></span>

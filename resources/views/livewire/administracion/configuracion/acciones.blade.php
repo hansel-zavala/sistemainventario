@@ -23,7 +23,26 @@
     @endif
 </div>
 
-@if ($confirmacion)
+@if ($confirmacion === 'dependencias')
+    @php
+        $catalogo = \App\Services\CatalogoPermisos::todos();
+        $solicitados = array_map(fn ($clave) => '«'.$catalogo[$clave]['nombre'].'» en '.$catalogo[$clave]['modulo'], $retiro['solicitados']);
+    @endphp
+    <x-confirmation-dialog id="dependencias" type="disablePermissions" wire:key="confirmacion-dependencias">
+        <p>
+            Para desactivar <strong>{{ implode(', ', $solicitados) }}</strong>,
+            también debes desactivar {{ count($retiro['dependientes']) === 1 ? 'este permiso' : 'estos permisos' }}:
+        </p>
+        <ul class="divide-y divide-line rounded-xl border border-line bg-canvas px-3">
+            @foreach ($retiro['dependientes'] as $clave)
+                <li wire:key="dependiente-{{ $clave }}" class="py-2">
+                    <strong>{{ $catalogo[$clave]['nombre'] }}</strong> · {{ $catalogo[$clave]['modulo'] }}
+                </li>
+            @endforeach
+        </ul>
+        <p class="text-muted">Los cambios para <strong>{{ $destino }}</strong> quedarán pendientes hasta que los guardes.</p>
+    </x-confirmation-dialog>
+@elseif ($confirmacion)
     @php
         $restablecer = $confirmacion === 'restablecer';
         $resumen = $restablecer ? array_fill_keys($estado['directos'], false) : $cambios;

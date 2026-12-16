@@ -26,6 +26,10 @@ abstract class EditorPermisos extends Component
     #[Locked]
     public array $cambios = [];
 
+    /** @var array{solicitados: list<string>, dependientes: list<string>}|null */
+    #[Locked]
+    public ?array $retiro = null;
+
     #[Locked]
     public string $confirmacion = '';
 
@@ -51,7 +55,7 @@ abstract class EditorPermisos extends Component
     {
         $estado = $this->estado();
         abort_unless(in_array($clave, $estado['editables'], true), 403);
-        $this->marcar($clave, ! $this->habilitado($clave, $estado), $estado);
+        $this->cambiarSeleccion([$clave], ! $this->habilitado($clave, $estado), $estado);
     }
 
     public function alternarGrupo(string $prefijo): void
@@ -60,9 +64,60 @@ abstract class EditorPermisos extends Component
         $grupo = $this->grupos($estado)[$prefijo] ?? null;
         abort_unless($grupo && $grupo['editables'] !== [], 403);
 
-        foreach ($grupo['editables'] as $clave) {
-            $this->marcar($clave, ! $grupo['activo'], $estado);
+        $this->cambiarSeleccion($grupo['editables'], ! $grupo['activo'], $estado);
+    }
+
+    /**
+     * @param  list<string>  $claves
+     * @param  array<string, mixed>  $estado
+     */
+    private function cambiarSeleccion(array $claves, bool $activar, array $estado): void
+    {
+        $this->cerrarConfirmacion();
+        $this->resetValidation();
+        if (! $activar && $this->revisarDependencias($claves, $estado)) {
+            return;
         }
+
+        foreach ($claves as $clave) {
+            $this->marcar($clave, $activar, $estado);
+        }
+    }
+
+    /**
+     * @param  list<string>  $solicitados
+     * @param  array<string, mixed>  $estado
+     */
+    private function revisarDependencias(array $solicitados, array $estado): bool
+    {
+        $afectados = $solicitados;
+        $catalogo = CatalogoPermisos::todos();
+        do {
+            $cantidad = count($afectados);
+            foreach ($catalogo as $clave => $permiso) {
+                if (! in_array($clave, $afectados, true) && $this->habilitado($clave, $estado)
+                    && array_intersect($permiso['requiere'], $afectados) !== []) {
+                    $afectados[] = $clave;
+                }
+            }
+        } while (count($afectados) > $cantidad);
+
+        $dependientes = array_values(array_diff($afectados, $solicitados));
+        if ($dependientes === []) {
+            return false;
+        }
+        if (array_diff($afectados, $estado['editables']) !== []) {
+            $this->dispatch('toast', type: 'warning', title: 'No se puede desactivar',
+                message: 'Hay permisos dependientes que no puedes modificar desde este editor.');
+
+            return true;
+        }
+
+        $this->retiro = compact('solicitados', 'dependientes');
+        $this->version = $this->huella($estado);
+        $this->confirmacion = 'dependencias';
+
+        return true;
     }
 
     public function desplegar(string $prefijo): void
@@ -107,7 +162,7 @@ abstract class EditorPermisos extends Component
 
     public function cerrarConfirmacion(): void
     {
-        $this->reset('confirmacion', 'version');
+        $this->reset('confirmacion', 'version', 'retiro');
     }
 
     public function revisar(): void
@@ -116,6 +171,10 @@ abstract class EditorPermisos extends Component
         $estado = $this->estado();
         abort_if(array_diff(array_keys($this->cambios), $estado['editables']) !== [], 403);
         $this->resetValidation();
+        $retiros = array_keys($this->cambios, false, true);
+        if ($retiros !== [] && $this->revisarDependencias($retiros, $estado)) {
+            return;
+        }
         $this->version = $this->huella($estado);
         $this->confirmacion = 'guardar';
     }
@@ -124,6 +183,24 @@ abstract class EditorPermisos extends Component
     {
         abort_if($this->confirmacion === '', 403);
         try {
+            if ($this->confirmacion === 'dependencias') {
+                $estado = $this->estado();
+                if ($this->version !== $this->huella($estado)) {
+                    $this->dispatch('toast', type: 'warning', title: 'Los accesos cambiaron',
+                        message: 'Revisa los permisos actuales antes de volver a desactivarlos.');
+
+                    return;
+                }
+
+                $claves = [...$this->retiro['solicitados'], ...$this->retiro['dependientes']];
+                abort_if(array_diff($claves, $estado['editables']) !== [], 403);
+                foreach ($claves as $clave) {
+                    $this->marcar($clave, false, $estado);
+                }
+
+                return;
+            }
+
             DB::transaction(function (): void {
                 ProtegerSuperadministrador::bloquearRol();
                 if ($this->version !== $this->huella($this->estado())) {
@@ -162,8 +239,6 @@ abstract class EditorPermisos extends Component
     /** @param array<string, mixed> $estado */
     private function marcar(string $clave, bool $activo, array $estado): void
     {
-        $this->cerrarConfirmacion();
-        $this->resetValidation();
         if (in_array($clave, $estado['directos'] ?? $estado['habilitados'], true) === $activo) {
             unset($this->cambios[$clave]);
 

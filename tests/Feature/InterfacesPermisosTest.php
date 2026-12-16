@@ -99,15 +99,64 @@ class InterfacesPermisosTest extends TestCase
             ->assertSee('Heredado del rol')->call('alternar', self::VER)->assertForbidden();
     }
 
-    public function test_el_editor_conserva_el_borrador_si_se_retira_un_requisito(): void
+    public function test_cancelar_el_aviso_conserva_el_borrador_y_los_permisos_dependientes(): void
     {
         Livewire::actingAs($this->superadmin)->test(Roles::class)
-            ->call('alternar', self::VER)->call('revisar')->call('confirmar')
-            ->assertHasErrors('permisos')->assertSee('requiere «Consultar» en Equipos tecnológicos')
-            ->assertSet('cambios', [self::VER => false])
-            ->call('alternar', self::VER)->assertSet('cambios', [])->assertHasNoErrors();
+            ->call('alternar', self::EXPORTAR)
+            ->call('alternar', self::VER)->assertSet('confirmacion', 'dependencias')
+            ->assertSee('«Consultar» en Equipos tecnológicos')->assertSee('Ver detalle')
+            ->assertSet('cambios', [self::EXPORTAR => false])
+            ->call('cerrarConfirmacion')->assertSet('retiro', null)
+            ->assertSet('cambios', [self::EXPORTAR => false])->assertHasNoErrors();
 
         $this->assertContains(self::VER, app(AdministrarPermisos::class)->consultarRol(User::ROL_ADMINISTRADOR)['habilitados']);
+    }
+
+    public function test_aceptar_incluye_dependencias_ocultas_y_de_taller_solo_al_guardar(): void
+    {
+        $servicio = app(AdministrarPermisos::class);
+        $editor = Livewire::actingAs($this->superadmin)->test(Roles::class)
+            ->set('modulo', 'inventario.equipos')->set('buscar', 'Consultar')
+            ->call('alternar', self::VER)->assertSet('confirmacion', 'dependencias')
+            ->assertSee('Dar de alta equipo')->assertSet('cambios', [])
+            ->call('confirmar')->assertSet('confirmacion', '')->assertNotDispatched('toast', type: 'success')
+            ->assertSet('cambios', fn (array $cambios): bool => isset($cambios[self::VER], $cambios[self::EXPORTAR], $cambios['inventario.equipos.historial'], $cambios['taller.ingresos.dar-alta-equipo']));
+
+        $this->assertContains(self::VER, $servicio->consultarRol(User::ROL_ADMINISTRADOR)['habilitados']);
+        $editor->call('revisar')->assertSet('confirmacion', 'guardar')
+            ->call('confirmar')->assertHasNoErrors()->assertDispatched('toast', type: 'success');
+        $actuales = $servicio->consultarRol(User::ROL_ADMINISTRADOR)['habilitados'];
+        $this->assertNotContains(self::VER, $actuales);
+        $this->assertNotContains('taller.ingresos.dar-alta-equipo', $actuales);
+        $this->assertContains('taller.ingresos.ver', $actuales);
+    }
+
+    public function test_un_grupo_filtrado_no_omite_dependencias_y_rechaza_una_confirmacion_obsoleta(): void
+    {
+        $editor = Livewire::actingAs($this->superadmin)->test(Roles::class)
+            ->set('buscar', 'inventario.equipos.detalle')->call('alternarGrupo', 'inventario.equipos')
+            ->assertSet('retiro.dependientes', ['inventario.equipos.historial']);
+        app(AdministrarPermisos::class)->actualizarRol(User::ROL_ADMINISTRADOR, [], [self::EXPORTAR]);
+        $editor->call('confirmar')->assertDispatched('toast', type: 'warning')
+            ->assertSet('cambios', [])->assertSet('retiro', null);
+    }
+
+    public function test_el_retiro_individual_conserva_los_permisos_heredados(): void
+    {
+        $usuario = $this->cuenta(User::ROL_TECNICO);
+        $this->actingAs($this->superadmin);
+        $directos = ['inventario.equipos.detalle', 'inventario.equipos.historial'];
+        $servicio = app(AdministrarPermisos::class);
+        $servicio->actualizarRol(User::ROL_TECNICO, [], $directos);
+        $servicio->actualizarUsuario($usuario->id, $directos, []);
+
+        Livewire::test(Individuales::class)->call('alternar', $directos[0])
+            ->assertSet('confirmacion', 'dependencias')->call('confirmar')
+            ->assertSet('cambios', array_fill_keys($directos, false))
+            ->call('revisar')->call('confirmar')->assertHasNoErrors();
+
+        $this->assertSame([], $servicio->consultarUsuario($usuario->id)['directos']);
+        $this->assertTrue($usuario->fresh()->can(self::VER));
     }
 
     public function test_revocar_la_delegacion_antes_de_confirmar_impide_el_guardado(): void
