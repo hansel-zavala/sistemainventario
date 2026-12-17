@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Catalogos\Departamentos;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Departamento;
 use App\Services\ConfirmarCambioEstado;
 use App\Services\DepartamentosTable;
@@ -17,6 +18,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     public const COLUMNS = DepartamentosTable::COLUMNS;
@@ -179,7 +181,7 @@ class Index extends Component
         if ($this->departamentoId === null && ! $this->activoDepartamento) {
             Gate::authorize('catalogos.departamentos.desactivar');
         }
-        $this->validate();
+        $this->validarFormulario();
 
         $nombreNormalizado = trim($this->nombre);
         $siglaNormalizada = trim($this->sigla);
@@ -268,11 +270,9 @@ class Index extends Component
             return;
         }
 
-        session()->flash(
-            'mensaje',
-            $esCreacion
-                ? 'Departamento creado correctamente.'
-                : 'Departamento actualizado correctamente.'
+        $this->notificarExito(
+            $esCreacion ? 'Registro creado' : 'Cambios guardados',
+            $esCreacion ? 'Departamento creado correctamente.' : 'Departamento actualizado correctamente.'
         );
 
         $this->cerrarModal();
@@ -312,11 +312,9 @@ class Index extends Component
             return $nuevoEstado;
         }, 3);
 
-        session()->flash(
-            'mensaje',
-            $nuevoEstado
-                ? 'Departamento activado correctamente.'
-                : 'Departamento desactivado correctamente.'
+        $this->notificarExito(
+            'Estado actualizado',
+            $nuevoEstado ? 'Departamento activado correctamente.' : 'Departamento desactivado correctamente.'
         );
     }
 

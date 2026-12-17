@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Inventario\Tintas;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Categoria;
 use App\Models\Marca;
 use App\Models\Tinta;
@@ -28,6 +29,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     public string $desde = '';
@@ -249,7 +251,7 @@ class Index extends Component
         abort_unless(Auth::user()?->activo && $this->mostrarModal && $this->mostrarModalCatalogo, 403);
 
         $this->nuevoNombreCatalogo = trim($this->nuevoNombreCatalogo);
-        $this->validate(['nuevoNombreCatalogo' => ['required', 'string', 'max:100']], [], ['nuevoNombreCatalogo' => 'nombre de la marca']);
+        $this->validarFormulario(['nuevoNombreCatalogo' => ['required', 'string', 'max:100']], [], ['nuevoNombreCatalogo' => 'nombre de la marca']);
         $nombre = $this->nuevoNombreCatalogo;
         $mensajeDuplicado = 'Ya existe una marca con este nombre.';
 
@@ -276,7 +278,7 @@ class Index extends Component
         $this->marcaId = (string) $marca->id;
         $this->resetValidation('marcaId');
         $this->cerrarModalCatalogo();
-        session()->flash('mensajeCatalogo', 'Marca creada y seleccionada correctamente.');
+        $this->notificarCatalogo('marca');
     }
 
     private function categoriaImpresionActiva(bool $bloquear = false): ?Categoria
@@ -426,7 +428,7 @@ class Index extends Component
         if ($this->tintaId === null && ! $this->activoTinta) {
             Gate::authorize('inventario.tintas.desactivar');
         }
-        $this->validate();
+        $this->validarFormulario();
 
         $esCreacion = $this->tintaId === null;
 
@@ -586,11 +588,9 @@ class Index extends Component
             }
         }, 3);
 
-        session()->flash(
-            'mensaje',
-            $esCreacion
-                ? 'Tinta registrada correctamente.'
-                : 'Tinta actualizada correctamente.'
+        $this->notificarExito(
+            $esCreacion ? 'Registro creado' : 'Cambios guardados',
+            $esCreacion ? 'Tinta registrada correctamente.' : 'Tinta actualizada correctamente.'
         );
 
         $this->cerrarModal();
@@ -631,11 +631,9 @@ class Index extends Component
             return $nuevoEstado;
         }, 3);
 
-        session()->flash(
-            'mensaje',
-            $nuevoEstado
-                ? 'Tinta activada correctamente.'
-                : 'Tinta desactivada correctamente.'
+        $this->notificarExito(
+            'Estado actualizado',
+            $nuevoEstado ? 'Tinta activada correctamente.' : 'Tinta desactivada correctamente.'
         );
     }
 

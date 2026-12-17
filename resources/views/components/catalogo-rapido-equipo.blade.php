@@ -38,7 +38,10 @@
         @endunless
         <div class="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
             <button type="button" wire:click="cerrarModalCatalogo" class="secondary-button">Cancelar</button>
-            <button type="submit" wire:loading.attr="disabled" class="primary-button">{{ $vinculable && $vincularExistente ? 'Vincular y seleccionar' : 'Guardar' }}</button>
+            <button type="submit" wire:loading.attr="disabled" class="primary-button">
+                <span wire:loading.remove wire:target="guardarCatalogoRapido">{{ $vinculable && $vincularExistente ? 'Vincular y seleccionar' : 'Guardar' }}</span>
+                <span wire:loading wire:target="guardarCatalogoRapido">Guardando…</span>
+            </button>
         </div>
     </form>
 </dialog>

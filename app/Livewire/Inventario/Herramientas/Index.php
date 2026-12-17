@@ -3,6 +3,7 @@
 namespace App\Livewire\Inventario\Herramientas;
 
 use App\Livewire\Inventario\CatalogosPorCategoria;
+use App\Livewire\NotificaOperaciones;
 use App\Models\Categoria;
 use App\Models\Herramienta;
 use App\Models\Marca;
@@ -30,6 +31,7 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use CatalogosPorCategoria;
+    use NotificaOperaciones;
     use WithPagination;
 
     private const TIPO_CATEGORIA = 'herramienta';
@@ -348,7 +350,7 @@ class Index extends Component
             return;
         }
 
-        $this->validate(
+        $this->validarFormulario(
             $this->rulesCatalogoRapido(),
             $this->messagesCatalogoRapido()
         );
@@ -503,12 +505,8 @@ class Index extends Component
             $this->unidadMedidaId = (string) $unidad->id;
         }
 
+        $this->notificarCatalogo($this->tipoCatalogo);
         $this->cerrarModalCatalogo();
-
-        session()->flash(
-            'mensajeCatalogo',
-            'Registro creado y seleccionado correctamente.'
-        );
     }
 
     private function resetFormulario(): void
@@ -640,7 +638,7 @@ class Index extends Component
         if ($this->herramientaId === null && ! $this->activoHerramienta) {
             Gate::authorize('inventario.herramientas.desactivar');
         }
-        $this->validate();
+        $this->validarFormulario();
 
         $codigo = trim($this->codigoInterno);
 
@@ -829,11 +827,9 @@ class Index extends Component
             }
         }, 3);
 
-        session()->flash(
-            'mensaje',
-            $esCreacion
-                ? 'Herramienta registrada correctamente.'
-                : 'Herramienta actualizada correctamente.'
+        $this->notificarExito(
+            $esCreacion ? 'Registro creado' : 'Cambios guardados',
+            $esCreacion ? 'Herramienta registrada correctamente.' : 'Herramienta actualizada correctamente.'
         );
 
         $this->cerrarModal();
@@ -843,7 +839,7 @@ class Index extends Component
     public function cambiarEstado(int $id, bool $activoEsperado): void
     {
         $this->resetValidation(['estadoRegistro', 'estadoHerramienta']);
-        DB::transaction(function () use ($id, $activoEsperado) {
+        $nuevoEstado = DB::transaction(function () use ($id, $activoEsperado): bool {
 
             $herramienta = Herramienta::query()
                 ->whereKey($id)
@@ -885,13 +881,10 @@ class Index extends Component
                 $nuevoEstado
             );
 
-            session()->flash(
-                'mensaje',
-                $nuevoEstado
-                    ? 'Herramienta activada correctamente.'
-                    : 'Herramienta desactivada correctamente.'
-            );
+            return $nuevoEstado;
         }, 3);
+
+        $this->notificarExito('Estado actualizado', $nuevoEstado ? 'Herramienta activada correctamente.' : 'Herramienta desactivada correctamente.');
     }
 
     public function verHerramienta(int $id): void

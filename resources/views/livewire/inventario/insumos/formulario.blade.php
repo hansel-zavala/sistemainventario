@@ -30,10 +30,6 @@
         </button>
     </header>
 
-    @if (session()->has('mensajeCatalogo'))
-        <p role="status" class="mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('mensajeCatalogo') }}</p>
-    @endif
-
     <form wire:submit="guardarInsumo" class="divide-y divide-line">
         <section aria-labelledby="informacion-insumo" class="py-5">
             <h3 id="informacion-insumo" class="mb-4 flex items-center gap-2 text-sm font-semibold"><x-icon name="audit" class="size-4 text-muted" /> Información general</h3>
@@ -132,7 +128,9 @@
                     class="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full border border-field-border px-4 text-sm font-medium text-ink hover:bg-canvas">Cancelar</button>
                 <button type="submit" wire:loading.attr="disabled" wire:target="guardarInsumo"
                     class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60">
-                    <x-icon name="save" class="size-4" /> {{ $esRegistro ? 'Guardar insumo' : 'Guardar cambios' }}
+                    <x-icon name="save" class="size-4" />
+                    <span wire:loading.remove wire:target="guardarInsumo">{{ $esRegistro ? 'Guardar insumo' : 'Guardar cambios' }}</span>
+                    <span wire:loading wire:target="guardarInsumo">Guardando…</span>
                 </button>
             </div>
         </footer>

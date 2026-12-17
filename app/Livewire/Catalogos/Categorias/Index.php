@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Catalogos\Categorias;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Categoria;
 use App\Services\CategoriasTable;
 use App\Services\ConfirmarCambioEstado;
@@ -17,6 +18,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     public const COLUMNS = CategoriasTable::COLUMNS;
@@ -189,7 +191,7 @@ class Index extends Component
         if ($this->categoriaId === null && ! $this->activoCategoria) {
             Gate::authorize('catalogos.categorias.desactivar');
         }
-        $this->validate();
+        $this->validarFormulario();
 
         $nombreNormalizado = trim($this->nombre);
 
@@ -279,11 +281,9 @@ class Index extends Component
             return;
         }
 
-        session()->flash(
-            'mensaje',
-            $esCreacion
-                ? 'Categoría creada correctamente.'
-                : 'Categoría actualizada correctamente.'
+        $this->notificarExito(
+            $esCreacion ? 'Registro creado' : 'Cambios guardados',
+            $esCreacion ? 'Categoría creada correctamente.' : 'Categoría actualizada correctamente.'
         );
 
         $this->cerrarModal();
@@ -321,11 +321,9 @@ class Index extends Component
             return $nuevoEstado;
         }, 3);
 
-        session()->flash(
-            'mensaje',
-            $nuevoEstado
-                ? 'Categoría activada correctamente.'
-                : 'Categoría desactivada correctamente.'
+        $this->notificarExito(
+            'Estado actualizado',
+            $nuevoEstado ? 'Categoría activada correctamente.' : 'Categoría desactivada correctamente.'
         );
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Catalogos\UnidadesMedida;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\UnidadMedida;
 use App\Services\ConfirmarCambioEstado;
 use App\Services\RegistrarAuditoria;
@@ -17,6 +18,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     public const COLUMNS = UnidadesMedidaTable::COLUMNS;
@@ -201,7 +203,7 @@ class Index extends Component
         if ($this->unidadMedidaId === null && ! $this->activoUnidad) {
             Gate::authorize('catalogos.unidades-medida.desactivar');
         }
-        $this->validate();
+        $this->validarFormulario();
 
         $singular = trim($this->nombreSingular);
         $plural = trim($this->nombrePlural);
@@ -324,11 +326,9 @@ class Index extends Component
             return;
         }
 
-        session()->flash(
-            'mensaje',
-            $esCreacion
-                ? 'Unidad de medida creada correctamente.'
-                : 'Unidad de medida actualizada correctamente.'
+        $this->notificarExito(
+            $esCreacion ? 'Registro creado' : 'Cambios guardados',
+            $esCreacion ? 'Unidad de medida creada correctamente.' : 'Unidad de medida actualizada correctamente.'
         );
 
         $this->cerrarModal();
@@ -365,11 +365,9 @@ class Index extends Component
             return $nuevoEstado;
         }, 3);
 
-        session()->flash(
-            'mensaje',
-            $nuevoEstado
-                ? 'Unidad de medida activada correctamente.'
-                : 'Unidad de medida desactivada correctamente.'
+        $this->notificarExito(
+            'Estado actualizado',
+            $nuevoEstado ? 'Unidad de medida activada correctamente.' : 'Unidad de medida desactivada correctamente.'
         );
     }
 

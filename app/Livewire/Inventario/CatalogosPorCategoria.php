@@ -51,7 +51,7 @@ trait CatalogosPorCategoria
         $modelo = $this->modeloCatalogoVinculable();
         abort_unless($this->mostrarModal && $this->mostrarModalCatalogo && $modelo !== null, 422);
 
-        $this->validate(
+        $this->validarFormulario(
             ['catalogoExistenteId' => ['required', 'integer', 'min:1']],
             ['catalogoExistenteId.*' => 'Seleccione una opción del catálogo.'],
         );
@@ -81,9 +81,8 @@ trait CatalogosPorCategoria
             $this->tipoEquipoId = $opcionId;
         }
 
+        $this->notificarCatalogo($this->tipoCatalogo, true);
         $this->cerrarModalCatalogo();
-
-        session()->flash('mensajeCatalogo', 'Opción vinculada y seleccionada correctamente.');
     }
 
     protected function categoriaActiva(bool $bloquear = false): ?Categoria

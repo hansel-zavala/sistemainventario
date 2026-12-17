@@ -9,6 +9,45 @@ function setup(t) {
 
 const notice = { type: 'success', title: 'Guardado', message: 'Cambios guardados.' };
 
+test('keeps the same stack accessible inside a dialog and returns it to the layout on close', t => {
+    const stack = setup(t);
+    const hooks = new Map();
+    const layout = { append: element => { element.parentElement = layout; } };
+    const dialog = { append: element => { element.parentElement = dialog; } };
+    const root = { parentElement: layout };
+    const events = new EventTarget();
+    let open = true;
+    let position;
+    globalThis.document = Object.assign(events, { querySelectorAll: () => open ? [dialog] : [] });
+    globalThis.window = {
+        Alpine: { mutateDom: callback => callback() },
+        Livewire: { hook(name, callback) {
+            hooks.set(name, callback);
+            return () => hooks.delete(name);
+        } },
+    };
+    t.after(() => {
+        delete globalThis.document;
+        delete globalThis.window;
+    });
+    stack.$root = root;
+    stack.$watch = (_, callback) => { position = callback; };
+    stack.init();
+    stack.notify(notice);
+    position();
+    assert.equal(root.parentElement, dialog);
+    hooks.get('morph')();
+    assert.equal(root.parentElement, layout);
+    hooks.get('morphed')();
+    assert.equal(root.parentElement, dialog);
+    open = false;
+    events.dispatchEvent(new Event('close'));
+    assert.equal(root.parentElement, layout);
+    assert.equal(stack.visible.length, 1);
+    stack.destroy();
+    assert.equal(hooks.size, 0);
+});
+
 test('limits visible notices, ignores duplicates and starts queued timers on display', t => {
     const stack = setup(t);
     for (const message of ['A', 'A', 'B', 'C', 'D', 'D']) stack.notify({ ...notice, message });

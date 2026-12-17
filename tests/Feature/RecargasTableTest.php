@@ -74,6 +74,7 @@ class RecargasTableTest extends TestCase
             ->set('equipoId', (string) $printer->id)->set('detalles.0.tinta_id', (string) $ink->id)
             ->set('detalles.0.porcentaje_antes', '10.5')->set('detalles.0.porcentaje_agregado', '20')
             ->call('guardarRecarga')->assertHasNoErrors()->assertSet('mostrarModal', false)
+            ->assertDispatched('toast', type: 'success', message: 'Recarga de tinta registrada correctamente.')
             ->assertSee('Mostrando 1 de 1 recargas encontradas')
             ->assertSeeHtmlInOrder([
                 '1 tinta', 'Técnico', e($user->name), 'Ver detalle', 'Ocultar',
@@ -82,6 +83,24 @@ class RecargasTableTest extends TestCase
             ->assertDontSeeText('Ver registro completo');
 
         $this->assertDatabaseHas('tintas', ['id' => $ink->id, 'botellas_completas' => 1, 'porcentaje_botella_abierta' => 80]);
+    }
+
+    public function test_insufficient_ink_preserves_the_form_and_warns_without_recording_a_refill(): void
+    {
+        $user = User::factory()->conRol()->create(['activo' => true]);
+        $printer = Equipo::factory()->create();
+        $printer->tipoEquipo->update(['nombre' => 'Impresora']);
+        $ink = Tinta::factory()->create(['botellas_completas' => 0, 'porcentaje_botella_abierta' => 10]);
+
+        Livewire::actingAs($user)->test(Index::class)->call('nuevaRecarga')
+            ->set('equipoId', (string) $printer->id)->set('detalles.0.tinta_id', (string) $ink->id)
+            ->set('detalles.0.porcentaje_antes', '10')->set('detalles.0.porcentaje_agregado', '20')
+            ->call('guardarRecarga')->assertHasErrors('detalles.0.porcentaje_agregado')
+            ->assertSet('mostrarModal', true)->assertNotDispatched('toast', type: 'success')
+            ->assertDispatched('toast', type: 'warning', message: 'No hay suficiente tinta disponible para realizar esta recarga.');
+
+        $this->assertSame(0, RecargaTinta::query()->count());
+        $this->assertDatabaseHas('tintas', ['id' => $ink->id, 'porcentaje_botella_abierta' => 10]);
     }
 
     public function test_refill_preview_warns_when_one_color_exceeds_the_final_level_limit(): void

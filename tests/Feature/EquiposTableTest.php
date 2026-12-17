@@ -155,7 +155,7 @@ class EquiposTableTest extends TestCase
 
         $equipo->update(['activo' => false]);
         $component->call('cambiarEstado', $equipo->id, true)
-            ->assertHasErrors('estadoRegistro')->assertDontSee('Equipo activado correctamente.');
+            ->assertHasErrors('estadoRegistro')->assertNotDispatched('toast');
 
         $this->assertFalse($equipo->fresh()->activo);
         $this->assertDatabaseMissing('auditorias', ['modelo' => Equipo::class, 'registro_id' => $equipo->id, 'accion' => 'activacion']);
@@ -166,7 +166,8 @@ class EquiposTableTest extends TestCase
         $user = User::factory()->conRol()->create(['activo' => true]);
         $equipo = Equipo::factory()->create();
         $component = Livewire::actingAs($user)->test(Index::class)->call('cambiarEstado', $equipo->id, true)
-            ->assertHasNoErrors()->assertSee('Inactivo');
+            ->assertHasNoErrors()->assertSee('Inactivo')
+            ->assertDispatched('toast', type: 'success', message: 'Equipo desactivado correctamente.');
         $this->assertDatabaseHas('equipos', ['id' => $equipo->id, 'activo' => false]);
         $this->assertDatabaseHas('auditorias', ['modelo' => Equipo::class, 'registro_id' => $equipo->id, 'accion' => 'desactivacion', 'usuario_id' => $user->id]);
         $component->call('cambiarEstado', $equipo->id, false)->assertHasNoErrors()->assertSee('Disponible');

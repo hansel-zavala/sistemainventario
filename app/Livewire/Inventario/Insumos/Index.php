@@ -3,6 +3,7 @@
 namespace App\Livewire\Inventario\Insumos;
 
 use App\Livewire\Inventario\CatalogosPorCategoria;
+use App\Livewire\NotificaOperaciones;
 use App\Models\Categoria;
 use App\Models\Insumo;
 use App\Models\Marca;
@@ -29,6 +30,7 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use CatalogosPorCategoria;
+    use NotificaOperaciones;
     use WithPagination;
 
     private const TIPO_CATEGORIA = 'insumo';
@@ -331,7 +333,7 @@ class Index extends Component
             return;
         }
 
-        $this->validate(
+        $this->validarFormulario(
             $this->rulesCatalogoRapido(),
             $this->messagesCatalogoRapido()
         );
@@ -489,12 +491,8 @@ class Index extends Component
             $this->unidadMedidaId = (string) $unidad->id;
         }
 
+        $this->notificarCatalogo($this->tipoCatalogo);
         $this->cerrarModalCatalogo();
-
-        session()->flash(
-            'mensajeCatalogo',
-            'Registro creado y seleccionado correctamente.'
-        );
     }
 
     private function resetFormulario(): void
@@ -603,7 +601,7 @@ class Index extends Component
         if ($this->insumoId === null && ! $this->activoInsumo) {
             Gate::authorize('inventario.insumos.desactivar');
         }
-        $this->validate();
+        $this->validarFormulario();
 
         $esCreacion = $this->insumoId === null;
 
@@ -716,11 +714,9 @@ class Index extends Component
             }
         }, 3);
 
-        session()->flash(
-            'mensaje',
-            $esCreacion
-                ? 'Insumo registrado correctamente.'
-                : 'Insumo actualizado correctamente.'
+        $this->notificarExito(
+            $esCreacion ? 'Registro creado' : 'Cambios guardados',
+            $esCreacion ? 'Insumo registrado correctamente.' : 'Insumo actualizado correctamente.'
         );
 
         $this->cerrarModal();
@@ -757,11 +753,9 @@ class Index extends Component
             return $nuevoEstado;
         }, 3);
 
-        session()->flash(
-            'mensaje',
-            $nuevoEstado
-                ? 'Insumo activado correctamente.'
-                : 'Insumo desactivado correctamente.'
+        $this->notificarExito(
+            'Estado actualizado',
+            $nuevoEstado ? 'Insumo activado correctamente.' : 'Insumo desactivado correctamente.'
         );
     }
 

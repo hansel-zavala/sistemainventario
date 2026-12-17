@@ -66,7 +66,8 @@
                 class="cursor-pointer rounded-full border border-field-border px-4 py-2 text-sm text-ink hover:bg-accent-soft">Cancelar</button>
             <button type="submit" wire:loading.attr="disabled" wire:target="guardarCatalogoRapido"
                 class="cursor-pointer rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60">
-                {{ $catalogoVinculable && $vincularExistente ? 'Vincular y seleccionar' : 'Guardar' }}
+                <span wire:loading.remove wire:target="guardarCatalogoRapido">{{ $catalogoVinculable && $vincularExistente ? 'Vincular y seleccionar' : 'Guardar' }}</span>
+                <span wire:loading wire:target="guardarCatalogoRapido">Guardando…</span>
             </button>
         </footer>
     </form>

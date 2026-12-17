@@ -192,10 +192,10 @@ class InsumosTableTest extends TestCase
         $item = Insumo::factory()->create(['cantidad_actual' => 4.5]);
 
         $component = Livewire::actingAs(User::factory()->conRol()->create(['activo' => true]))->test(Index::class)
-            ->call('cambiarEstado', $item->id, true)->assertSee('Insumo desactivado correctamente.');
+            ->call('cambiarEstado', $item->id, true)->assertDispatched('toast', type: 'success', message: 'Insumo desactivado correctamente.');
         $this->assertDatabaseHas('insumos', ['id' => $item->id, 'activo' => false, 'cantidad_actual' => 4.5]);
         $this->assertDatabaseHas('auditorias', ['modelo' => Insumo::class, 'registro_id' => $item->id, 'accion' => 'desactivacion']);
-        $component->call('cambiarEstado', $item->id, false)->assertSee('Insumo activado correctamente.');
+        $component->call('cambiarEstado', $item->id, false)->assertDispatched('toast', type: 'success', message: 'Insumo activado correctamente.');
         $this->assertTrue($item->fresh()->activo);
         $this->assertDatabaseHas('auditorias', ['modelo' => Insumo::class, 'registro_id' => $item->id, 'accion' => 'activacion']);
     }

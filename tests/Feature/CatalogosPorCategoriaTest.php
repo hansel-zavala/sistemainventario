@@ -67,6 +67,8 @@ class CatalogosPorCategoriaTest extends TestCase
         Livewire::actingAs($user)->test(Equipos::class)->call('crearEquipo')
             ->set('observaciones', '   ')
             ->call('guardarEquipo')
+            ->assertDispatched('toast', type: 'warning', message: 'Corrige los campos señalados antes de guardar.')
+            ->assertNotDispatched('toast', type: 'success')
             ->assertHasErrors([
                 'categoriaId' => 'required',
                 'tipoEquipoId' => 'required',
@@ -333,6 +335,7 @@ class CatalogosPorCategoriaTest extends TestCase
             ->assertSet('categoriaIds', [(string) $oficina->id])
             ->set('categoriaIds', [$computo->id, $herramienta->id, $insumo->id])
             ->call('guardarMarca')
+            ->assertDispatched('toast', type: 'success', message: 'Marca actualizada correctamente.')
             ->assertHasNoErrors();
         $this->assertSame([$computo->id, $herramienta->id, $insumo->id], $marca->categorias()->orderBy('categorias.id')->get()->modelKeys());
         $this->assertDatabaseCount('marcas', 1);
@@ -346,7 +349,8 @@ class CatalogosPorCategoriaTest extends TestCase
         $this->assertDatabaseCount('tipos_equipo', 0);
 
         $form->set('categoriaIds', [$computo->id, $oficina->id])
-            ->call('guardarTipoEquipo')->assertHasNoErrors();
+            ->call('guardarTipoEquipo')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', message: 'Tipo de equipo creado correctamente.');
         $tipo = TipoEquipo::sole();
         $this->assertSame([$computo->id, $oficina->id], $tipo->categorias()->orderBy('categorias.id')->get()->modelKeys());
 

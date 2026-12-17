@@ -3,6 +3,7 @@
 namespace App\Livewire\Inventario\Equipos;
 
 use App\Livewire\Inventario\CatalogosPorCategoria;
+use App\Livewire\NotificaOperaciones;
 use App\Models\Categoria;
 use App\Models\Departamento;
 use App\Models\Equipo;
@@ -32,6 +33,7 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use CatalogosPorCategoria;
+    use NotificaOperaciones;
     use WithPagination;
 
     private const TIPO_CATEGORIA = 'equipo';
@@ -189,7 +191,7 @@ class Index extends Component
         abort_unless(Auth::user()?->activo, 403);
         $this->resetValidation(['estadoRegistro', 'estadoEquipo']);
 
-        DB::transaction(function () use ($id, $activoEsperado): void {
+        $nuevoEstado = DB::transaction(function () use ($id, $activoEsperado): bool {
             $equipo = Equipo::query()->whereKey($id)->lockForUpdate()->firstOrFail();
             $anterior = (bool) $equipo->activo;
             ConfirmarCambioEstado::verificar('inventario.equipos', $anterior, $activoEsperado);
@@ -203,8 +205,11 @@ class Index extends Component
             $equipo->activo = ! $anterior;
             $equipo->save();
             RegistrarAuditoria::cambioEstado($equipo, $anterior, ! $anterior);
-            session()->flash('mensaje', $anterior ? 'Equipo desactivado correctamente.' : 'Equipo activado correctamente.');
+
+            return ! $anterior;
         }, 3);
+
+        $this->notificarExito('Estado actualizado', $nuevoEstado ? 'Equipo activado correctamente.' : 'Equipo desactivado correctamente.');
         $this->resetPage();
     }
 
@@ -344,7 +349,7 @@ class Index extends Component
         Gate::authorize(CatalogoPermisos::catalogoRapido($this->tipoCatalogo, $this->vincularExistente));
         abort_unless($this->mostrarModalCatalogo && RegistrarCatalogoEquipo::permite($this->tipoCatalogo), 422);
         $vincular = $this->vincularExistente && RegistrarCatalogoEquipo::esVinculable($this->tipoCatalogo);
-        $this->validate($registro->reglas($this->tipoCatalogo, $vincular), $registro->mensajes());
+        $this->validarFormulario($registro->reglas($this->tipoCatalogo, $vincular), $registro->mensajes());
 
         if ($vincular) {
             abort_unless($this->mostrarModal, 422);
@@ -366,8 +371,8 @@ class Index extends Component
             $this->updatedCategoriaId();
         }
 
+        $this->notificarCatalogo($this->tipoCatalogo, $vincular);
         $this->cerrarModalCatalogo();
-        session()->flash('mensajeCatalogo', $vincular ? 'Opción vinculada y seleccionada correctamente.' : 'Registro creado y seleccionado correctamente.');
     }
 
     private function resetFormulario(): void
@@ -437,7 +442,7 @@ class Index extends Component
     public function guardarEquipo(RegistrarEquipo $registro): void
     {
         Gate::authorize($this->equipoId === null ? 'inventario.equipos.crear' : 'inventario.equipos.editar');
-        $this->validate();
+        $this->validarFormulario();
 
         $datos = [];
         foreach (self::CAMPOS_EQUIPO as $campo => $propiedad) {
@@ -470,8 +475,8 @@ class Index extends Component
             throw RegistrarEquipo::adaptarErrores($exception, self::CAMPOS_EQUIPO);
         }
 
-        session()->flash(
-            'mensaje',
+        $this->notificarExito(
+            $esCreacion ? 'Registro creado' : 'Cambios guardados',
             $esCreacion ? 'Equipo registrado correctamente.' : 'Equipo actualizado correctamente.'
         );
 

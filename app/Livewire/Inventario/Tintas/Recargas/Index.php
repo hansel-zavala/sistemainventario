@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Inventario\Tintas\Recargas;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Equipo;
 use App\Models\RecargaTinta;
 use App\Models\RecargaTintaDetalle;
@@ -23,6 +24,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     private const FILTERS = ['filtroEquipo', 'filtroColor', 'filtroUsuario', 'desde', 'hasta', 'orden'];
@@ -217,7 +219,7 @@ class Index extends Component
     public function guardarRecarga(): void
     {
         Gate::authorize('inventario.recargas.registrar');
-        $this->validate();
+        $this->validarFormulario();
 
         /*
         |--------------------------------------------------------------------------
@@ -380,8 +382,8 @@ class Index extends Component
             }
         });
 
-        session()->flash(
-            'mensaje',
+        $this->notificarExito(
+            'Recarga registrada',
             'Recarga de tinta registrada correctamente.'
         );
 

@@ -15,15 +15,6 @@
         </x-slot:actions>
     </x-page-header>
 
-
-    @if (session()->has('mensaje'))
-
-        <div class="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-700">
-            {{ session('mensaje') }}
-        </div>
-
-    @endif
-
     @error('estadoHerramienta')
         <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
             {{ $message }}

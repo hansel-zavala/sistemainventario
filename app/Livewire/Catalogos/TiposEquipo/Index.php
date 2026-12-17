@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Catalogos\TiposEquipo;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Categoria;
 use App\Models\TipoEquipo;
 use App\Services\ConfirmarCambioEstado;
@@ -19,6 +20,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     public const COLUMNS = TiposEquipoTable::COLUMNS;
@@ -180,7 +182,7 @@ class Index extends Component
         if ($this->tipoEquipoId === null && ! $this->activoTipoEquipo) {
             Gate::authorize('catalogos.tipos-equipo.desactivar');
         }
-        $this->validate();
+        $this->validarFormulario();
 
         $nombreNormalizado = trim($this->nombre);
 
@@ -279,11 +281,9 @@ class Index extends Component
             return;
         }
 
-        session()->flash(
-            'mensaje',
-            $esCreacion
-                ? 'Tipo de equipo creado correctamente.'
-                : 'Tipo de equipo actualizado correctamente.'
+        $this->notificarExito(
+            $esCreacion ? 'Registro creado' : 'Cambios guardados',
+            $esCreacion ? 'Tipo de equipo creado correctamente.' : 'Tipo de equipo actualizado correctamente.'
         );
 
         $this->cerrarModal();
@@ -324,11 +324,9 @@ class Index extends Component
             return $nuevoEstado;
         }, 3);
 
-        session()->flash(
-            'mensaje',
-            $nuevoEstado
-                ? 'Tipo de equipo activado correctamente.'
-                : 'Tipo de equipo desactivado correctamente.'
+        $this->notificarExito(
+            'Estado actualizado',
+            $nuevoEstado ? 'Tipo de equipo activado correctamente.' : 'Tipo de equipo desactivado correctamente.'
         );
     }
 

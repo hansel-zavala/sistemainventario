@@ -15,15 +15,6 @@
         </x-slot:actions>
     </x-page-header>
 
-    <!-- Mensajes de confirmacion de cracion de equipos -->
-    @if (session()->has('mensaje'))
-
-        <div class="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-700">
-            {{ session('mensaje') }}
-        </div>
-
-    @endif
-
     <!-- Mensajes de error -->  
     @error('estadoEquipo')
         <p role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ $message }}</p>
@@ -196,12 +187,6 @@
                 </button>
             </header>
 
-            @if (session()->has('mensajeCatalogo'))
-                <p role="status" class="mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-                    {{ session('mensajeCatalogo') }}
-                </p>
-            @endif
-
             <form wire:submit="guardarEquipo" class="divide-y divide-line">
                 <section aria-labelledby="informacion-general-equipo" class="py-5">
                     <h3 id="informacion-general-equipo" class="mb-4 flex items-center gap-2 text-sm font-semibold">
@@ -348,7 +333,8 @@
                         <button type="submit" wire:loading.attr="disabled" wire:target="guardarEquipo"
                             class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60">
                             <x-icon name="save" class="size-4" />
-                            {{ $esRegistro ? 'Registrar equipo' : 'Guardar cambios' }}
+                            <span wire:loading.remove wire:target="guardarEquipo">{{ $esRegistro ? 'Registrar equipo' : 'Guardar cambios' }}</span>
+                            <span wire:loading wire:target="guardarEquipo">Guardando…</span>
                         </button>
                     </div>
                 </footer>

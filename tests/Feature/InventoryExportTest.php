@@ -328,6 +328,25 @@ class InventoryExportTest extends TestCase
             ->assertOk()->assertSee('Decimales')->assertSee('<td>Sí</td>', false)->assertDontSee('Singular');
     }
 
+    public function test_duplicate_department_warns_once_and_a_corrected_submission_succeeds(): void
+    {
+        $user = User::factory()->conRol()->create(['activo' => true]);
+        Departamento::factory()->create(['nombre' => 'Soporte']);
+
+        Livewire::actingAs($user)->test(DepartamentosIndex::class)
+            ->call('crearDepartamento')->set('nombre', 'SOPORTE')->call('guardarDepartamento')
+            ->assertHasErrors('nombre')->assertSee('Ya existe un departamento con este nombre.')
+            ->assertDispatched('toast', type: 'warning', message: 'Ya existe un departamento con este nombre.')
+            ->assertNotDispatched('toast', type: 'success')
+            ->set('nombre', 'Infraestructura')->assertNotDispatched('toast')
+            ->call('guardarDepartamento')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', message: 'Departamento creado correctamente.')
+            ->assertNotDispatched('toast', type: 'warning');
+
+        $this->assertDatabaseHas('departamentos', ['nombre' => 'Infraestructura']);
+        $this->assertDatabaseCount('departamentos', 2);
+    }
+
     public function test_department_status_filter_and_pagination_stay_in_sync(): void
     {
         $user = User::factory()->conRol()->create(['activo' => true]);
@@ -548,6 +567,7 @@ class InventoryExportTest extends TestCase
             ->call('crearTinta')->set('nombre', 'Referencia 544')->set('color', 'Cian')
             ->set('botellasCompletas', '2')->call('abrirModalCatalogo')
             ->set('nuevoNombreCatalogo', '  Marca de tinta  ')->call('guardarCatalogoRapido')
+            ->assertDispatched('toast', type: 'success', message: 'Marca creada y seleccionada correctamente.')
             ->assertHasNoErrors()->assertSet('mostrarModalCatalogo', false)->assertSet('mostrarModal', true)
             ->assertSet('nombre', 'Referencia 544')->assertSet('color', 'Cian')->assertSet('botellasCompletas', '2');
 
@@ -559,8 +579,12 @@ class InventoryExportTest extends TestCase
             ->assertViewHas('marcas', fn ($brands): bool => $brands->modelKeys() === [$brand->id])
             ->call('abrirModalCatalogo')->set('nuevoNombreCatalogo', 'MARCA DE TINTA')
             ->call('guardarCatalogoRapido')->assertHasErrors('nuevoNombreCatalogo')
+            ->assertDispatched('toast', type: 'warning', message: 'Ya existe una marca con este nombre.')
+            ->assertNotDispatched('toast', type: 'success')
             ->call('cerrarModalCatalogo')->assertSet('marcaId', (string) $brand->id)
-            ->call('guardarTinta')->assertHasNoErrors();
+            ->assertNotDispatched('toast')
+            ->call('guardarTinta')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', message: 'Tinta registrada correctamente.');
 
         $this->assertDatabaseHas('tintas', ['nombre' => 'Referencia 544', 'color' => 'Cian', 'marca_id' => $brand->id, 'botellas_completas' => 2]);
     }

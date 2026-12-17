@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Catalogos\Marcas;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Categoria;
 use App\Models\Marca;
 use App\Services\CategoriasTable;
@@ -20,6 +21,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     public const COLUMNS = MarcasTable::COLUMNS;
@@ -181,7 +183,7 @@ class Index extends Component
         if ($this->marcaId === null && ! $this->activoMarca) {
             Gate::authorize('catalogos.marcas.desactivar');
         }
-        $this->validate();
+        $this->validarFormulario();
 
         $nombreNormalizado = trim($this->nombre);
         $esCreacion = $this->marcaId === null;
@@ -284,11 +286,9 @@ class Index extends Component
             return;
         }
 
-        session()->flash(
-            'mensaje',
-            $esCreacion
-                ? 'Marca creada correctamente.'
-                : 'Marca actualizada correctamente.'
+        $this->notificarExito(
+            $esCreacion ? 'Registro creado' : 'Cambios guardados',
+            $esCreacion ? 'Marca creada correctamente.' : 'Marca actualizada correctamente.'
         );
 
         $this->cerrarModal();
@@ -322,11 +322,9 @@ class Index extends Component
             return $nuevoEstado;
         }, 3);
 
-        session()->flash(
-            'mensaje',
-            $nuevoEstado
-                ? 'Marca activada correctamente.'
-                : 'Marca desactivada correctamente.'
+        $this->notificarExito(
+            'Estado actualizado',
+            $nuevoEstado ? 'Marca activada correctamente.' : 'Marca desactivada correctamente.'
         );
     }
 

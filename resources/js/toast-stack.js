@@ -2,9 +2,36 @@ const durations = { success: 4000, info: 4000, warning: 6000, error: 8000, proce
 
 export function toastStack() {
     let sequence = 0;
+    const cleanup = [];
 
     return {
         items: [],
+
+        init() {
+            const stack = this.$root;
+            const home = stack.parentElement;
+            const move = host => {
+                if (stack.parentElement !== host) {
+                    window.Alpine.mutateDom(() => host.append(stack));
+                }
+            };
+            // Native modal dialogs make the rest of the document inert, including fixed overlays.
+            const restore = () => move(home);
+            const position = () => {
+                if (!this.items.length) return restore();
+                const dialogs = document.querySelectorAll('dialog[open]');
+                const active = document.activeElement?.closest('dialog[open]') ?? dialogs[dialogs.length - 1];
+                move(active ?? home);
+            };
+
+            this.$watch('items.length', position);
+            cleanup.push(window.Livewire.hook('morph', restore));
+            cleanup.push(window.Livewire.hook('morphed', position));
+            document.addEventListener('close', position, true);
+            cleanup.push(() => document.removeEventListener('close', position, true));
+            document.addEventListener('livewire:navigating', restore);
+            cleanup.push(() => document.removeEventListener('livewire:navigating', restore));
+        },
 
         get visible() {
             return this.items.slice(0, 3);
@@ -67,6 +94,7 @@ export function toastStack() {
         },
 
         destroy() {
+            cleanup.forEach(unsubscribe => unsubscribe());
             this.items.forEach(item => clearTimeout(item.timer));
         },
     };
