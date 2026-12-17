@@ -59,6 +59,10 @@ const variants = {
     savePermissions: { tone: 'info', icon: 'shield', title: '¿Guardar los cambios de permisos?', label: 'Sí, guardar' },
     disablePermissions: { tone: 'warning', icon: 'alert-triangle', title: '¿Desactivar también los permisos relacionados?', label: 'Sí, desactivar' },
     reset: { tone: 'warning', icon: 'history', title: '¿Restablecer los permisos individuales?', label: 'Sí, restablecer' },
+    resetAppearance: {
+        tone: 'warning', icon: 'history', title: '¿Restablecer la apariencia?', label: 'Sí, restablecer',
+        description: 'El modo y la paleta de colores volverán a sus valores predeterminados en este navegador.',
+    },
     restriction: { tone: 'error', icon: 'shield-alert', title: 'No se puede completar la operación' },
 };
 

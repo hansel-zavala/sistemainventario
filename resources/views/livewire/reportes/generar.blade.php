@@ -87,33 +87,13 @@
     @else
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="font-semibold text-ink">Vista previa</h2>
-            <div class="flex flex-wrap items-center gap-2" x-data="{
-                ocupado:'', aviso:'',
-                async descargar(url,formato,datos) {
-                    if (this.ocupado) return;
-                    this.ocupado=formato;
-                    this.aviso='Generando '+formato+'…';
-                    try {
-                        const respuesta=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':datos.token},body:JSON.stringify(datos)});
-                        if (!respuesta.ok || !respuesta.headers.get('content-disposition')) throw new Error();
-                        const enlace=document.createElement('a');
-                        enlace.href=URL.createObjectURL(await respuesta.blob());
-                        enlace.download=respuesta.headers.get('content-disposition').split('filename=')[1].replaceAll('&quot;','');
-                        enlace.click();
-                        setTimeout(()=>URL.revokeObjectURL(enlace.href),60000);
-                        this.aviso='Reporte generado correctamente.';
-                    } catch {
-                        this.aviso='No se pudo generar el reporte. Revisa tus permisos y filtros e inténtalo de nuevo.';
-                    } finally { this.ocupado=''; }
-                }
-            }">
-                <span role="status" class="text-sm text-muted" x-text="aviso"></span>
-                <button type="button" wire:click="modificar" class="secondary-button rounded-full">Modificar filtros</button>
+            <div class="flex flex-wrap items-center gap-2" x-data="reportDownload" :aria-busy="busy">
+                <button type="button" wire:click="modificar" :disabled="busy" class="secondary-button rounded-full">Modificar filtros</button>
                 @if ($resultados->total())
                     @foreach ($formatos as $formato)
                         @can('reportes.'.$formato)
-                            <button type="button" wire:key="exportar-{{ $formato }}" :disabled="!!ocupado" class="{{ $loop->first ? 'primary-button' : 'secondary-button' }} rounded-full"
-                                x-on:click="descargar(@js(route('reportes.exportar', [$tipo,$formato])), @js(strtoupper($formato)), @js(['token'=>csrf_token(),'filtros'=>$aplicados,'opciones'=>$opciones]))">
+                            <button type="button" wire:key="exportar-{{ $formato }}" :disabled="busy" class="{{ $loop->first ? 'primary-button' : 'secondary-button' }} rounded-full"
+                                x-on:click="download(@js(route('reportes.exportar', [$tipo,$formato])), @js(strtoupper($formato)), @js(['token'=>csrf_token(),'filtros'=>$aplicados,'opciones'=>$opciones]))">
                                 <x-icon name="download" class="size-4" /> {{ $formato === 'pdf' ? 'Guardar PDF' : 'Exportar Excel' }}
                             </button>
                         @endcan

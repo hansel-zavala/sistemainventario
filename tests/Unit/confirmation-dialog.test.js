@@ -2,6 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { confirmationDialog, formWithDiscard, movementForm, userForm } from '../../resources/js/confirmation-dialog.js';
 
+test('appearance reset waits for confirmation and leaves the current theme on cancel', async t => {
+    const { dialog, source } = setup(t);
+    const run = t.mock.fn();
+    dialog.show({ type: 'resetAppearance', run }, source);
+    assert.equal(dialog.variant.label, 'Sí, restablecer');
+    await dialog.finish(false);
+    assert.equal(run.mock.callCount(), 0);
+    dialog.show({ type: 'resetAppearance', run }, source);
+    await dialog.finish(true);
+    assert.equal(run.mock.callCount(), 1);
+});
+
 test('account review explains access changes without exposing password values or saving on cancel', async t => {
     const { dialog, source } = setup(t);
     const wire = {

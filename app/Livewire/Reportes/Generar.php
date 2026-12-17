@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Reportes;
 
+use App\Livewire\NotificaOperaciones;
 use App\Services\MovimientosTable;
 use App\Services\Reportes\CatalogoReportes;
 use App\Services\Reportes\HistorialReportes;
@@ -19,6 +20,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Generar extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     public const PERIODOS = [
@@ -128,7 +130,7 @@ class Generar extends Component
         $campos = $reporte->filtros($this->seleccion());
         $reglas = $reporte->reglas($campos, $this->desde);
 
-        $datos = $this->validate($reglas, [
+        $datos = $this->validarFormulario($reglas, [
             'filtros.array' => 'Hay filtros no permitidos para este reporte.',
             'filtros.max' => 'Este reporte no admite filtros adicionales.',
             'filtros.*.in' => 'Seleccione una opción válida.',
@@ -186,11 +188,21 @@ class Generar extends Component
         $resumen = $seleccion && $seleccion['resumen'] && $reporte instanceof ReporteExportable
             ? OpcionesReporte::resumen($reporte->filas($this->aplicados), $seleccion) : [];
 
+        $resultados = $this->aplicados === null ? null : $reporte->vistaPrevia($this->aplicados);
+        if ($this->validandoFormulario && $resultados !== null) {
+            $total = $resultados->total();
+            if ($total === 0) {
+                $this->notificarResultado('Sin resultados', 'No hay registros para los filtros seleccionados.', 'info');
+            } else {
+                $this->notificarExito('Vista previa generada', $reporte->nombre.' · '.$total.($total === 1 ? ' registro' : ' registros'));
+            }
+        }
+
         return view('livewire.reportes.generar', [
             'reporte' => $reporte,
             'erroresFechas' => new MessageBag(array_intersect_key($this->getErrorBag()->messages(), ['desde' => true, 'hasta' => true])),
             'campos' => $reporte->filtros($this->aplicados ?? $this->seleccion()),
-            'resultados' => $this->aplicados === null ? null : $reporte->vistaPrevia($this->aplicados),
+            'resultados' => $resultados,
             'totales' => $this->aplicados === null ? [] : $reporte->totales($this->aplicados),
             'formatos' => $formatos, 'grupos' => $grupos, 'resumen' => $resumen, 'columnas' => $seleccion['columnas'] ?? $reporte->columnas,
             'obligatorias' => OpcionesReporte::obligatorias($reporte),

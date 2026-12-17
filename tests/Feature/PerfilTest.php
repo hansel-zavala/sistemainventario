@@ -73,6 +73,7 @@ class PerfilTest extends TestCase
             ->assertSee('data-appearance-user="'.$usuario->id.'"', false);
 
         $this->get(route('perfil.apariencia'))->assertOk()
+            ->assertSeeHtml("type: 'resetAppearance'")->assertSeeHtml('window.inventoryAppearance.reset()')
             ->assertSeeInOrder(['Modo de apariencia', 'Paleta de colores', 'Restablecer apariencia']);
 
         if ($canAdminister) {

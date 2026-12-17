@@ -1,10 +1,12 @@
 import './navigation';
 import './searchable-select';
 import { toastStack } from './toast-stack';
+import { reportDownload } from './report-download';
 import { confirmationDialog, formWithDiscard, movementForm, userForm } from './confirmation-dialog';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('toastStack', toastStack);
+    window.Alpine.data('reportDownload', reportDownload);
     window.Alpine.data('confirmationDialog', confirmationDialog);
     window.Alpine.data('movementForm', movementForm);
     window.Alpine.data('formWithDiscard', formWithDiscard);

@@ -79,9 +79,15 @@ class ExportacionesReportesTest extends TestCase
     public function test_favoritos_y_preferencias_pertenecen_a_la_cuenta_y_respetan_permisos(): void
     {
         $usuario = $this->iniciarSesion(User::ROL_TECNICO);
-        Livewire::test(Index::class)->call('favorito', 'inventario.equipos')->set('categoria', 'favoritos')
+        Livewire::test(Index::class)->call('favorito', 'inventario.equipos')
+            ->assertDispatched('toast', type: 'success', title: 'Agregado a favoritos')
+            ->call('favorito', 'inventario.equipos')->assertDispatched('toast', type: 'success', title: 'Quitado de favoritos')
+            ->call('favorito', 'inventario.equipos')->set('categoria', 'favoritos')
             ->assertSee('Equipos tecnológicos')->assertDontSee('Inventario de herramientas');
-        Livewire::test(Preferencias::class)->set('formato', 'excel')->set('resumen', true)->set('pagina', 25)->call('guardar')->assertHasNoErrors();
+        Livewire::test(Preferencias::class)->set('formato', 'otro')->call('guardar')
+            ->assertHasErrors('formato')->assertDispatched('toast', type: 'warning', message: 'Selecciona PDF o Excel.')
+            ->set('formato', 'excel')->set('resumen', true)->set('pagina', 25)->call('guardar')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', title: 'Preferencias guardadas');
         $this->assertSame(['inventario.equipos'], $usuario->fresh()->report_preferences['favoritos']);
         Livewire::test(Generar::class, ['tipo' => 'inventario.equipos'])->assertSet('opciones.resumen', true);
         $this->iniciarSesion(User::ROL_TECNICO);
@@ -127,7 +133,8 @@ class ExportacionesReportesTest extends TestCase
         Equipo::factory()->count(16)->create(['activo' => true]);
         Livewire::test(Generar::class, ['tipo' => 'inventario.equipos'])->set('opciones.resumen', true)->set('opciones.grupo', 'estado')
             ->set('opciones.grafico', true)->call('consultar')->assertViewHas('resumen', ['Activo' => 16])->assertSee('100.0%')
-            ->set('filtros.estado', 'inactivo')->assertSet('aplicados', null)->call('consultar')->assertSee('No se encontraron registros.');
+            ->set('filtros.estado', 'inactivo')->assertSet('aplicados', null)->call('consultar')->assertSee('No se encontraron registros.')
+            ->assertDispatched('toast', type: 'info', title: 'Sin resultados');
         $this->assertDatabaseCount('report_histories', 0);
     }
 }

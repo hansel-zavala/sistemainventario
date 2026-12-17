@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Reportes;
 
+use App\Livewire\NotificaOperaciones;
 use App\Services\Reportes\CatalogoReportes;
 use App\Services\Reportes\HistorialReportes;
 use Illuminate\Contracts\View\View;
@@ -13,6 +14,8 @@ use Livewire\Component;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
+
     public string $buscar = '';
 
     public string $categoria = '';
@@ -25,12 +28,17 @@ class Index extends Component
     public function favorito(string $tipo, CatalogoReportes $catalogo): void
     {
         $usuario = auth()->user();
-        $catalogo->obtener($usuario, $tipo);
+        $reporte = $catalogo->obtener($usuario, $tipo);
         $preferencias = $usuario->report_preferences ?? [];
         $lista = $preferencias['favoritos'] ?? [];
-        $preferencias['favoritos'] = in_array($tipo, $lista, true) ? array_values(array_diff($lista, [$tipo])) : [...$lista, $tipo];
+        $quitar = in_array($tipo, $lista, true);
+        $preferencias['favoritos'] = $quitar ? array_values(array_diff($lista, [$tipo])) : [...$lista, $tipo];
         $usuario->report_preferences = $preferencias;
-        $usuario->save();
+        if ($usuario->save()) {
+            $this->notificarExito($quitar ? 'Quitado de favoritos' : 'Agregado a favoritos', $reporte->nombre);
+        } else {
+            $this->notificarResultado('Favoritos', 'No se pudo actualizar la lista de favoritos.', 'error');
+        }
     }
 
     public function render(CatalogoReportes $catalogo, HistorialReportes $historial): View

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Livewire\Reportes;
 
+use App\Livewire\NotificaOperaciones;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 class Preferencias extends Component
 {
+    use NotificaOperaciones;
+
     public string $formato = 'pdf';
 
     public bool $resumen = false;
@@ -19,8 +22,6 @@ class Preferencias extends Component
 
     public string $fecha = '24';
 
-    public bool $guardado = false;
-
     public function mount(): void
     {
         $this->fill(array_intersect_key(auth()->user()->report_preferences ?? [], array_flip(['formato', 'resumen', 'pagina', 'compacta', 'fecha'])));
@@ -30,10 +31,24 @@ class Preferencias extends Component
     {
         $usuario = auth()->user();
         abort_unless($usuario->can('reportes.ver'), 403);
-        $datos = $this->validate(['formato' => 'required|in:pdf,excel', 'resumen' => 'boolean', 'pagina' => 'in:10,15,25,50', 'compacta' => 'boolean', 'fecha' => 'in:12,24']);
+        $datos = $this->validarFormulario([
+            'formato' => 'required|in:pdf,excel',
+            'resumen' => 'boolean',
+            'pagina' => 'in:10,15,25,50',
+            'compacta' => 'boolean',
+            'fecha' => 'in:12,24',
+        ], [
+            'formato.required' => 'Selecciona el formato preferido.',
+            'formato.in' => 'Selecciona PDF o Excel.',
+            'pagina.in' => 'Selecciona una cantidad de filas disponible.',
+            'fecha.in' => 'Selecciona el formato de 12 o 24 horas.',
+        ]);
         $usuario->report_preferences = [...($usuario->report_preferences ?? []), ...$datos];
-        $usuario->save();
-        $this->guardado = true;
+        if ($usuario->save()) {
+            $this->notificarExito('Preferencias guardadas', 'Se actualizaron tus preferencias de reportes.');
+        } else {
+            $this->notificarResultado('Preferencias de reportes', 'No se pudieron guardar las preferencias.', 'error');
+        }
     }
 
     public function render(): View

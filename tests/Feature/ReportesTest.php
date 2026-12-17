@@ -99,10 +99,13 @@ class ReportesTest extends TestCase
             ->set('filtros.departamento', (string) $primero->id)
             ->set('desde', '2026-03-04')->set('hasta', '2026-03-01')->call('consultar')
             ->assertHasErrors('hasta')->assertSee('La fecha final debe ser igual o posterior a la fecha inicial.')
+            ->assertDispatched('toast', type: 'warning', message: 'La fecha final debe ser igual o posterior a la fecha inicial.')
             ->call('elegirPeriodo', 'anterior')->assertSet('desde', '2024-02-01')->assertSet('hasta', '2024-02-29')
             ->call('elegirPeriodo', 'todo')->assertSet('desde', '')->assertSet('hasta', '')
             ->call('consultar')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', title: 'Vista previa generada', message: 'Listado técnico · 1 registro')
             ->assertSee('Compras')->assertDontSee('Archivo')->assertSee('1 registro')
+            ->call('setPage', 1)->assertNotDispatched('toast')
             ->call('modificar')->call('limpiar')->call('consultar')->assertSee('2 registros')->assertSee('Archivo');
     }
 

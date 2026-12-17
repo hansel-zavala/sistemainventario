@@ -56,16 +56,24 @@
             apply();
         };
 
-        const save = (next) => {
+        const save = (next, message) => {
             preferences = next;
+            apply();
+            const detail = { id: 'appearance', type: 'success', title: 'Apariencia', message };
             try {
                 window.localStorage.setItem(storageKey, JSON.stringify(preferences));
-            } catch {}
-            apply();
+            } catch {
+                detail.type = 'warning';
+                detail.message = 'Se aplicó el cambio, pero el navegador no pudo guardarlo para la próxima visita.';
+            }
+            window.dispatchEvent(new CustomEvent('toast', { detail }));
         };
 
         restore();
-        window.inventoryAppearance = { storageKey, controller, apply };
+        window.inventoryAppearance = {
+            storageKey, controller, apply,
+            reset: () => save({ ...defaults }, 'Se restableció la apariencia predeterminada.'),
+        };
 
         system.addEventListener('change', apply, options);
         window.addEventListener('storage', (event) => {
@@ -86,19 +94,8 @@
 
             if (!panel || !valid(field, choice.value)) return;
 
-            save({ ...(read() ?? preferences), [field]: choice.value });
-            panel.querySelector('[data-appearance-status]').textContent = '';
-        }, options);
-
-        document.addEventListener('click', (event) => {
-            if (!(event.target instanceof Element)) return;
-
-            const reset = event.target.closest('[data-appearance-settings] [data-appearance-reset]');
-            if (!reset) return;
-
-            save({ ...defaults });
-            reset.closest('[data-appearance-settings]').querySelector('[data-appearance-status]').textContent =
-                'Se restableció la apariencia predeterminada.';
+            const message = field === 'mode' ? 'Se guardó el modo de apariencia.' : 'Se guardó la paleta de colores.';
+            save({ ...preferences, [field]: choice.value }, message);
         }, options);
     })();
 </script>

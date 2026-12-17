@@ -60,7 +60,8 @@
                 </dl>
                 <div class="space-y-4 py-5 text-sm">
                     @if ($historial->descargable($seleccion,$informe,auth()->user()))
-                        <a class="secondary-button rounded-full" href="{{ route('reportes.original',$seleccion->id) }}">Descargar original</a>
+                        <a class="secondary-button rounded-full" href="{{ route('reportes.original',$seleccion->id) }}" x-data="reportDownload"
+                            x-on:click.prevent="download($el.href)" :aria-disabled="busy" :aria-busy="busy">Descargar original</a>
                     @else
                         <p class="text-muted">Archivo original no disponible.</p>
                     @endif

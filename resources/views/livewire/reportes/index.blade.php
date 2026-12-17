@@ -21,7 +21,8 @@
                             <a class="hover:underline" href="{{ route('reportes.historial',['detalle'=>$item->id]) }}">Ver parámetros</a>
                             <a class="hover:underline" href="{{ route('reportes.generar',[$item->report_type,'repetir'=>$item->id]) }}">Generar de nuevo</a>
                             @if ($historial->descargable($item,$disponibles[$item->report_type],auth()->user()))
-                                <a href="{{ route('reportes.original',$item->id) }}">Descargar original</a>
+                                <a href="{{ route('reportes.original',$item->id) }}" x-data="reportDownload"
+                                    x-on:click.prevent="download($el.href)" :aria-disabled="busy" :aria-busy="busy">Descargar original</a>
                             @endif
                         </div>
                     </article>

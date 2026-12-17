@@ -77,10 +77,11 @@
                 </fieldset>
 
                 <div class="mt-5 flex justify-end border-t border-line pt-4">
-                    <button type="button" data-appearance-reset class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line px-4 text-sm font-semibold hover:bg-canvas motion-safe:transition-colors">
+                    <button type="button" data-appearance-reset x-data aria-haspopup="dialog"
+                        x-on:click="$dispatch('confirm-action', { type: 'resetAppearance', run: () => window.inventoryAppearance.reset() })"
+                        class="secondary-button rounded-full">
                         Restablecer apariencia
                     </button>
-                    <span data-appearance-status role="status" class="sr-only"></span>
                 </div>
             </section>
         </div>
