@@ -159,7 +159,7 @@ class DiagnosticoTallerTest extends TestCase
             ->assertDontSeeHtml('id="diagnostico-descripcion-equipo"')
             ->set('tecnicoId', (string) $nuevoTecnico->id)->set('fecha', '2026-11-13')
             ->set('descripcionFallo', 'Los rodillos presentan desgaste.')
-            ->call('guardar')->assertHasNoErrors()->assertSee('Diagnóstico registrado.')
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('toast', type: 'success', message: 'Diagnóstico registrado.')
             ->assertSee(route('taller.diagnostico.imprimir', $servicio));
 
         $this->assertDatabaseHas(DiagnosticoTaller::class, [
@@ -209,7 +209,7 @@ class DiagnosticoTallerTest extends TestCase
 
         $primero->set('descripcionFallo', 'Primera revisión.')->call('guardar')->assertHasNoErrors();
         $segundo->set('descripcionFallo', 'Segunda revisión.')->call('guardar')
-            ->assertHasNoErrors()->assertSee('Esta hoja de servicio ya tiene un diagnóstico.')
+            ->assertHasNoErrors()->assertDispatched('toast', type: 'info', message: 'Esta hoja de servicio ya tiene un diagnóstico.')
             ->assertSee('Ver diagnóstico');
 
         $this->assertDatabaseCount(DiagnosticoTaller::class, 1);
@@ -243,7 +243,7 @@ class DiagnosticoTallerTest extends TestCase
             ->assertSee('Guardar cambios')->assertSee('Mantenimiento')->assertSee('Epson')
             ->assertSet('fecha', '2026-11-13')->assertSet('descripcionFallo', 'Falla original')
             ->set('fecha', '2026-11-14')->set('descripcionFallo', 'Falla corregida')
-            ->call('guardar')->assertHasNoErrors()->assertSee('Cambios del diagnóstico guardados.');
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('toast', type: 'success', message: 'Cambios del diagnóstico guardados.');
 
         $diagnostico->refresh();
         $this->assertSame($tecnico->id, $diagnostico->registrado_por);
@@ -295,7 +295,7 @@ class DiagnosticoTallerTest extends TestCase
         $anterior = Livewire::test(Index::class)->call('editarDiagnostico', $diagnostico->servicio_id);
 
         Livewire::test(Index::class)->call('editarDiagnostico', $diagnostico->servicio_id)
-            ->call('guardar')->assertHasNoErrors()->assertSee('El diagnóstico sigue sin cambios.');
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('toast', type: 'info', message: 'El diagnóstico sigue sin cambios.');
         $this->assertDatabaseEmpty('auditorias');
 
         Livewire::test(Index::class)->call('editarDiagnostico', $diagnostico->servicio_id)

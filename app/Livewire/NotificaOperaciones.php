@@ -8,10 +8,11 @@ trait NotificaOperaciones
 {
     private bool $validandoFormulario = false;
 
-    protected function validarFormulario(?array $reglas = null, array $mensajes = [], array $atributos = []): void
+    protected function validarFormulario(?array $reglas = null, array $mensajes = [], array $atributos = []): array
     {
         $this->validandoFormulario = true;
-        $this->validate($reglas, $mensajes, $atributos);
+
+        return $this->validate($reglas, $mensajes, $atributos);
     }
 
     public function rendering(): void
@@ -27,8 +28,20 @@ trait NotificaOperaciones
 
     protected function notificarExito(string $titulo, string $mensaje): void
     {
+        $this->notificarResultado($titulo, $mensaje);
+    }
+
+    protected function notificarResultado(string $titulo, string $mensaje, string $tipo = 'success', bool $redirigir = false): void
+    {
         $this->validandoFormulario = false;
-        $this->dispatch('toast', type: 'success', title: $titulo, message: $mensaje);
+        $aviso = ['type' => $tipo, 'title' => $titulo, 'message' => $mensaje];
+        if ($redirigir) {
+            session()->flash('toast', $aviso);
+
+            return;
+        }
+
+        $this->dispatch('toast', ...$aviso);
     }
 
     protected function notificarCatalogo(string $tipo, bool $vinculado = false): void

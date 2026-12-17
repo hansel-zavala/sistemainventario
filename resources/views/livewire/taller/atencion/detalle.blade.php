@@ -43,12 +43,6 @@
         </ol>
     </nav>
 
-    @if (session('atencion_mensaje'))
-        <p role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            {{ session('atencion_mensaje') }}
-        </p>
-    @endif
-
     @if ($etapaActual === 'ingreso')
         @if ($ingreso?->emitido() && ! $puedeContinuar)
             <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

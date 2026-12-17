@@ -40,6 +40,9 @@
 </head>
 <body>
     <nav class="acciones" aria-label="Acciones del pase">
+        @if ($mensaje = session()->pull('pase_impresion_'.$pase->id))
+            <p role="status">{{ $mensaje }}</p>
+        @endif
         <a href="{{ route($pase->servicio_id === null ? 'taller.salidas.historial' : 'taller.salidas.index') }}">Volver a pases de salida</a>
         <button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
     </nav>

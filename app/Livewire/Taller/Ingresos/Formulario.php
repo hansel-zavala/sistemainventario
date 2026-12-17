@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Taller\Ingresos;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Departamento;
 use App\Models\Equipo;
 use App\Models\IngresoTaller;
@@ -30,6 +31,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Formulario extends Component
 {
+    use NotificaOperaciones;
     use WithFileUploads;
     use WithPagination;
 
@@ -221,7 +223,7 @@ class Formulario extends Component
         $this->validarContextoCatalogo($tipo, $grupo);
 
         $vincular = $this->vincularExistente && RegistrarCatalogoEquipo::esVinculable($tipo);
-        $this->validate($this->catalogos->reglas($tipo, $vincular), $this->catalogos->mensajes());
+        $this->validarFormulario($this->catalogos->reglas($tipo, $vincular), $this->catalogos->mensajes());
         $datos = $this->{$grupo};
         $categoriaId = $datos['categoria_alta_id'] ?? null;
         $opcion = $vincular
@@ -241,7 +243,7 @@ class Formulario extends Component
         $this->{$grupo} = $tipo === 'categoria' ? $this->conservarOpcionesCompatibles($datos) : $datos;
         $this->resetValidation($tipo === 'categoria' ? [$grupo.'.'.$campo, $grupo.'.tipo_equipo', $grupo.'.marca'] : $grupo.'.'.$campo);
         $this->cerrarModalCatalogo();
-        session()->flash('taller_mensaje', $vincular ? 'Opción vinculada y seleccionada correctamente.' : 'Registro creado y seleccionado correctamente.');
+        $this->notificarCatalogo($tipo, $vincular);
     }
 
     private function validarContextoCatalogo(string $tipo, string $grupo): void
@@ -331,7 +333,7 @@ class Formulario extends Component
     {
         Gate::authorize('taller.ingresos.adjuntar-firma');
         abort_if($this->corrigiendo || $this->ingresoId === null, 409);
-        $this->validate([
+        $this->validarFormulario([
             'archivo' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'confirmarFirma' => ['accepted'],
         ], [
@@ -342,8 +344,7 @@ class Formulario extends Component
         ]);
 
         $registro->adjuntarFirma($this->ingresoId, $this->version, $this->archivo);
-        session()->flash('taller_mensaje', 'Se guardó la hoja firmada.');
-        $this->mostrarIngresoGuardado($this->ingresoId);
+        $this->mostrarIngresoGuardado($this->ingresoId, 'Se guardó la hoja firmada.');
     }
 
     public function updatedBuscarVinculo(): void
@@ -364,10 +365,11 @@ class Formulario extends Component
     {
         Gate::authorize('taller.ingresos.vincular-equipo');
         abort_if($this->corrigiendo || $this->ingresoId === null || $this->equipoVinculoId === null, 409);
+        $this->validandoFormulario = true;
         $registro->vincularInventario($this->ingresoId, $this->version, $this->equipoVinculoId);
         $this->equipoVinculoId = null;
         $this->buscarVinculo = '';
-        session()->flash('taller_mensaje', 'El equipo se vinculó a Inventario con todo su historial de Taller.');
+        $this->notificarExito('Equipo vinculado', 'El equipo se vinculó a Inventario con todo su historial de Taller.');
     }
 
     public function abrirAlta(): void
@@ -400,9 +402,9 @@ class Formulario extends Component
         abort_unless($this->mostrarAlta && ! $this->corrigiendo && $this->ingresoId !== null, 409);
         $this->resetValidation();
 
+        $this->validandoFormulario = true;
         $registro->darDeAltaIngreso($this->ingresoId, $this->version, $this->datosAlta, (int) Auth::id());
-        session()->flash('taller_mensaje', 'El equipo se registró en Inventario y se vinculó a su historial de Taller.');
-        $this->mostrarIngresoGuardado($this->ingresoId);
+        $this->mostrarIngresoGuardado($this->ingresoId, 'El equipo se registró en Inventario y se vinculó a su historial de Taller.');
     }
 
     public function render(RegistrarIngresoTaller $registro, RegistrarEquipo $equipos): View
@@ -467,6 +469,7 @@ class Formulario extends Component
         }
         $this->resetValidation();
 
+        $this->validandoFormulario = true;
         if ($emitir && $this->busquedaPendiente()) {
             $this->addError('buscarEquipo', 'Selecciona un equipo del inventario o elige registrar uno nuevo.');
 
@@ -535,25 +538,28 @@ class Formulario extends Component
         );
 
         if ($this->enModal && ! $emitir) {
+            $this->notificarExito('Ingreso de taller', 'Se guardó el borrador.');
             $this->dispatch('taller-borrador-guardado', ingresoId: $ingreso->id)->to(Index::class);
 
             return;
         }
 
-        session()->flash('taller_mensaje', match (true) {
+        $mensaje = match (true) {
             ! $emitir => 'Se guardó el borrador.',
             $this->corrigiendo => 'Se guardaron los cambios del ingreso.',
             $this->altaSolicitada() && $ingreso->equipo_id !== null => 'El equipo se registró en Inventario. La hoja de ingreso está lista para imprimir.',
             default => 'La hoja de ingreso está lista para imprimir.',
-        });
+        };
         if ($this->enModal && $this->ingresoId !== null) {
             $this->dispatch($this->corrigiendo ? 'taller-ingreso-editado' : 'taller-borrador-emitido', ingresoId: $ingreso->id)->to(Index::class);
         }
-        $this->mostrarIngresoGuardado($ingreso->id);
+        $this->mostrarIngresoGuardado($ingreso->id, $mensaje);
     }
 
-    private function mostrarIngresoGuardado(int $ingresoId): void
+    private function mostrarIngresoGuardado(int $ingresoId, string $mensaje): void
     {
+        $this->notificarResultado('Ingreso de taller', $mensaje, redirigir: $this->enAtencion || ! $this->enModal || $this->ingresoId === null);
+
         if ($this->enAtencion) {
             $this->redirectRoute('taller.atencion.ver', ['ingreso' => $ingresoId, 'etapa' => 'ingreso']);
 

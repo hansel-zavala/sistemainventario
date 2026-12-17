@@ -84,7 +84,7 @@ class IngresosTallerTest extends TestCase
         $formulario = Livewire::test(Formulario::class, ['enModal' => true])
             ->set('datos.entregado_por', 'Ana Flores')
             ->call('emitir')
-            ->assertHasErrors('buscarEquipo')
+            ->assertHasErrors('buscarEquipo')->assertDispatched('toast', type: 'warning')
             ->assertSeeHtml('id="titulo-modal-ingreso"')
             ->assertSet('datos.entregado_por', 'Ana Flores')
             ->call('guardarBorrador')
@@ -94,12 +94,12 @@ class IngresosTallerTest extends TestCase
         $borrador = IngresoTaller::query()->sole();
         $this->assertSame('Ana Flores', $borrador->entregado_por);
         $this->assertFalse($borrador->emitido());
-        $formulario->assertDispatchedTo(IngresosIndex::class, 'taller-borrador-guardado', ingresoId: $borrador->id);
+        $formulario->assertDispatched('toast', type: 'success', message: 'Se guardó el borrador.')
+            ->assertDispatchedTo(IngresosIndex::class, 'taller-borrador-guardado', ingresoId: $borrador->id);
 
         $lista->dispatch('taller-borrador-guardado', ingresoId: $borrador->id)
             ->assertDontSeeHtml('id="titulo-modal-ingreso"')
-            ->assertSee('Se guardó el borrador.')
-            ->assertSeeHtmlInOrder(['role="status"', 'wire:click="verIngreso('.$borrador->id.')"', 'Abrir borrador'])
+            ->assertSeeHtmlInOrder(['wire:click="verIngreso('.$borrador->id.')"', 'Abrir borrador'])
             ->assertDontSee('Continuar borrador')
             ->call('verIngreso', $borrador->id)->assertNoRedirect()
             ->assertSeeHtml('id="titulo-modal-ingreso" class="text-lg font-semibold">Editar borrador</h2>')

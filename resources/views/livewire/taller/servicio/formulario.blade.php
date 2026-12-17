@@ -18,7 +18,7 @@
             @endunless
         </div>
         @if ($ingresoAtencionId === null)
-            <button type="button" x-ref="cerrarServicio" wire:click="cerrarHoja" wire:loading.attr="disabled" wire:target="guardar"
+            <button type="button" x-ref="cerrarServicio" x-on:click="closeForm(() => $wire.cerrarHoja())" wire:loading.attr="disabled" wire:target="guardar"
                 aria-label="Cerrar hoja de servicio" class="icon-button rounded-full"><x-icon name="close" class="size-4" /></button>
         @endif
     </header>
@@ -174,10 +174,12 @@
         <p class="text-xs text-muted"><span aria-hidden="true" class="text-red-700">*</span> Campos obligatorios</p>
         <div class="ml-auto flex flex-wrap justify-end gap-2">
             @if ($ingresoAtencionId === null)
-                <button type="button" wire:click="cerrarHoja" wire:loading.attr="disabled" wire:target="guardar" class="secondary-button rounded-full">Cancelar</button>
+                <button type="button" x-on:click="closeForm(() => $wire.cerrarHoja())" wire:loading.attr="disabled" wire:target="guardar" class="secondary-button rounded-full">Cancelar</button>
             @endif
             <button type="submit" wire:loading.attr="disabled" wire:target="guardar, seleccionarIngreso, quitarIngreso, seleccionarEquipoInventario, quitarEquipoInventario" class="primary-button rounded-full">
-                <x-icon name="save" class="size-4" /> {{ $servicioEditando ? 'Guardar cambios' : 'Guardar hoja de servicio' }}
+                <x-icon name="save" class="size-4" />
+                <span wire:loading.remove wire:target="guardar">{{ $servicioEditando ? 'Guardar cambios' : 'Guardar hoja de servicio' }}</span>
+                <span wire:loading wire:target="guardar">Guardando…</span>
             </button>
         </div>
     </footer>

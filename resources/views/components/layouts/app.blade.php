@@ -101,6 +101,9 @@
     @persist('toasts-'.auth()->id())
         <x-toast-stack />
     @endpersist
+    @if ($aviso = session()->pull('toast'))
+        <div hidden x-data x-init="$nextTick(() => $dispatch('toast', @js($aviso)))"></div>
+    @endif
     @livewireScripts
 </body>
 </html>

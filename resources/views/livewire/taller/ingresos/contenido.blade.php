@@ -4,19 +4,21 @@
     @if ($corrigiendo)
         <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Al guardar cambios en la hoja, imprime la nueva revisión para que la persona la firme.</p>
     @endif
-    <form wire:submit="emitir" class="space-y-5" novalidate>
+    <form x-data="formWithDiscard(() => [$wire.datos, $wire.equipoId, $wire.equipoTallerId])"
+        x-on:submit.prevent="$dispatch('confirm-action', { type: '{{ $corrigiendo ? 'reviseIntake' : 'issueIntake' }}', run: () => $wire.emitir() })" class="space-y-5" novalidate>
         @include('livewire.taller.ingresos.campos')
 
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <p class="text-xs text-muted"><span class="text-red-700">*</span> Campos obligatorios para emitir la hoja</p>
             <div class="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
                 @if ($corrigiendo)
-                    <button type="button" wire:click="cancelarCorreccion" class="secondary-button grow sm:grow-0">Cancelar</button>
+                    <button type="button" x-on:click="closeForm(() => $wire.cancelarCorreccion())" class="secondary-button grow sm:grow-0">Cancelar</button>
                 @else
                     @if (auth()->user()->can($ingresoId ? 'taller.ingresos.editar' : 'taller.ingresos.crear'))
                         <button type="button" wire:click="guardarBorrador" wire:loading.attr="disabled" class="secondary-button grow sm:grow-0">
                             <x-icon name="save" class="size-4" />
-                            Guardar borrador
+                            <span wire:loading.remove wire:target="guardarBorrador">Guardar borrador</span>
+                            <span wire:loading wire:target="guardarBorrador">Guardando…</span>
                         </button>
                     @endif
                 @endif
@@ -47,7 +49,8 @@
                     <div class="mt-3 flex flex-wrap items-center gap-3">
                         <p class="text-sm text-ink">Equipo seleccionado <strong>{{ $equipoVinculo->numero_inventario }}</strong></p>
                         @if (auth()->user()->can('taller.ingresos.vincular-equipo'))
-                            <button type="button" wire:click="vincularInventario" wire:loading.attr="disabled" class="secondary-button">Confirmar vínculo</button>
+                            <button type="button" data-record="{{ $equipoVinculo->numero_inventario }}"
+                                x-on:click="$dispatch('confirm-action', { type: 'linkEquipment', record: $el.dataset.record, run: () => $wire.vincularInventario() })" wire:loading.attr="disabled" class="secondary-button">Confirmar vínculo</button>
                         @endif
                     </div>
                 @endif

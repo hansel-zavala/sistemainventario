@@ -61,6 +61,7 @@ class PaseSalidaTest extends TestCase
 
         $pase = PaseSalida::sole();
         $formulario->assertRedirect(route('taller.salidas.imprimir', $pase));
+        $this->get(route('taller.salidas.imprimir', $pase))->assertOk()->assertSee('Pase de salida '.$pase->folio().' emitido.');
         $this->assertSame($servicio->id, $pase->servicio_id);
         $this->assertSame($ingreso->id, $pase->ingreso_id);
         $this->assertSame($tecnico->id, $pase->registrado_por);
@@ -96,6 +97,7 @@ class PaseSalidaTest extends TestCase
             ->set('fechaSalida', '2026-02-30')
             ->set('tecnicoId', (string) $tecnicoInactivo->id)
             ->call('guardar')->assertHasErrors(['fechaSalida' => 'date_format', 'tecnicoId' => 'in', 'justificacion'])
+            ->assertDispatched('toast', type: 'warning', message: 'Corrige los campos señalados antes de guardar.')
             ->set('tecnicoId', 'hoja')
             ->set('fechaSalida', '2026-12-09')->set('responsable', 'Luis Soto')
             ->set('justificacion', 'Traslado a otra sede.')

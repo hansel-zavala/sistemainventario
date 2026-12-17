@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Taller\Salidas;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\PaseSalida;
 use App\Models\ServicioTaller;
 use App\Models\User;
@@ -25,6 +26,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     private const TECNICO_DE_LA_HOJA = 'hoja';
@@ -223,7 +225,7 @@ class Index extends Component
         $this->destino = trim($this->destino);
         $this->responsable = trim($this->responsable);
         $this->justificacion = trim($this->justificacion);
-        $datos = $this->validate([
+        $datos = $this->validarFormulario([
             'fechaSalida' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
             'destino' => ['required', 'string', 'max:255'],
             'responsable' => ['required', 'string', 'max:255'],
@@ -245,11 +247,15 @@ class Index extends Component
             'justificacion' => $datos['justificacion'],
         ];
 
-        $pase = $this->paseEditando === null
-            ? $this->crearPase($this->servicio, $campos)
-            : $this->guardarEdicion($this->paseEditando->id, $campos);
+        if ($this->paseEditando === null) {
+            $pase = $this->crearPase($this->servicio, $campos);
+            $this->mostrarPase($pase, $this->servicio);
 
-        $this->mostrarPase($pase, $this->servicio);
+            return;
+        }
+
+        [$pase, $cambio] = $this->guardarEdicion($this->paseEditando->id, $campos);
+        $this->mostrarPase($pase, $this->servicio, $cambio);
     }
 
     /** @param array{fecha_salida: string, destino: string, responsable: string, tecnico_asignado: string, justificacion: string} $campos */
@@ -277,14 +283,17 @@ class Index extends Component
         }, 3);
     }
 
-    /** @param array{fecha_salida: string, destino: string, responsable: string, tecnico_asignado: string, justificacion: string} $campos */
-    private function guardarEdicion(int $paseId, array $campos): PaseSalida
+    /**
+     * @param  array{fecha_salida: string, destino: string, responsable: string, tecnico_asignado: string, justificacion: string}  $campos
+     * @return array{PaseSalida, bool}
+     */
+    private function guardarEdicion(int $paseId, array $campos): array
     {
-        return DB::transaction(function () use ($paseId, $campos): PaseSalida {
+        return DB::transaction(function () use ($paseId, $campos): array {
             $pase = PaseSalida::query()->lockForUpdate()->findOrFail($paseId);
             $actuales = $this->datosEditables($pase);
             if ($actuales === $campos) {
-                return $pase;
+                return [$pase, false];
             }
             if ($actuales !== $this->datosOriginales) {
                 throw ValidationException::withMessages([
@@ -295,9 +304,9 @@ class Index extends Component
                 unset($campos['fecha_salida']);
             }
 
-            RegistrarAuditoria::guardarActualizacion($pase->fill($campos), array_keys(PaseSalida::CAMPOS_HISTORIAL));
+            $cambio = RegistrarAuditoria::guardarActualizacion($pase->fill($campos), array_keys(PaseSalida::CAMPOS_HISTORIAL));
 
-            return $pase;
+            return [$pase, $cambio];
         }, 3);
     }
 
@@ -385,14 +394,22 @@ class Index extends Component
         abort_unless($ingreso?->emitido() && $ingreso->firmado() && $servicio->puedeAvanzarAPase(), 403);
     }
 
-    private function mostrarPase(PaseSalida $pase, ?ServicioTaller $servicio): void
+    private function mostrarPase(PaseSalida $pase, ?ServicioTaller $servicio, ?bool $editado = null): void
     {
+        $mensaje = match (true) {
+            $editado === true => 'Cambios guardados en el pase '.$pase->folio().'.',
+            $editado === false => 'El pase '.$pase->folio().' sigue sin cambios.',
+            $pase->wasRecentlyCreated => 'Pase de salida '.$pase->folio().' emitido.',
+            default => 'El pase '.$pase->folio().' ya estaba registrado.',
+        };
         if ($this->servicioAtencionId !== null) {
+            $this->notificarResultado('Pase de salida', $mensaje, $editado || $pase->wasRecentlyCreated ? 'success' : 'info', redirigir: true);
             $this->redirectRoute('taller.atencion.ver', ['ingreso' => $servicio->ingreso_id, 'etapa' => 'documentos']);
 
             return;
         }
 
+        session()->flash('pase_impresion_'.$pase->id, $mensaje);
         $this->redirectRoute('taller.salidas.imprimir', $pase);
     }
 

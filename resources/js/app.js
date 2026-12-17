@@ -1,12 +1,13 @@
 import './navigation';
 import './searchable-select';
 import { toastStack } from './toast-stack';
-import { confirmationDialog, movementForm } from './confirmation-dialog';
+import { confirmationDialog, formWithDiscard, movementForm } from './confirmation-dialog';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('toastStack', toastStack);
     window.Alpine.data('confirmationDialog', confirmationDialog);
     window.Alpine.data('movementForm', movementForm);
+    window.Alpine.data('formWithDiscard', formWithDiscard);
 });
 
 document.querySelectorAll('[data-password-toggle]').forEach((button) => {

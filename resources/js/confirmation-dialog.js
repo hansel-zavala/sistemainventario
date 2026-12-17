@@ -16,6 +16,26 @@ const variants = {
         description: 'Se perderán los cambios de permisos que aún no has guardado.',
     },
     confirm: { tone: 'info', icon: 'shield', title: '¿Confirmar la operación?', label: 'Sí, confirmar' },
+    issueIntake: {
+        tone: 'info', icon: 'shield', title: '¿Emitir la hoja de ingreso?', label: 'Sí, emitir hoja',
+        description: 'Revisa los datos del equipo. La hoja quedará lista para imprimir y firmar.',
+    },
+    reviseIntake: {
+        tone: 'warning', icon: 'alert-triangle', title: '¿Guardar la corrección?', label: 'Sí, guardar cambios',
+        description: 'Si cambias la hoja, deberás imprimir la nueva revisión y solicitar la firma nuevamente.',
+    },
+    linkEquipment: {
+        tone: 'info', icon: 'shield', title: '¿Vincular el equipo?', label: 'Sí, vincular',
+        description: 'El historial de Taller se asociará al equipo seleccionado en Inventario.',
+    },
+    registerEquipment: {
+        tone: 'info', icon: 'shield', title: '¿Registrar el equipo en Inventario?', label: 'Sí, registrar',
+        description: 'Se creará un equipo en Inventario y se vinculará a su historial de Taller.',
+    },
+    issuePass: {
+        tone: 'info', icon: 'shield', title: '¿Emitir el pase de salida?', label: 'Sí, emitir pase',
+        description: 'Verifica el destino, la persona responsable y la fecha de salida del equipo.',
+    },
     stockIn: {
         tone: 'info', icon: 'shield', title: '¿Registrar la entrada?', label: 'Sí, registrar entrada',
         description: 'Las cantidades indicadas se sumarán a las existencias de cada artículo.',
@@ -39,16 +59,17 @@ const variants = {
 };
 
 export function movementForm(values) {
+    return formWithDiscard(values, 'Se perderán los cambios que aún no has guardado en este movimiento.');
+}
+
+export function formWithDiscard(values, description = 'Se perderán los cambios que aún no has guardado en este formulario.') {
     const initial = JSON.stringify(values());
 
     return {
-        closeForm() {
-            const run = () => this.$wire.cerrarModal();
+        closeForm(run = () => this.$wire.cerrarModal()) {
             if (JSON.stringify(values()) === initial) return run();
 
-            this.$dispatch('confirm-action', {
-                type: 'discard', run, description: 'Se perderán los cambios que aún no has guardado en este movimiento.',
-            });
+            this.$dispatch('confirm-action', { type: 'discard', run, description });
         },
     };
 }

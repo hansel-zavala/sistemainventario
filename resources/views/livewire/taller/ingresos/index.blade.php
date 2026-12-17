@@ -27,14 +27,9 @@
         </x-slot:actions>
     </x-page-header>
 
-    @if ($borradorGuardadoId !== null)
-        <div role="status" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            Se guardó el borrador.
-            @if (auth()->user()->can('taller.ingresos.detalle'))
-                <button type="button" wire:click="verIngreso({{ $borradorGuardadoId }})" wire:loading.attr="disabled"
-                    wire:target="verIngreso" aria-haspopup="dialog" class="cursor-pointer font-semibold underline disabled:opacity-60">Abrir borrador</button>
-            @endif
-        </div>
+    @if ($borradorGuardadoId !== null && auth()->user()->can('taller.ingresos.detalle'))
+        <button type="button" wire:click="verIngreso({{ $borradorGuardadoId }})" wire:loading.attr="disabled"
+            wire:target="verIngreso" aria-haspopup="dialog" class="secondary-button rounded-full">Abrir borrador</button>
     @endif
 
     @php

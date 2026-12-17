@@ -59,7 +59,7 @@ class ServicioTallerTest extends TestCase
             ->set('datos.marca', 'Marca alterada')->set('datos.numero_serie', 'Serie alterada')
             ->assertDontSee('Marca alterada')->assertDontSee('Serie alterada')
             ->set('datos.entrega_en', '2026-12-07T15:30')->set('datos.trabajo_realizado', 'Se limpió el rodillo.')
-            ->call('guardar')->assertHasNoErrors()->assertSee('Hoja 000001 registrada.');
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('toast', type: 'success', message: 'Hoja 000001 registrada.');
 
         $hoja = ServicioTaller::sole();
         $this->assertSame($ingreso->id, $hoja->ingreso_id);
@@ -100,7 +100,7 @@ class ServicioTallerTest extends TestCase
             ->set('datos.entrega_en', '2026-12-07T09:00')->set('datos.trabajo_realizado', 'Se configuró el correo institucional.')
             ->set('tecnicoId', (string) $tecnicoInactivo->id)->call('guardar')->assertHasErrors(['tecnicoId' => 'in'])
             ->set('tecnicoId', (string) $tecnicoAsignado->id)
-            ->call('guardar')->assertHasNoErrors()->assertSee('Hoja 000002 registrada.')
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('toast', type: 'success', message: 'Hoja 000002 registrada.')
             ->set('buscar', '000002')->assertViewHas('servicios', fn ($hojas): bool => $hojas->total() === 1);
 
         $hoja = ServicioTaller::query()->latest('id')->firstOrFail();
@@ -136,7 +136,7 @@ class ServicioTallerTest extends TestCase
             ->set('datos.trabajo_realizado', '')->call('guardar')->assertHasErrors('datos.trabajo_realizado')
             ->set('datos.trabajo_realizado', 'Trabajo corregido')
             ->set('datos.marca', 'Marca alterada desde el formulario')
-            ->call('guardar')->assertHasNoErrors()->assertSee('Cambios guardados en la hoja '.$hoja->folio());
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('toast', type: 'success', message: 'Cambios guardados en la hoja '.$hoja->folio().'.');
 
         $hoja->refresh();
         $this->assertSame($ingreso->id, $hoja->ingreso_id);
@@ -227,7 +227,7 @@ class ServicioTallerTest extends TestCase
             ->set('datos.numero_serie', 'ALTERADO')->assertDontSee('ALTERADO')
             ->set('datos.departamento', $departamentoEntrega->nombre)->set('datos.usuario', 'Ana López')
             ->set('datos.entrega_en', '2026-12-07T15:30')->set('datos.trabajo_realizado', 'Se limpió el rodillo.')
-            ->call('guardar')->assertHasNoErrors()->assertSee('Hoja 000001 registrada.');
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('toast', type: 'success', message: 'Hoja 000001 registrada.');
 
         $this->assertDatabaseHas(ServicioTaller::class, [
             'ingreso_id' => null, 'departamento' => 'Tesorería', 'tipo_aparato' => 'Impresora', 'marca' => 'Epson',
@@ -243,7 +243,7 @@ class ServicioTallerTest extends TestCase
             ->call('seleccionarEquipoInventario', $equipo->id)
             ->set('datos.usuario', 'Ana López')->set('datos.entrega_en', '2026-12-07T16:00')
             ->set('datos.trabajo_realizado', 'Se reemplazó la bandeja.')
-            ->call('guardar')->assertHasNoErrors()->assertSee('Hoja 000002 registrada.');
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('toast', type: 'success', message: 'Hoja 000002 registrada.');
         $this->assertDatabaseCount('servicios_taller', 2);
     }
 
@@ -314,19 +314,19 @@ class ServicioTallerTest extends TestCase
             ->set('buscarReferencia', $folio)->call('seleccionarIngreso', $ingreso->id);
 
         $primeraHoja->set('datos.entrega_en', '2026-12-08T15:30')->set('datos.trabajo_realizado', 'Se revisó el equipo.')
-            ->call('guardar')->assertHasNoErrors()->assertSee('Hoja 000001 registrada.')
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('toast', type: 'success', message: 'Hoja 000001 registrada.')
             ->assertSeeHtml('aria-label="Ver e imprimir hoja 000001"')
             ->assertViewHas('servicios', fn ($filas): bool => $filas->total() === 1 && $filas->first()->estado === 'completado');
 
         $hoja = ServicioTaller::sole();
         $segundaHoja->call('guardar')->assertSet('token', null)
-            ->assertSee('Este ingreso ya tiene una hoja de servicio.')->assertSee('Ver e imprimir copias')
+            ->assertDispatched('toast', type: 'info', message: 'La hoja '.$hoja->folio().' ya estaba registrada.')->assertSee('Ver e imprimir copias')
             ->assertSee(route('taller.servicio.imprimir', $hoja))
             ->call('nuevaHoja')->set('buscarReferencia', $folio)
             ->assertDontSeeHtml('wire:click="seleccionarIngreso('.$ingreso->id.')"');
 
         $this->get(route('taller.servicio.index', ['ingreso' => $ingreso->id]))
-            ->assertOk()->assertSee('Este ingreso ya tiene una hoja de servicio.');
+            ->assertOk()->assertSee('La hoja '.$hoja->folio().' ya estaba registrada.');
         $this->get(route('taller.ingresos.index', ['ingreso' => $ingreso->id]))
             ->assertOk()->assertSee('Ver e imprimir hoja de servicio')->assertSee(route('taller.servicio.imprimir', $hoja));
         $this->assertDatabaseCount('servicios_taller', 1);

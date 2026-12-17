@@ -1,4 +1,5 @@
-<form wire:submit="darDeAlta" class="mt-4 space-y-4" novalidate>
+<form x-data="formWithDiscard(() => [$wire.datosAlta])"
+    x-on:submit.prevent="$dispatch('confirm-action', { type: 'registerEquipment', run: () => $wire.darDeAlta() })" class="mt-4 space-y-4" novalidate>
     <p class="text-sm text-muted">Revisa los datos que se guardarán en la ficha de Inventario.</p>
     @if ($errors->has('datosAlta.*'))
         <p role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Revisa los campos señalados para dar de alta el equipo.</p>
@@ -60,7 +61,7 @@
         </div>
     </div>
     <div class="flex flex-wrap justify-end gap-2">
-        <button type="button" wire:click="cancelarAlta" wire:loading.attr="disabled" class="secondary-button">Cancelar</button>
+        <button type="button" x-on:click="closeForm(() => $wire.cancelarAlta())" wire:loading.attr="disabled" class="secondary-button">Cancelar</button>
         <button type="submit" wire:loading.attr="disabled" class="primary-button">Registrar equipo en Inventario</button>
     </div>
 </form>

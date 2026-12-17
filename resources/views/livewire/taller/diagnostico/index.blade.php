@@ -2,15 +2,10 @@
     <x-page-header class="mb-6" section="Gestión de taller" icon="search"
         title="Diagnóstico técnico" description="Registra un diagnóstico cuando un equipo con hoja de servicio presente una falla que requiera revisión de sus piezas." />
 
-    @if (session('mensaje') && $servicioGuardadoId !== null)
-        <div role="status" class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-            <span>{{ session('mensaje') }}</span>
-            @if (auth()->user()->can('taller.diagnostico.imprimir'))
-                <a href="{{ route('taller.diagnostico.imprimir', $servicioGuardadoId) }}" class="secondary-button rounded-full">
-                    <x-icon name="printer" /> Ver e imprimir diagnóstico
-                </a>
-            @endif
-        </div>
+    @if ($servicioGuardadoId !== null && auth()->user()->can('taller.diagnostico.imprimir'))
+        <a href="{{ route('taller.diagnostico.imprimir', $servicioGuardadoId) }}" class="secondary-button mb-6 rounded-full">
+            <x-icon name="printer" /> Ver e imprimir diagnóstico
+        </a>
     @endif
 
     @php

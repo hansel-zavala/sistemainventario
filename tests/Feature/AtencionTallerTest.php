@@ -222,7 +222,9 @@ class AtencionTallerTest extends TestCase
 
         $primero->set('descripcionFallo', 'Falla en la alimentación')->set('fecha', '2026-12-11')
             ->call('guardar')->assertHasNoErrors()->assertRedirect($urlPase);
-        $this->get($urlPase)->assertOk()->assertSee('Diagnóstico registrado.')->assertSee('Emitir pase');
+        $this->assertSame('Diagnóstico registrado.', session('toast.message'));
+        $this->get($urlPase)->assertOk()->assertSeeHtml("\$dispatch('toast',")->assertSee('Emitir pase');
+        $this->get($urlPase)->assertOk()->assertDontSeeHtml("\$dispatch('toast',");
         $reintento->set('descripcionFallo', 'Duplicado')->call('guardar')->assertHasNoErrors()->assertRedirect($urlPase);
         $this->get($urlDiagnostico)->assertOk()->assertSee('Ver diagnóstico')->assertSee('Continuar a Pase de salida');
         $this->get(route('taller.atencion.ver', $ingreso))->assertOk()->assertSee('Emitir pase');

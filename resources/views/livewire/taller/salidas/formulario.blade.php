@@ -2,7 +2,7 @@
     <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-canvas text-accent-ink"><x-icon name="exit" /></span>
     <h2 id="titulo-pase" class="grow text-lg font-semibold">{{ $paseEditando ? 'Editar pase '.$paseEditando->folio() : 'Nuevo pase de salida' }}</h2>
     @if ($servicioAtencionId === null)
-        <button type="button" x-ref="cerrarPase" wire:click="cerrarPase" wire:loading.attr="disabled" wire:target="guardar"
+        <button type="button" x-ref="cerrarPase" x-on:click="closeForm(() => $wire.cerrarPase())" wire:loading.attr="disabled" wire:target="guardar"
             aria-label="Cerrar pase de salida" class="icon-button rounded-full">
             <x-icon name="close" class="size-4" />
         </button>
@@ -13,7 +13,7 @@
     <p role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ $message }}</p>
 @enderror
 
-<form wire:submit="guardar" class="divide-y divide-line" novalidate>
+<form @if ($paseEditando) wire:submit="guardar" @else x-on:submit.prevent="$dispatch('confirm-action', { type: 'issuePass', run: () => $wire.guardar() })" @endif class="divide-y divide-line" novalidate>
     <section aria-labelledby="pase-equipo" class="py-5">
         <h3 id="pase-equipo" class="flex items-center gap-2 text-sm font-semibold">
             <x-icon name="monitor" class="size-4 text-muted" /> {{ $servicio ? 'Equipo de la hoja '.$servicio->folio() : 'Datos del equipo' }}
@@ -66,7 +66,7 @@
         <p class="text-xs text-muted"><span class="text-red-600">*</span> Campos obligatorios</p>
         <div class="flex flex-wrap gap-2">
             @if ($servicioAtencionId === null)
-                <button type="button" wire:click="cerrarPase" wire:loading.attr="disabled" wire:target="guardar" class="secondary-button rounded-full">Cancelar</button>
+                <button type="button" x-on:click="closeForm(() => $wire.cerrarPase())" wire:loading.attr="disabled" wire:target="guardar" class="secondary-button rounded-full">Cancelar</button>
             @endif
             <button type="submit" wire:loading.attr="disabled" class="primary-button rounded-full">
                 <x-icon name="save" class="size-4" />

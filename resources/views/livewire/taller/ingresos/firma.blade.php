@@ -18,7 +18,10 @@
             La copia contiene la firma y corresponde al folio {{ $ingreso->folio }}, revisión {{ $ingreso->revision }}.
         </label>
         <p id="error-confirmar-firma" class="mt-1 text-sm text-red-700">@error('confirmarFirma') {{ $message }} @enderror</p>
-        <button type="submit" wire:loading.attr="disabled" wire:target="archivo, adjuntarFirma" class="primary-button mt-3 rounded-full">Guardar hoja firmada</button>
+        <button type="submit" wire:loading.attr="disabled" wire:target="archivo, adjuntarFirma" class="primary-button mt-3 rounded-full">
+            <span wire:loading.remove wire:target="adjuntarFirma">Guardar hoja firmada</span>
+            <span wire:loading wire:target="adjuntarFirma">Guardando…</span>
+        </button>
         <p wire:loading wire:target="archivo" role="status" class="mt-2 text-sm text-muted">Cargando archivo…</p>
     </form>
 @endif

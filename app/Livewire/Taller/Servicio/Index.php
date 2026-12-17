@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Taller\Servicio;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Departamento;
 use App\Models\Equipo;
 use App\Models\IngresoTaller;
@@ -34,6 +35,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     private const FILTERS = ['departamento', 'tecnico', 'estado', 'desde', 'hasta'];
@@ -107,12 +109,6 @@ class Index extends Component
 
     #[Locked]
     public ?string $versionEdicion = null;
-
-    #[Locked]
-    public bool $servicioEditado = false;
-
-    #[Locked]
-    public bool $servicioYaExistia = false;
 
     protected RegistrarEquipo $registroEquipos;
 
@@ -216,7 +212,7 @@ class Index extends Component
     {
         Gate::authorize('taller.servicio.crear');
         $this->cerrarHoja();
-        $this->reset('servicioGuardado', 'servicioYaExistia', 'servicioEditado');
+        $this->reset('servicioGuardado');
         $this->token = (string) Str::uuid();
         $this->tecnicoId = (string) Auth::id();
     }
@@ -227,7 +223,7 @@ class Index extends Component
         abort_if($this->ingresoAtencionId !== null, 403);
         $servicio = ServicioTaller::query()->findOrFail($servicioId);
         $this->cerrarHoja();
-        $this->reset('servicioGuardado', 'servicioYaExistia', 'servicioEditado');
+        $this->reset('servicioGuardado');
         $this->servicioEditando = $servicio;
         $this->versionEdicion = $this->version($servicio);
         $this->token = $servicio->token;
@@ -276,12 +272,13 @@ class Index extends Component
         Gate::authorize(CatalogoPermisos::catalogoRapido($this->tipoCatalogo));
         $tipo = $this->tipoCatalogo;
         $campo = $this->validarCatalogoRapido($tipo);
-        $this->validate($catalogos->reglas($tipo, false), $catalogos->mensajes());
+        $this->validarFormulario($catalogos->reglas($tipo, false), $catalogos->mensajes());
 
         $opcion = $catalogos->crear($tipo, $this->nuevoNombreCatalogo, $this->nuevaSiglaDepartamento, null, (int) Auth::id(), requiereCategoria: false);
         $this->datos[$campo] = $opcion->nombre;
         $this->resetValidation('datos.'.$campo);
         $this->cerrarModalCatalogo();
+        $this->notificarCatalogo($tipo);
     }
 
     public function seleccionarIngreso(int $ingresoId): void
@@ -374,7 +371,7 @@ class Index extends Component
         $this->autorizarIngresoDeAtencion($this->ingreso);
         $servicioExistente = $this->servicioEditando === null ? $this->ingreso?->servicio()->first() : null;
         if ($servicioExistente !== null) {
-            $this->mostrarHoja($servicioExistente, yaExistia: $servicioExistente->token !== $this->token);
+            $this->mostrarHoja($servicioExistente, yaExistia: true);
 
             return;
         }
@@ -422,7 +419,7 @@ class Index extends Component
                 });
             });
         }
-        $validado = $this->validate($reglas, [
+        $validado = $this->validarFormulario($reglas, [
             'required' => 'Completa este campo.',
             'in' => 'Selecciona una opción disponible.',
             'date_format' => 'Indica una fecha y hora válidas.',
@@ -462,13 +459,13 @@ class Index extends Component
             return;
         }
 
-        $this->mostrarHoja($servicio);
+        $this->mostrarHoja($servicio, yaExistia: ! $servicio->wasRecentlyCreated);
     }
 
     /** @param array<string, string|null> $datos */
     private function guardarEdicion(int $servicioId, array $datos): void
     {
-        $servicio = DB::transaction(function () use ($servicioId, $datos): ServicioTaller {
+        [$servicio, $cambio] = DB::transaction(function () use ($servicioId, $datos): array {
             $servicio = ServicioTaller::query()->lockForUpdate()->findOrFail($servicioId);
             $datos = array_filter(
                 $datos,
@@ -486,12 +483,12 @@ class Index extends Component
                 throw ValidationException::withMessages(['servicio' => 'La hoja cambió mientras la editabas. Vuelve a abrirla para revisar los datos actuales.']);
             }
 
-            RegistrarAuditoria::guardarActualizacion($servicio, array_keys(ServicioTaller::CAMPOS_HISTORIAL));
+            $cambio = RegistrarAuditoria::guardarActualizacion($servicio, array_keys(ServicioTaller::CAMPOS_HISTORIAL));
 
-            return $servicio;
+            return [$servicio, $cambio];
         }, 3);
 
-        $this->mostrarHoja($servicio, editado: true);
+        $this->mostrarHoja($servicio, editado: $cambio);
     }
 
     private function version(ServicioTaller $servicio): string
@@ -499,8 +496,16 @@ class Index extends Component
         return hash('sha256', json_encode($servicio->getRawOriginal(), JSON_THROW_ON_ERROR));
     }
 
-    private function mostrarHoja(ServicioTaller $servicio, bool $yaExistia = false, bool $editado = false): void
+    private function mostrarHoja(ServicioTaller $servicio, bool $yaExistia = false, ?bool $editado = null): void
     {
+        $mensaje = match (true) {
+            $yaExistia => 'La hoja '.$servicio->folio().' ya estaba registrada.',
+            $editado === false => 'La hoja '.$servicio->folio().' sigue sin cambios.',
+            $editado === true => 'Cambios guardados en la hoja '.$servicio->folio().'.',
+            default => 'Hoja '.$servicio->folio().' registrada.',
+        };
+        $this->notificarResultado('Hoja de servicio', $mensaje, $yaExistia || $editado === false ? 'info' : 'success', $this->ingresoAtencionId !== null);
+
         if ($this->ingresoAtencionId !== null) {
             $this->redirectRoute('taller.atencion.ver', ['ingreso' => $this->ingresoAtencionId, 'etapa' => 'servicio']);
 
@@ -508,8 +513,6 @@ class Index extends Component
         }
 
         $this->servicioGuardado = $servicio;
-        $this->servicioYaExistia = $yaExistia;
-        $this->servicioEditado = $editado;
         $this->cerrarHoja();
         $this->resetPage();
     }

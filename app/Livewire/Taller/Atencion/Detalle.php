@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Taller\Atencion;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\IngresoTaller;
 use App\Services\RegistrarAuditoria;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,8 @@ use Livewire\Component;
 #[Layout('components.layouts.app')]
 class Detalle extends Component
 {
+    use NotificaOperaciones;
+
     #[Locked]
     public ?int $ingresoId = null;
 
@@ -55,6 +58,7 @@ class Detalle extends Component
             RegistrarAuditoria::guardarActualizacion($servicio, ['diagnostico_requerido']);
         }, 3);
 
+        $this->notificarResultado('Decisión registrada', $respuesta === 'si' ? 'El equipo requiere diagnóstico.' : 'Se omitió el diagnóstico.', redirigir: true);
         $siguiente = $respuesta === 'si' ? 'diagnostico' : 'pase';
         if (Gate::denies($respuesta === 'si' ? 'taller.diagnostico.crear' : 'taller.pases.crear')) {
             $siguiente = 'servicio';

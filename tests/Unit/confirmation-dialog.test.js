@@ -1,6 +1,36 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { confirmationDialog, movementForm } from '../../resources/js/confirmation-dialog.js';
+import { confirmationDialog, formWithDiscard, movementForm } from '../../resources/js/confirmation-dialog.js';
+
+test('workshop dialogs keep the draft on cancel and call the correct close action on discard', async t => {
+    const { dialog, source } = setup(t);
+    const close = t.mock.fn();
+    const draft = { description: '' };
+    const form = Object.assign(formWithDiscard(() => draft), {
+        $dispatch: (name, detail) => dialog.show(detail, source),
+    });
+    draft.description = 'Falla eléctrica';
+    form.closeForm(close);
+    await dialog.finish(false);
+    assert.equal(close.mock.callCount(), 0);
+    form.closeForm(close);
+    await dialog.finish(true);
+    assert.equal(close.mock.callCount(), 1);
+});
+
+test('workshop actions only run after confirmation', async t => {
+    for (const type of ['issueIntake', 'reviseIntake', 'linkEquipment', 'registerEquipment', 'issuePass']) {
+        const { dialog, source } = setup(t);
+        const run = t.mock.fn();
+        dialog.show({ type, run }, source);
+        assert.ok(dialog.variant.description);
+        await dialog.finish(false);
+        assert.equal(run.mock.callCount(), 0);
+        dialog.show({ type, run }, source);
+        await dialog.finish(true);
+        assert.equal(run.mock.callCount(), 1);
+    }
+});
 
 test('movement forms only request discard when the current draft differs from the initial values', async t => {
     const items = [{ quantity: 1 }];

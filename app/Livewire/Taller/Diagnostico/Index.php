@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Taller\Diagnostico;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\DiagnosticoTaller;
 use App\Models\ServicioTaller;
 use App\Models\User;
@@ -24,6 +25,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     private const TECNICO_DE_LA_HOJA = 'hoja';
@@ -159,7 +161,7 @@ class Index extends Component
         $this->autorizarDiagnosticoAtencion($servicio);
 
         if ($servicio->diagnostico_exists) {
-            $this->mostrarResultado($servicio, 'Esta hoja de servicio ya tiene un diagnóstico.');
+            $this->mostrarResultado($servicio, 'Esta hoja de servicio ya tiene un diagnóstico.', 'info');
 
             return;
         }
@@ -205,7 +207,7 @@ class Index extends Component
         $tecnicos = $this->tecnicos($servicio);
         $this->descripcionFallo = trim($this->descripcionFallo);
 
-        $datos = $this->validate([
+        $datos = $this->validarFormulario([
             'fecha' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
             'tecnicoId' => ['required', Rule::in(array_keys($tecnicos))],
             'descripcionFallo' => ['required', 'string', 'max:3000'],
@@ -249,7 +251,7 @@ class Index extends Component
 
         $this->mostrarResultado($servicio, $diagnostico->wasRecentlyCreated
             ? 'Diagnóstico registrado.'
-            : 'Esta hoja de servicio ya tiene un diagnóstico.');
+            : 'Esta hoja de servicio ya tiene un diagnóstico.', $diagnostico->wasRecentlyCreated ? 'success' : 'info');
     }
 
     /** @param array{fecha: string, descripcion_fallo: string, tecnico_asignado: string} $datos */
@@ -275,7 +277,7 @@ class Index extends Component
             );
         }, 3);
 
-        $this->mostrarResultado($servicio, $actualizado ? 'Cambios del diagnóstico guardados.' : 'El diagnóstico sigue sin cambios.');
+        $this->mostrarResultado($servicio, $actualizado ? 'Cambios del diagnóstico guardados.' : 'El diagnóstico sigue sin cambios.', $actualizado ? 'success' : 'info');
     }
 
     /** @return array{fecha: string, descripcion_fallo: string, tecnico_asignado: string} */
@@ -332,10 +334,10 @@ class Index extends Component
         abort_if($servicio->paseSalida()->exists() && ! $servicio->diagnostico()->exists(), 409);
     }
 
-    private function mostrarResultado(ServicioTaller $servicio, string $mensaje): void
+    private function mostrarResultado(ServicioTaller $servicio, string $mensaje, string $tipo): void
     {
+        $this->notificarResultado('Diagnóstico técnico', $mensaje, $tipo, $this->servicioAtencionId !== null);
         if ($this->servicioAtencionId !== null) {
-            session()->flash('atencion_mensaje', $mensaje);
             $this->redirectRoute('taller.atencion.ver', ['ingreso' => $servicio->ingreso_id, 'etapa' => 'pase']);
 
             return;
@@ -343,7 +345,6 @@ class Index extends Component
 
         $this->cerrarDiagnostico();
         $this->servicioGuardadoId = $servicio->id;
-        session()->flash('mensaje', $mensaje);
     }
 
     /** @return array<array-key, string> */

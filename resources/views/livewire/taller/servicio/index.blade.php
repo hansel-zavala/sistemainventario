@@ -10,28 +10,10 @@
         </x-slot:actions>
     </x-page-header>
 
-    @if ($servicioGuardado)
-        <div @class([
-            'flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm',
-            'border-emerald-200 bg-emerald-50 text-emerald-900' => ! $servicioYaExistia,
-            'border-amber-200 bg-amber-50 text-amber-900' => $servicioYaExistia,
-        ])>
-            <p role="status" class="flex items-center gap-2">
-                <x-icon :name="$servicioYaExistia ? 'info' : 'check'" class="size-4" />
-                @if ($servicioYaExistia)
-                    Este ingreso ya tiene una hoja de servicio. Hoja {{ $servicioGuardado->folio() }}.
-                @elseif ($servicioEditado)
-                    Cambios guardados en la hoja {{ $servicioGuardado->folio() }}.
-                @else
-                    Hoja {{ $servicioGuardado->folio() }} registrada.
-                @endif
-            </p>
-            @if (auth()->user()->can('taller.servicio.imprimir'))
-                <a href="{{ route('taller.servicio.imprimir', $servicioGuardado) }}" class="secondary-button rounded-full">
-                    <x-icon name="printer" class="size-4" /> Ver e imprimir copias
-                </a>
-            @endif
-        </div>
+    @if ($servicioGuardado && auth()->user()->can('taller.servicio.imprimir'))
+        <a href="{{ route('taller.servicio.imprimir', $servicioGuardado) }}" class="secondary-button rounded-full">
+            <x-icon name="printer" class="size-4" /> Ver e imprimir copias de la hoja {{ $servicioGuardado->folio() }}
+        </a>
     @endif
 
     @php

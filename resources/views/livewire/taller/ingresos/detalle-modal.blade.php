@@ -33,7 +33,10 @@
                         </h2>
                         <p class="mt-1 text-sm text-muted">{{ $editable ? 'Completa los datos de recepción del equipo.' : 'Consulta la información y recepción del equipo.' }}</p>
                     </div>
-                    <button type="button" x-ref="cerrarDetalle" wire:click="$parent.cerrarDetalleIngreso()" autofocus aria-label="Cerrar detalle del ingreso"
+                    <button type="button" x-ref="cerrarDetalle" autofocus aria-label="Cerrar detalle del ingreso"
+                        x-on:click="$wire.corrigiendo || $wire.mostrarAlta || $wire.archivo || $wire.confirmarFirma
+                            ? $dispatch('confirm-action', { type: 'discard', description: 'Se perderán los cambios sin guardar de este ingreso.', run: () => $wire.$parent.cerrarDetalleIngreso() })
+                            : $wire.$parent.cerrarDetalleIngreso()"
                         wire:loading.attr="disabled" wire:target="emitir, adjuntarFirma, archivo, vincularInventario, darDeAlta"
                         class="icon-button rounded-full disabled:cursor-not-allowed disabled:opacity-60">
                         <x-icon name="close" class="size-4" />
