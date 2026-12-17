@@ -2,6 +2,26 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { confirmationDialog, formWithDiscard, movementForm, userForm } from '../../resources/js/confirmation-dialog.js';
 
+test('password changes explain which sessions end and require explicit confirmation', async t => {
+    for (const [type, consequence] of [
+        ['changePassword', /Esta sesión seguirá abierta/],
+        ['recoverPassword', /todos tus dispositivos/],
+    ]) {
+        const { dialog, source } = setup(t);
+        const run = t.mock.fn();
+        const form = { tagName: 'FORM', querySelector: () => source };
+        dialog.show({ type, run }, form);
+        assert.match(dialog.variant.description, consequence);
+        assert.equal(dialog.$refs.cancel.focus.mock.callCount(), 1);
+        await dialog.finish(false);
+        assert.equal(run.mock.callCount(), 0);
+        assert.equal(source.focus.mock.callCount(), 1);
+        dialog.show({ type, run }, form);
+        await dialog.finish(true);
+        assert.equal(run.mock.callCount(), 1);
+    }
+});
+
 test('appearance reset waits for confirmation and leaves the current theme on cancel', async t => {
     const { dialog, source } = setup(t);
     const run = t.mock.fn();

@@ -20,6 +20,14 @@ const variants = {
     updateUser: { tone: 'info', icon: 'shield', title: '¿Guardar los cambios de la cuenta?', label: 'Sí, guardar' },
     activateUser: { tone: 'success', icon: 'power', title: '¿Activar la cuenta?', label: 'Sí, activar' },
     deactivateUser: { tone: 'warning', icon: 'power', title: '¿Desactivar la cuenta?', label: 'Sí, desactivar' },
+    changePassword: {
+        tone: 'warning', icon: 'shield', title: '¿Cambiar tu contraseña?', label: 'Sí, cambiar contraseña',
+        description: 'Esta sesión seguirá abierta. En tus otros dispositivos tendrás que iniciar sesión con la nueva contraseña.',
+    },
+    recoverPassword: {
+        tone: 'warning', icon: 'shield', title: '¿Guardar la nueva contraseña?', label: 'Sí, guardar contraseña',
+        description: 'Tendrás que iniciar sesión con la nueva contraseña en todos tus dispositivos.',
+    },
     issueIntake: {
         tone: 'info', icon: 'shield', title: '¿Emitir la hoja de ingreso?', label: 'Sí, emitir hoja',
         description: 'Revisa los datos del equipo. La hoja quedará lista para imprimir y firmar.',

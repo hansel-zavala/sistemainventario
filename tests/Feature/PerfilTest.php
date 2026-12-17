@@ -102,6 +102,11 @@ class PerfilTest extends TestCase
             'email' => 'otro@example.com', 'activo' => false, 'role' => 'Administrador', 'password' => 'CambioNoPermitido!',
         ])->assertRedirect(route('perfil.show'))->assertSessionHasNoErrors()->assertSessionHas('status');
 
+        $page = $this->get(route('perfil.show'))->assertOk()->assertSeeHtml('data-type="success"')
+            ->assertSee('Tu información se actualizó correctamente.');
+        $this->assertSame(1, substr_count($page->getContent(), 'x-data="toastStack"'));
+        $this->get(route('perfil.show'))->assertDontSee('Tu información se actualizó correctamente.');
+
         $this->assertDatabaseHas('users', [
             'id' => $usuario->id, 'name' => 'Nombre actualizado', 'email' => $usuario->email,
             'activo' => true, 'password' => $passwordHash,

@@ -24,6 +24,13 @@ class LoginController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string'],
+        ], [
+            'email.required' => 'Ingresa tu correo electrónico.',
+            'email.string' => 'Ingresa un correo electrónico válido.',
+            'email.email' => 'Ingresa un correo electrónico válido.',
+            'email.max' => 'El correo electrónico no puede superar los 255 caracteres.',
+            'password.required' => 'Ingresa tu contraseña.',
+            'password.string' => 'Ingresa una contraseña válida.',
         ]);
 
         /** @var SessionGuard $guard */
@@ -88,7 +95,11 @@ class LoginController extends Controller
             Cookie::queue(Cookie::forget($guard->getRecallerName()));
         }
 
-        return redirect()->intended(route(Auth::user()->rutaInicio()));
+        return redirect()->intended(route(Auth::user()->rutaInicio()))->with('toast', [
+            'type' => 'success',
+            'title' => 'Inicio de sesión',
+            'message' => 'Iniciaste sesión correctamente.',
+        ]);
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -109,6 +120,6 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('login')->with('status', 'Cerraste sesión correctamente.');
     }
 }

@@ -30,30 +30,26 @@
                     {{ ['email' => 'Ingresa el correo de tu cuenta para recibir un código de recuperación.', 'code' => 'El código tiene 6 dígitos, vence en 10 minutos y permite un máximo de 5 intentos.', 'password' => 'Usa entre 8 y 72 caracteres, una letra mayúscula y un símbolo. Al guardar, deberás iniciar sesión nuevamente en tus dispositivos.'][$step] }}
                 </p>
             </div>
-            @if (session('status'))
-            <div role="status" class="rounded-xl bg-[#EAF3F0] p-4 text-sm text-[#006D67]">{{ session('status') }}</div>
-            @endif
-            @if ($errors->any())
-            <div id="recovery-errors" role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{{ $errors->first() }}</div>
-            @endif
             <form data-auth-form method="POST" action="{{ route(['email' => 'password.email', 'code' => 'password.verify', 'password' => 'password.update'][$step]) }}" class="flex flex-col gap-5">
                 @csrf
                 @if ($step === 'email')
                 <div class="flex flex-col gap-2">
                     <label for="email" class="text-sm font-semibold">Correo electrónico</label>
-                    <input id="email" name="email" type="email" value="{{ old('email', session('password_recovery.email')) }}" autocomplete="email" required maxlength="255" @if ($errors->any()) aria-describedby="recovery-errors" @endif class="min-h-12 rounded-xl border border-[#BBCDC7] px-4 py-3 outline-none focus:border-[#007F78] focus:ring-3 focus:ring-[#007F78]/15" placeholder="Ingresa tu correo electrónico">
+                    <input id="email" name="email" type="email" value="{{ old('email', session('password_recovery.email')) }}" autocomplete="email" required maxlength="255" @error('email') aria-invalid="true" aria-describedby="recovery-email-error" @enderror class="min-h-12 rounded-xl border border-[#BBCDC7] px-4 py-3 outline-none focus:border-[#007F78] focus:ring-3 focus:ring-[#007F78]/15" placeholder="Ingresa tu correo electrónico">
+                    @error('email')<p id="recovery-email-error" class="text-sm text-(--notice-error)">{{ $message }}</p>@enderror
                 </div>
                 @elseif ($step === 'code')
                 <div class="flex flex-col gap-2">
                     <label for="code" class="text-sm font-semibold">Código de verificación</label>
-                    <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required @if ($errors->any()) aria-describedby="recovery-errors" @endif class="min-h-12 rounded-xl border border-[#BBCDC7] px-4 py-3 text-center text-2xl tracking-widest outline-none focus:border-[#007F78] focus:ring-3 focus:ring-[#007F78]/15" placeholder="Ingresa tu código">
+                    <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required @error('code') aria-invalid="true" aria-describedby="recovery-code-error" @enderror class="min-h-12 rounded-xl border border-[#BBCDC7] px-4 py-3 text-center text-2xl tracking-widest outline-none focus:border-[#007F78] focus:ring-3 focus:ring-[#007F78]/15" placeholder="Ingresa tu código">
+                    @error('code')<p id="recovery-code-error" class="text-sm text-(--notice-error)">{{ $message }}</p>@enderror
                 </div>
                 @else
                 @foreach (['password' => 'Nueva contraseña', 'password_confirmation' => 'Confirmar contraseña'] as $name => $label)
                 <div class="flex flex-col gap-2">
                     <label for="{{ $name }}" class="text-sm font-semibold">{{ $label }}</label>
                     <div class="relative">
-                        <input id="{{ $name }}" name="{{ $name }}" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="password-requirements{{ $errors->any() ? ' recovery-errors' : '' }}" class="min-h-12 w-full rounded-xl border border-[#BBCDC7] py-3 pr-14 pl-4 outline-none focus:border-[#007F78] focus:ring-3 focus:ring-[#007F78]/15">
+                        <input id="{{ $name }}" name="{{ $name }}" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="password-requirements{{ $errors->has($name) ? ' recovery-'.$name.'-error' : '' }}" @error($name) aria-invalid="true" @enderror class="min-h-12 w-full rounded-xl border border-[#BBCDC7] py-3 pr-14 pl-4 outline-none focus:border-[#007F78] focus:ring-3 focus:ring-[#007F78]/15">
                         <button type="button" data-password-toggle data-password-label="{{ $name === 'password' ? 'nueva contraseña' : 'confirmación de contraseña' }}" aria-label="Mostrar {{ $name === 'password' ? 'nueva contraseña' : 'confirmación de contraseña' }}" aria-controls="{{ $name }}" aria-pressed="false" class="hidden absolute inset-y-1 right-1 w-11 cursor-pointer items-center justify-center rounded-lg text-[#526871] hover:bg-[#EAF3F0] hover:text-[#006D67] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007F78]">
                             <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
@@ -62,6 +58,7 @@
                             </svg>
                         </button>
                     </div>
+                    @error($name)<p id="recovery-{{ $name }}-error" class="text-sm text-(--notice-error)">{{ $message }}</p>@enderror
                 </div>
                 @endforeach
                 <div id="password-requirements" data-password-requirements class="rounded-xl border border-[#DCE6E3] bg-[#F8FAF9] p-4 text-sm">
@@ -86,7 +83,8 @@
                     </ul>
                 </div>
                 @endif
-                <button type="submit" data-loading-label="{{ ['email' => 'Enviando…', 'code' => 'Verificando…', 'password' => 'Guardando…'][$step] }}" class="flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 min-h-12 cursor-pointer rounded-full bg-[#007F78] px-5 py-3 font-semibold text-white hover:bg-[#006D67] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#007F78]">
+                <button type="submit" @if ($step === 'password') aria-haspopup="dialog" @endif
+                    data-loading-label="{{ ['email' => 'Enviando…', 'code' => 'Verificando…', 'password' => 'Guardando…'][$step] }}" class="flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 min-h-12 cursor-pointer rounded-full bg-[#007F78] px-5 py-3 font-semibold text-white hover:bg-[#006D67] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#007F78]">
                     <svg data-loading-indicator aria-hidden="true" class="hidden size-4 motion-safe:animate-spin" viewBox="0 0 24 24" fill="none">
                         <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".25" />
                         <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="3" />
@@ -147,6 +145,7 @@
         </section>
         <p class="text-center text-xs text-[#526871]">Sistema de Inventario y Servicios Técnicos</p>
     </main>
+    <x-auth-feedback title="Recuperación de contraseña" :informational="$step === 'code'" />
 </body>
 
 </html>

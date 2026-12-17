@@ -38,6 +38,7 @@ document.querySelectorAll('[data-auth-actions]').forEach((container) => {
     const labels = new Map(buttons.map((button) => [button, button.querySelector('[data-button-label]').textContent]));
     const passwordForm = forms.find((form) => form.querySelector('[data-password-requirements]'));
     let submitting = false;
+    let confirmingPassword = false;
 
     const showRequirement = (element, state, message) => {
         element.classList.toggle('text-emerald-700', state === 'valid');
@@ -122,6 +123,25 @@ document.querySelectorAll('[data-auth-actions]').forEach((container) => {
 
             if (event.defaultPrevented || (form === passwordForm && !updatePasswordRequirements()) || !form.reportValidity()) {
                 event.preventDefault();
+                return;
+            }
+
+            if (form === passwordForm && !confirmingPassword) {
+                event.preventDefault();
+                form.dispatchEvent(new CustomEvent('confirm-action', {
+                    bubbles: true,
+                    detail: {
+                        type: form.elements.namedItem('current_password') ? 'changePassword' : 'recoverPassword',
+                        run: () => {
+                            confirmingPassword = true;
+                            try {
+                                form.requestSubmit(button);
+                            } finally {
+                                confirmingPassword = false;
+                            }
+                        },
+                    },
+                }));
                 return;
             }
 

@@ -3,14 +3,7 @@
         <x-page-header title="Mi perfil" section="Cuenta" icon="user"
             description="Consulta tu información y administra la seguridad de tu cuenta." />
 
-        @if (session('status'))
-            <div role="status" class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-                <x-icon name="check" /> <span>{{ session('status') }}</span>
-            </div>
-        @endif
-        @if ($errors->any())
-            <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{{ $errors->first() }}</div>
-        @endif
+        <x-auth-feedback title="Mi perfil" :profile="true" />
 
         <section aria-labelledby="profile-information-title" class="overflow-hidden rounded-xl border border-line bg-surface">
             <div class="flex flex-wrap items-center gap-4 border-b border-line px-5 py-6 sm:px-7">
@@ -63,11 +56,6 @@
                     <p class="mt-1 text-sm leading-6 text-muted">Al guardar, se invalidarán los demás accesos. Podrás seguir trabajando en esta sesión.</p>
                 </div>
             </div>
-            @if ($errors->password->any())
-                <div id="profile-password-errors" role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-                    <ul class="flex flex-col gap-1">@foreach ($errors->password->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-                </div>
-            @endif
             <form data-auth-form method="POST" action="{{ route('perfil.password.update') }}" class="flex flex-col gap-5">
                 @csrf
                 @method('PUT')
@@ -77,11 +65,12 @@
                             <div class="flex flex-col gap-2">
                                 <label for="{{ $name }}" class="text-sm font-semibold">{{ $label }}</label>
                                 <div class="relative">
-                                    <input id="{{ $name }}" name="{{ $name }}" type="password" autocomplete="{{ $name === 'current_password' ? 'current-password' : 'new-password' }}" required @if($name !== 'current_password') minlength="8" maxlength="72" @endif aria-describedby="password-requirements{{ $errors->password->any() ? ' profile-password-errors' : '' }}" @if($errors->password->has($name)) aria-invalid="true" @endif class="profile-input pr-14">
+                                    <input id="{{ $name }}" name="{{ $name }}" type="password" autocomplete="{{ $name === 'current_password' ? 'current-password' : 'new-password' }}" required @if($name !== 'current_password') minlength="8" maxlength="72" @endif aria-describedby="password-requirements{{ $errors->password->has($name) ? ' profile-'.$name.'-error' : '' }}" @if($errors->password->has($name)) aria-invalid="true" @endif class="profile-input pr-14">
                                     <button type="button" data-password-toggle data-password-label="{{ mb_strtolower($label) }}" aria-label="Mostrar {{ mb_strtolower($label) }}" aria-controls="{{ $name }}" aria-pressed="false" class="hidden absolute inset-y-1 right-1 w-11 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-accent-ink">
                                         <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /><path data-password-eye-slash d="m3 3 18 18" class="hidden" /></svg>
                                     </button>
                                 </div>
+                                @error($name, 'password')<p id="profile-{{ $name }}-error" class="text-sm text-(--notice-error)">{{ $message }}</p>@enderror
                             </div>
                         @endforeach
                     </div>
@@ -95,7 +84,7 @@
                         </ul>
                     </div>
                 </div>
-                <button type="submit" data-loading-label="Actualizando…" class="primary-button self-start">
+                <button type="submit" aria-haspopup="dialog" data-loading-label="Actualizando…" class="primary-button self-start">
                     <svg data-loading-indicator aria-hidden="true" class="hidden size-4 motion-safe:animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".25" /><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="3" /></svg>
                     <span data-button-label>Actualizar contraseña</span>
                 </button>

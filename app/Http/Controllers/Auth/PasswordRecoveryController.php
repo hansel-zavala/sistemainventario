@@ -90,7 +90,7 @@ class PasswordRecoveryController extends Controller
         $request->session()->put('password_recovery.grant', $grant);
         $request->session()->put('password_recovery.expires_at', now()->addMinutes(10)->timestamp);
 
-        return redirect()->route('password.reset');
+        return redirect()->route('password.reset')->with('status', 'Código verificado. Ya puedes crear tu nueva contraseña.');
     }
 
     public function edit(Request $request): View|RedirectResponse

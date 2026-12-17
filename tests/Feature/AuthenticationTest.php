@@ -33,13 +33,34 @@ class AuthenticationTest extends TestCase
         ]];
     }
 
+    public function test_guest_forms_show_a_single_notice_and_keep_validation_next_to_fields(): void
+    {
+        $this->from(route('login'))->post(route('login.store'), [])
+            ->assertSessionHasErrors(['email', 'password']);
+        $page = $this->withCookie(config('session.cookie'), session()->getId())->get(route('login'))->assertOk()
+            ->assertSeeHtml('data-type="warning"')
+            ->assertSee('Revisa los campos señalados antes de continuar.')
+            ->assertSee('Ingresa tu correo electrónico.')
+            ->assertSee('Ingresa tu contraseña.')
+            ->assertSeeHtml('id="login-email-error"')
+            ->assertSeeHtml('id="login-password-error"');
+        $this->assertSame(1, substr_count($page->getContent(), 'x-data="toastStack"'));
+        $this->assertSame(1, substr_count($page->getContent(), 'data-message='));
+
+        $this->from(route('password.request'))->post(route('password.email'), ['email' => 'invalido'])
+            ->assertSessionHasErrors('email');
+        $this->get(route('password.request'))->assertOk()
+            ->assertSeeHtml('data-type="error"')->assertSeeHtml('id="recovery-email-error"')
+            ->assertSee('Ingresa un correo electrónico válido.');
+    }
+
     public function test_remember_restores_access_without_the_original_session_and_expires_after_eight_hours(): void
     {
         $this->freezeTime();
         $user = User::factory()->conRol()->create(['activo' => true]);
         $response = $this->post(route('login.store'), [
             'email' => $user->email, 'password' => 'password', 'remember' => 'on',
-        ])->assertRedirect(route('dashboard'));
+        ])->assertRedirect(route('dashboard'))->assertSessionHas('toast.type', 'success');
 
         $recallerName = Auth::guard('web')->getRecallerName();
         $recaller = $response->getCookie($recallerName);
@@ -59,7 +80,7 @@ class AuthenticationTest extends TestCase
         $this->get(route('dashboard'))->assertRedirect(route('login'))
             ->assertSessionHas('auth_notice', 'Se venció la sesión. Inicia sesión nuevamente.');
         $this->assertGuest();
-        $this->get(route('login'))->assertOk()->assertSee('Se venció la sesión. Inicia sesión nuevamente.');
+        $this->get(route('login'))->assertOk()->assertSeeHtml('data-type="warning"')->assertSee('Se venció la sesión. Inicia sesión nuevamente.');
         $this->get(route('login'))->assertDontSee('Se venció la sesión. Inicia sesión nuevamente.');
     }
 
@@ -85,6 +106,7 @@ class AuthenticationTest extends TestCase
         $name = Auth::guard('web')->getRecallerName();
         $cookies = [$name => $response->getCookie($name)->getValue(), 'auth_workday' => $response->getCookie('auth_workday')->getValue()];
         $this->post(route('logout'))->assertRedirect(route('login'))->assertCookieExpired('auth_workday');
+        $this->get(route('login'))->assertOk()->assertSeeHtml('data-type="success"')->assertSee('Cerraste sesión correctamente.');
         $this->app['session']->flush();
         Auth::forgetGuards();
         $this->withCookies($cookies)->get(route('dashboard'))->assertRedirect(route('login'));
@@ -146,7 +168,8 @@ class AuthenticationTest extends TestCase
 
         $this->post(route('password.verify'), ['code' => $code])->assertRedirect(route('password.reset'));
         $grantSession = session('password_recovery');
-        $this->get(route('password.reset'))->assertOk()->assertSee('Crea tu nueva contraseña');
+        $this->get(route('password.reset'))->assertOk()->assertSee('Crea tu nueva contraseña')
+            ->assertSeeHtml('data-type="success"')->assertSee('Código verificado. Ya puedes crear tu nueva contraseña.');
         $this->post(route('password.update'), [
             'password' => 'NuevaClave123!', 'password_confirmation' => 'NuevaClave123!',
         ])->assertRedirect(route('login'))->assertSessionHas('status');

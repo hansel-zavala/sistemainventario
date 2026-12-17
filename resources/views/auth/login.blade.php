@@ -61,16 +61,6 @@
                         <p class="text-sm leading-relaxed text-[#526871] sm:text-base">Ingresa a tu cuenta para acceder al sistema.</p>
                     </div>
 
-                    @if (session('status'))
-                    <div role="status" class="rounded-xl border border-[#BBCDC7] bg-white px-4 py-3 text-sm text-[#006D67]">{{ session('status') }}</div>
-                    @endif
-
-                    @if ($errors->any() || session('auth_notice'))
-                    <div id="login-error" role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-800">
-                        {{ $errors->first() ?: session('auth_notice') }}
-                    </div>
-                    @endif
-
                     <form data-auth-form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-5">
                         @csrf
 
@@ -86,9 +76,10 @@
                                 spellcheck="false"
                                 placeholder="Ingresa tu correo electrónico"
                                 required
-                                @if ($errors->any()) aria-describedby="login-error" @endif
+                                @error('email') aria-invalid="true" aria-describedby="login-email-error" @enderror
                             class="min-h-12 w-full rounded-xl border border-[#BBCDC7] bg-white px-4 py-3 text-base text-[#243746] outline-none placeholder:text-sm placeholder:text-[#657974] focus:border-[#007F78] focus:ring-3 focus:ring-[#007F78]/15"
                             >
+                            @error('email')<p id="login-email-error" class="text-sm text-(--notice-error)">{{ $message }}</p>@enderror
                         </div>
 
                         <div class="flex flex-col gap-2">
@@ -101,7 +92,7 @@
                                     autocomplete="current-password"
                                     placeholder="Ingresa tu contraseña"
                                     required
-                                    @if ($errors->any()) aria-describedby="login-error" @endif
+                                    @error('password') aria-invalid="true" aria-describedby="login-password-error" @enderror
                                 class="min-h-12 w-full rounded-xl border border-[#BBCDC7] bg-white py-3 pr-14 pl-4 text-base text-[#243746] outline-none placeholder:text-sm placeholder:text-[#657974] focus:border-[#007F78] focus:ring-3 focus:ring-[#007F78]/15"
                                 >
                                 <button
@@ -119,6 +110,7 @@
                                     </svg>
                                 </button>
                             </div>
+                            @error('password')<p id="login-password-error" class="text-sm text-(--notice-error)">{{ $message }}</p>@enderror
                         </div>
 
                         <label for="remember" class="flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm text-[#526871]">
@@ -173,6 +165,7 @@
             passwordEyeSlash.style.display = showPassword ? '' : 'none';
         });
     </script>
+    <x-auth-feedback title="Acceso al sistema" />
 </body>
 
 </html>
