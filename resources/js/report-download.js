@@ -27,7 +27,8 @@ export function reportDownload() {
             this.busy = true;
             const id = 'report-download-' + ++sequence;
             const notify = (type, title, message) => {
-                window.dispatchEvent(new CustomEvent('toast', { detail: { id, type, title, message } }));
+                const action = type === 'success' && data ? 'reportHistory' : null;
+                window.dispatchEvent(new CustomEvent('toast', { detail: { id, type, title, message, action } }));
             };
             notify('processing', data ? 'Generando reporte' : 'Descargando original',
                 data ? `Preparando el archivo ${format}…` : 'Recuperando el archivo guardado…');

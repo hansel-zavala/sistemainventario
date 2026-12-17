@@ -38,6 +38,8 @@ test('an export waits for the file and replaces its processing notification only
     assert.equal(link.click.mock.callCount(), 1);
     assert.deepEqual(notices.map(item => item.type), ['processing', 'success']);
     assert.equal(notices[0].id, notices[1].id);
+    assert.equal(notices[0].action, null);
+    assert.equal(notices[1].action, 'reportHistory');
 });
 
 test('originals use the existing download route without generating a new report', async t => {
@@ -47,6 +49,7 @@ test('originals use the existing download route without generating a new report'
     await action.download('/original');
     assert.equal(request.mock.calls[0].arguments[1].body, undefined);
     assert.equal(notices[1].type, 'success');
+    assert.equal(notices[1].action, null);
     assert.equal(link.download, 'REP-000001.pdf');
 });
 
@@ -67,6 +70,7 @@ test('failed, empty and unauthenticated downloads never show success or expose s
     for (const expected of [/permiso/, /sesión/, /filtros/, /archivo/, /archivo/, /archivo/, /conexión/]) {
         await action.download('/original');
         const [pending, error] = notices.slice(-2);
+        assert.equal(error.action, null);
         assert.equal(pending.id, error.id);
         assert.equal(error.type, 'error');
         assert.match(error.message, expected);

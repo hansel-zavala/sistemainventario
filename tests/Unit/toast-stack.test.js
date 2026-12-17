@@ -9,6 +9,34 @@ function setup(t) {
 
 const notice = { type: 'success', title: 'Guardado', message: 'Cambios guardados.' };
 
+test('only accepts the known history action on success', t => {
+    const stack = setup(t);
+    stack.notify({ ...notice, action: 'https://example.org' });
+    assert.equal(stack.visible[0].action, null);
+    stack.notify({ ...notice, action: 'reportHistory' });
+    assert.equal(stack.visible[0].action, 'reportHistory');
+    stack.notify({ ...notice, type: 'error', action: 'reportHistory' });
+    assert.equal(stack.visible[1].action, null);
+});
+
+test('a critical upgrade bypasses processing without losing focus or queued notices', t => {
+    const stack = setup(t);
+    for (const id of ['A', 'B', 'C']) stack.notify({ ...notice, id, type: 'processing' });
+    stack.pause(stack.visible[2], 'focused', true);
+    stack.notify(notice);
+    const error = { ...notice, type: 'error', id: 'session' };
+    stack.notify(error);
+    stack.notify({ ...error, critical: true });
+    t.mock.timers.tick(60000);
+    assert.deepEqual(stack.visible.map(item => item.key), ['A', 'session', 'C']);
+    assert.equal(stack.visible[1].closing, false);
+    assert.equal(stack.visible[2].focused, true);
+    stack.dismiss(stack.visible[1]);
+    t.mock.timers.tick(150);
+    assert.deepEqual(stack.visible.map(item => item.key), ['A', 'C', 'B']);
+    assert.equal(stack.items[3].timer, undefined);
+});
+
 test('keeps the same stack accessible inside a dialog and returns it to the layout on close', t => {
     const stack = setup(t);
     const hooks = new Map();

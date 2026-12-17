@@ -96,6 +96,17 @@ class ExportacionesReportesTest extends TestCase
         Livewire::actingAs($usuario->fresh())->test(Index::class)->set('categoria', 'favoritos')->assertDontSee('Equipos tecnológicos');
     }
 
+    public function test_la_notificacion_solo_ofrece_el_historial_con_permiso(): void
+    {
+        $usuario = $this->iniciarSesion(User::ROL_TECNICO);
+        $this->get(route('reportes.index'))->assertOk()->assertSeeHtml("item.action === 'reportHistory'");
+
+        Role::findByName(User::ROL_TECNICO)->revokePermissionTo('reportes.historial');
+        $this->iniciarSesion(usuario: $usuario->fresh());
+        $this->get(route('reportes.index'))->assertOk()->assertDontSeeHtml("item.action === 'reportHistory'");
+        $this->get(route('reportes.historial'))->assertForbidden();
+    }
+
     public function test_historial_revalida_acceso_y_descarga_el_original_sin_generar_otra_vez(): void
     {
         $autor = $this->iniciarSesion(User::ROL_TECNICO);

@@ -53,20 +53,23 @@ export function toastStack() {
 
         notify(detail) {
             if (!detail || !Object.hasOwn(durations, detail.type)) return;
-            const { type, title, message, id, duration, critical } = detail;
+            const { type, title, message, id, duration } = detail;
             if (typeof title !== 'string' || !title.trim() || typeof message !== 'string' || !message.trim()) return;
 
             const key = id ? String(id) : JSON.stringify([type, title, message]);
             const index = this.items.findIndex(item => item.key === key);
             const previous = this.items[index];
+            const critical = type === 'error' && detail.critical === true;
+            const action = type === 'success' && detail.action === 'reportHistory' ? detail.action : null;
+            const delay = type === 'processing' || critical ? 0
+                : Number.isInteger(duration) && duration >= 0 ? duration : durations[type];
             if (previous && !previous.closing && previous.type === type
+                && previous.critical === critical && previous.action === action && previous.duration === delay
                 && previous.title === title && previous.message === message) return;
 
-            const manual = type === 'processing' || (type === 'error' && critical === true);
-            const delay = Number.isInteger(duration) && duration >= 0 ? duration : durations[type];
             const item = {
-                key, uid: ++sequence, type, title, message, duration: manual ? 0 : delay,
-                remaining: manual ? 0 : delay, hovered: false, focused: false, closing: false,
+                key, uid: ++sequence, type, title, message, critical, action, duration: delay,
+                remaining: delay, hovered: false, focused: false, closing: false,
             };
 
             if (previous) {
@@ -80,6 +83,18 @@ export function toastStack() {
 
         schedule() {
             if (this.pageHidden) return;
+            // Processing notices can occupy every slot indefinitely.
+            const visible = this.visible;
+            for (const pending of this.items.slice(visible.length)) {
+                if (!pending.critical) continue;
+                const slot = visible.findLastIndex(item => item.type === 'processing'
+                    && !item.focused && !item.hovered && !item.closing);
+                if (slot < 0) break;
+                this.items.splice(this.items.indexOf(pending), 1);
+                const [displaced] = this.items.splice(slot, 1, pending);
+                this.items.splice(visible.length, 0, displaced);
+                visible[slot] = pending;
+            }
             for (const item of this.visible) {
                 if (!item.duration || item.timer != null || item.hovered || item.focused || item.closing) continue;
                 item.started = Date.now();

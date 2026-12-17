@@ -25,6 +25,13 @@
             <div class="min-w-0 flex-1 wrap-anywhere">
                 <p class="font-semibold text-(--tone)" x-text="item.title"></p>
                 <p class="mt-1" x-text="item.message"></p>
+                @can('reportes.ver')
+                    @can('reportes.historial')
+                        <template x-if="item.action === 'reportHistory'">
+                            <a href="{{ route('reportes.historial') }}" class="mt-2 inline-block font-semibold text-(--tone) underline underline-offset-4">Ver historial</a>
+                        </template>
+                    @endcan
+                @endcan
             </div>
             <button type="button" class="icon-button -m-2 shrink-0" :aria-label="'Cerrar notificación: ' + item.title"
                 x-on:click="dismiss(item)">
