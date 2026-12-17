@@ -110,7 +110,9 @@ class PrestamosTableTest extends TestCase
             ->set('activosSeleccionados.1.item_id', (string) $equipment->id);
 
         $form->assertSeeText('7.75 metros')->assertSeeText('2.5 metros')->assertSeeText('1 unidad')
-            ->call('guardarPrestamo')->assertHasNoErrors()->assertSet('mostrarModal', false);
+            ->call('guardarPrestamo')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', title: 'Reserva registrada')
+            ->assertSet('mostrarModal', false);
 
         $this->assertDatabaseHas('prestamos', [
             'departamento_destino_id' => $department->id,
@@ -124,6 +126,7 @@ class PrestamosTableTest extends TestCase
             ->call('cerrarFirma')->assertSee('Pendiente de firma')
             ->assertViewHas('equipos', fn ($items): bool => ! $items->contains($equipment))
             ->call('abrirFirma', $loan->id)->call('adjuntarFirma')->assertHasErrors(['archivo', 'confirmarFirma'])
+            ->assertDispatched('toast', type: 'warning', message: 'Corrige los campos señalados antes de guardar.')
             ->set('archivo', UploadedFile::fake()->createWithContent('archivo.txt', 'Texto'))
             ->call('adjuntarFirma')->assertHasErrors('archivo');
 
@@ -136,6 +139,7 @@ class PrestamosTableTest extends TestCase
 
         $form->set('archivo', UploadedFile::fake()->createWithContent('hoja.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF"))
             ->set('confirmarFirma', true)->call('adjuntarFirma')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', title: 'Préstamo activo')
             ->assertSet('firmaId', null)->assertSee('Descargar hoja firmada');
         $this->assertSame('activo', $loan->refresh()->estado);
         $this->assertSame($user->id, $loan->firma_adjuntada_por);
@@ -161,6 +165,7 @@ class PrestamosTableTest extends TestCase
             ->assertViewHas('equipos', fn ($items): bool => $items->modelKeys() === [$eligible->id])
             ->set('activosSeleccionados.0.item_id', (string) $other->id)
             ->call('guardarPrestamo')->assertHasErrors('activosSeleccionados.0.cantidad')
+            ->assertDispatched('toast', type: 'warning')
             ->assertSee('Solo se pueden prestar equipos del Departamento de Informática');
         $this->assertDatabaseCount('prestamos', 0);
     }
@@ -195,7 +200,8 @@ class PrestamosTableTest extends TestCase
         $loan->detalles()->create(['equipo_id' => $equipment->id, 'cantidad_prestada' => 1, 'cantidad_devuelta' => 0, 'estado' => 'prestado']);
 
         Livewire::actingAs($user)->test(Index::class)->call('abrirFirma', $loan->id)
-            ->call('cancelarReserva')->assertSee('Reserva cancelada sin entrega')
+            ->call('cancelarReserva')->assertDispatched('toast', type: 'success', title: 'Reserva cancelada')
+            ->assertSee('Reserva cancelada sin entrega')
             ->assertViewHas('equipos', fn ($items): bool => $items->contains($equipment));
 
         $this->assertSame('cancelado', $loan->refresh()->estado);

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Movimientos\Prestamos;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Departamento;
 use App\Models\Equipo;
 use App\Models\Herramienta;
@@ -30,6 +31,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithFileUploads;
     use WithPagination;
 
@@ -250,7 +252,7 @@ class Index extends Component
     public function guardarPrestamo(): void
     {
         Gate::authorize('movimientos.prestamos.registrar');
-        $this->validate();
+        $this->validarFormulario();
 
         $fecha = Carbon::createFromFormat(
             '!Y-m-d\TH:i',
@@ -469,6 +471,7 @@ class Index extends Component
         $this->cerrarModal();
         $this->resetPage();
         $this->abrirFirma($id);
+        $this->notificarExito('Reserva registrada', 'Adjunta la hoja firmada para activar el préstamo antes de entregar los artículos.');
     }
 
     public function abrirFirma(int $id): void
@@ -489,7 +492,7 @@ class Index extends Component
     {
         Gate::authorize('movimientos.prestamos.registrar');
         abort_if($this->firmaId === null, 409);
-        $this->validate([
+        $this->validarFormulario([
             'archivo' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'confirmarFirma' => ['accepted'],
         ], [
@@ -501,7 +504,7 @@ class Index extends Component
 
         $firmas->adjuntar($this->firmaId, $this->archivo);
         $this->cerrarFirma();
-        session()->flash('mensaje', 'Hoja firmada guardada. Préstamo activo. Ya puede entregar los artículos.');
+        $this->notificarExito('Préstamo activo', 'Hoja firmada guardada. Ya puedes entregar los artículos.');
     }
 
     public function cancelarReserva(FirmaPrestamo $firmas): void
@@ -510,7 +513,7 @@ class Index extends Component
         abort_if($this->firmaId === null, 409);
         $firmas->cancelar($this->firmaId);
         $this->cerrarFirma();
-        session()->flash('mensaje', 'Reserva cancelada. Los artículos quedaron disponibles.');
+        $this->notificarExito('Reserva cancelada', 'Los artículos quedaron disponibles.');
     }
 
     public function render(PrestamosTable $table): View

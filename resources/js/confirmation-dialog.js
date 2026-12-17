@@ -16,11 +16,42 @@ const variants = {
         description: 'Se perderán los cambios de permisos que aún no has guardado.',
     },
     confirm: { tone: 'info', icon: 'shield', title: '¿Confirmar la operación?', label: 'Sí, confirmar' },
+    stockIn: {
+        tone: 'info', icon: 'shield', title: '¿Registrar la entrada?', label: 'Sí, registrar entrada',
+        description: 'Las cantidades indicadas se sumarán a las existencias de cada artículo.',
+    },
+    stockOut: {
+        tone: 'info', icon: 'shield', title: '¿Registrar la salida?', label: 'Sí, registrar salida',
+        description: 'Las cantidades indicadas se descontarán de las existencias de cada artículo.',
+    },
+    reserve: {
+        tone: 'info', icon: 'shield', title: '¿Reservar los artículos?', label: 'Sí, reservar',
+        description: 'Los artículos quedarán reservados. Para activar el préstamo debes adjuntar la hoja firmada.',
+    },
+    returnItems: {
+        tone: 'info', icon: 'shield', title: '¿Registrar la devolución?', label: 'Sí, registrar devolución',
+        description: 'Se registrarán las cantidades recibidas. Si no quedan artículos pendientes, se completará el préstamo.',
+    },
     savePermissions: { tone: 'info', icon: 'shield', title: '¿Guardar los cambios de permisos?', label: 'Sí, guardar' },
     disablePermissions: { tone: 'warning', icon: 'alert-triangle', title: '¿Desactivar también los permisos relacionados?', label: 'Sí, desactivar' },
     reset: { tone: 'warning', icon: 'history', title: '¿Restablecer los permisos individuales?', label: 'Sí, restablecer' },
     restriction: { tone: 'error', icon: 'shield-alert', title: 'No se puede completar la operación' },
 };
+
+export function movementForm(values) {
+    const initial = JSON.stringify(values());
+
+    return {
+        closeForm() {
+            const run = () => this.$wire.cerrarModal();
+            if (JSON.stringify(values()) === initial) return run();
+
+            this.$dispatch('confirm-action', {
+                type: 'discard', run, description: 'Se perderán los cambios que aún no has guardado en este movimiento.',
+            });
+        },
+    };
+}
 
 export function confirmationDialog() {
     let trigger;
@@ -37,7 +68,7 @@ export function confirmationDialog() {
             if (trigger || this.$root.open || !Object.hasOwn(variants, type)) return;
             if (type !== 'restriction' && typeof run !== 'function') return;
 
-            trigger = source ?? document.activeElement;
+            trigger = source?.tagName === 'FORM' ? source.querySelector('[type="submit"]') : source ?? document.activeElement;
             confirmAction = run;
             cancelAction = cancel;
             this.record = record;

@@ -112,8 +112,10 @@ class EntradasTableTest extends TestCase
 
         Livewire::actingAs($user)->test(Index::class)->call('nuevaEntrada')
             ->set('detalles.0.tipo_item', 'insumo')->set('detalles.0.item_id', (string) $item->id)
+            ->set('detalles.0.cantidad', '0')->call('guardarEntrada')
+            ->assertHasErrors('detalles.0.cantidad')->assertDispatched('toast', type: 'warning')
             ->set('detalles.0.cantidad', '3')->call('guardarEntrada')
-            ->assertHasNoErrors()->assertSee('Entrada de inventario registrada correctamente.')
+            ->assertHasNoErrors()->assertDispatched('toast', type: 'success', message: 'Entrada de inventario registrada correctamente.')
             ->assertSeeHtmlInOrder([
                 'Entrada #', 'Insumo', 'Registrado por', e($user->name), 'Ver detalle', 'Ocultar',
                 'Papel carta', 'Anterior', '10', 'Entrada', '+ 3', 'Posterior', '13',

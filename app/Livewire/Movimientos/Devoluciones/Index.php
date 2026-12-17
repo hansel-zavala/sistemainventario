@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Movimientos\Devoluciones;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Departamento;
 use App\Models\Prestamo;
 use App\Models\PrestamoDetalle;
@@ -22,6 +23,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     private const FILTERS = ['filtroEstado', 'tipoArticulo', 'desde', 'hasta', 'destino', 'orden', 'tipoFecha'];
@@ -148,10 +150,8 @@ class Index extends Component
     {
         Gate::authorize('movimientos.devoluciones.registrar');
         if ($this->prestamoId === null) {
-            $this->addError(
-                'seleccionados',
-                'Debe seleccionar un préstamo.'
-            );
+            $this->validandoFormulario = true;
+            $this->addError('seleccionados', 'Debe seleccionar un préstamo.');
 
             return;
         }
@@ -160,7 +160,7 @@ class Index extends Component
          * Validar únicamente las cantidades seleccionadas.
          * Los campos de los activos no seleccionados se ignoran.
          */
-        $this->validate([
+        $this->validarFormulario([
             'seleccionados' => ['required', 'array'],
             'seleccionados.*' => ['boolean'],
             'observacionesDetalle' => ['array'],
@@ -223,10 +223,10 @@ class Index extends Component
             return;
         }
 
-        DB::transaction(function () use (
+        $pendientes = DB::transaction(function () use (
             $ids,
             $cantidadesValidadas
-        ) {
+        ): bool {
             /*
              * Un solo usuario procesa este préstamo
              * a la vez.
@@ -361,14 +361,16 @@ class Index extends Component
                     'estado' => 'completado',
                 ]);
             }
+
+            return $quedanPendientes;
         }, 3);
 
         $this->cerrarModal();
         $this->resetPage();
 
-        session()->flash(
-            'mensaje',
-            'Devolución registrada correctamente.'
+        $this->notificarExito(
+            $pendientes ? 'Devolución parcial' : 'Devolución completa',
+            $pendientes ? 'Se registró la devolución. Aún quedan artículos pendientes.' : 'Se recibieron todos los artículos y se completó el préstamo.'
         );
     }
 

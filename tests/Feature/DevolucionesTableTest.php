@@ -106,11 +106,20 @@ class DevolucionesTableTest extends TestCase
             ->call('abrirDevolucion', $loan->id)
             ->set('seleccionados.'.$detail->id, true)->set('cantidades.'.$detail->id, '1')
             ->set('observacionesDetalle.'.$detail->id, 'Entrega parcial.')
-            ->call('guardarDevolucion')->assertHasNoErrors()->assertSee('Devolución registrada correctamente.')
+            ->call('guardarDevolucion')->assertHasNoErrors()->assertDispatched('toast', type: 'success', title: 'Devolución parcial')
             ->assertSeeHtmlInOrder([
                 '2 de 3', 'unidades pendientes', 'Historial de devoluciones', 'Taladro de prueba · 1 unidad',
                 '18/11/2026 03:01 PM', 'Por Usuario de inventario', 'Entrega parcial.',
-            ]);
+            ])
+            ->call('abrirDevolucion', $loan->id)
+            ->set('seleccionados.'.$detail->id, true)->set('cantidades.'.$detail->id, '3')
+            ->call('guardarDevolucion')->assertHasErrors('cantidades.'.$detail->id)
+            ->assertDispatched('toast', type: 'warning', message: 'Solo quedan 2 unidades pendientes.')
+            ->set('cantidades.'.$detail->id, '2')
+            ->call('guardarDevolucion')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', title: 'Devolución completa');
+
+        $this->assertSame('completado', $loan->refresh()->estado);
 
         $this->assertDatabaseHas('prestamo_devoluciones', ['prestamo_detalle_id' => $detail->id, 'cantidad' => 1, 'recibido_por' => $user->id]);
     }

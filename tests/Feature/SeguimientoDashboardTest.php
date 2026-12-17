@@ -53,7 +53,13 @@ class SeguimientoDashboardTest extends TestCase
             'inventario.equipos' => 'guardarEquipo', 'taller.servicio.index' => 'guardar'] as $ruta => $metodo) {
             $url = route($ruta, ['accion' => 'crear']);
             $panel->assertSee($url);
-            $this->get($url)->assertOk()->assertSeeHtml('wire:submit="'.$metodo.'"');
+            $formulario = $this->get($url)->assertOk();
+            if (str_starts_with($ruta, 'movimientos.')) {
+                $formulario->assertSeeHtml('x-on:submit.prevent="$dispatch(\'confirm-action\'')
+                    ->assertSeeHtml('run: () => $wire.'.$metodo.'()');
+            } else {
+                $formulario->assertSeeHtml('wire:submit="'.$metodo.'"');
+            }
         }
     }
 

@@ -10,10 +10,11 @@
     $claseError = 'mt-1 text-sm text-red-700';
 @endphp
 
-<dialog wire:key="modal-nueva-entrada" wire:ignore.self x-data x-init="$el.showModal()"
+<dialog wire:key="modal-nueva-entrada" wire:ignore.self x-data="movementForm(() => [$wire.detalles, $wire.observaciones])"
+    x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarEntrada.click()" aria-labelledby="entrada-titulo" aria-describedby="entrada-descripcion"
     class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-[44rem] overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-overlay sm:w-[calc(100%-2rem)]">
-    <form wire:submit="guardarEntrada" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
+    <form x-on:submit.prevent="$dispatch('confirm-action', { type: 'stockIn', run: () => $wire.guardarEntrada() })" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
         <header class="flex shrink-0 items-start gap-3 border-b border-line bg-surface px-4 py-4 text-ink sm:gap-4 sm:px-6 sm:py-5">
             <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-ink">
                 <x-icon name="entry" />
@@ -22,7 +23,7 @@
                 <h2 id="entrada-titulo" class="text-lg leading-tight font-semibold sm:text-xl">Nueva entrada de inventario</h2>
                 <p id="entrada-descripcion" class="mt-1 text-sm text-muted">Registra varios artículos recibidos en una sola operación.</p>
             </div>
-            <button type="button" x-ref="cerrarEntrada" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarEntrada"
+            <button type="button" x-ref="cerrarEntrada" x-on:click="closeForm()" wire:loading.attr="disabled" wire:target="guardarEntrada"
                 aria-label="Cerrar nueva entrada" class="icon-button rounded-full text-muted hover:bg-canvas hover:text-ink focus-visible:outline-focus disabled:opacity-60">
                 <x-icon name="close" class="size-4" />
             </button>
@@ -184,7 +185,7 @@
         <footer class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3 sm:px-6 sm:py-4">
             <p class="text-xs text-muted"><span aria-hidden="true" class="text-red-700">*</span> Campos obligatorios</p>
             <div class="ml-auto flex w-full flex-wrap gap-2 sm:w-auto">
-                <button type="button" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarEntrada"
+                <button type="button" x-on:click="closeForm()" wire:loading.attr="disabled" wire:target="guardarEntrada"
                     class="secondary-button rounded-full grow disabled:opacity-60 sm:grow-0">Cancelar</button>
                 <button type="submit" wire:loading.attr="disabled" wire:target="guardarEntrada, agregarDetalle, eliminarDetalle" class="primary-button rounded-full grow sm:grow-0">
                     <x-icon name="save" class="size-4" />

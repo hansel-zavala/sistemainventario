@@ -3,12 +3,6 @@
     <x-page-header class="mb-6" section="Movimientos de inventario" icon="return"
         title="Devoluciones de activos" description="Controle devoluciones parciales y completas." />
 
-    @if (session()->has('mensaje'))
-        <div class="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-700">
-            {{ session('mensaje') }}
-        </div>
-    @endif
-
     @php
         /** @var string $filtroEstado */
         /** @var string $orden */
@@ -105,7 +99,8 @@
 
     {{-- Modal de devolución --}}
     @if ($mostrarModal && $prestamoSeleccionado)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-overlay px-4 py-8">
+        <div x-data="movementForm(() => [$wire.seleccionados, $wire.cantidades, $wire.observacionesDetalle])"
+            class="fixed inset-0 z-50 overflow-y-auto bg-overlay px-4 py-8">
             <div class="mx-auto w-full max-w-4xl rounded-xl bg-surface p-6 shadow-xl">
                 <div class="mb-5 flex items-center justify-between gap-3">
                     <div>
@@ -120,14 +115,14 @@
 
                     <button
                         type="button"
-                        wire:click="cerrarModal"
-                        class="text-2xl text-muted hover:text-muted"
+                        x-on:click="closeForm()" wire:loading.attr="disabled" wire:target="guardarDevolucion"
+                        aria-label="Cerrar devolución" class="text-2xl text-muted hover:text-muted"
                     >
                         ×
                     </button>
                 </div>
 
-                <form wire:submit="guardarDevolucion" class="space-y-5">
+                <form x-on:submit.prevent="$dispatch('confirm-action', { type: 'returnItems', run: () => $wire.guardarDevolucion() })" class="space-y-5">
                     <div class="rounded-lg bg-blue-50 p-4 text-sm text-blue-800">
                         Marque los activos que está recibiendo. En herramientas
                         por cantidad puede indicar cuántas unidades regresaron.
@@ -237,7 +232,7 @@
                     <div class="flex justify-end gap-3 border-t border-line pt-5">
                         <button
                             type="button"
-                            wire:click="cerrarModal"
+                            x-on:click="closeForm()" wire:loading.attr="disabled" wire:target="guardarDevolucion"
                             class="rounded-lg border border-field-border px-4 py-2 text-ink hover:bg-canvas"
                         >
                             Cancelar
@@ -249,7 +244,8 @@
                             wire:target="guardarDevolucion"
                             class="rounded-lg bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                         >
-                            Confirmar devolución
+                            <span wire:loading.remove wire:target="guardarDevolucion">Confirmar devolución</span>
+                            <span wire:loading wire:target="guardarDevolucion">Registrando…</span>
                         </button>
                     </div>
                 </form>

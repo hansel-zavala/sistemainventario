@@ -1,6 +1,43 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { confirmationDialog } from '../../resources/js/confirmation-dialog.js';
+import { confirmationDialog, movementForm } from '../../resources/js/confirmation-dialog.js';
+
+test('movement forms only request discard when the current draft differs from the initial values', async t => {
+    const items = [{ quantity: 1 }];
+    const close = t.mock.fn();
+    const { dialog, source } = setup(t);
+    const form = Object.assign(movementForm(() => items), {
+        $wire: { cerrarModal: close },
+        $dispatch: (name, detail) => dialog.show(detail, source),
+    });
+    items[0].quantity = 2;
+    form.closeForm();
+    assert.equal(dialog.variant.label, 'Sí, descartar');
+    await dialog.finish(false);
+    assert.equal(close.mock.callCount(), 0);
+    form.closeForm();
+    await dialog.finish(true);
+    assert.equal(close.mock.callCount(), 1);
+    items[0].quantity = 1;
+    form.closeForm();
+    assert.equal(close.mock.callCount(), 2);
+});
+
+test('movement confirmations wait for consent and restore focus to the submit button', async t => {
+    for (const type of ['stockIn', 'stockOut', 'reserve', 'returnItems']) {
+        const { dialog, source } = setup(t);
+        const run = t.mock.fn();
+        const form = { tagName: 'FORM', querySelector: () => source };
+        dialog.show({ type, run }, form);
+        assert.equal(dialog.variant.tone, 'info');
+        await dialog.finish(false);
+        assert.equal(run.mock.callCount(), 0);
+        assert.equal(source.focus.mock.callCount(), 1);
+        dialog.show({ type, run }, form);
+        await dialog.finish(true);
+        assert.equal(run.mock.callCount(), 1);
+    }
+});
 
 function setup(t) {
     const source = { isConnected: true, focus: t.mock.fn() };

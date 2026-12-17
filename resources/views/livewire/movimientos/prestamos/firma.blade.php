@@ -32,7 +32,10 @@
                 Cancelar reserva
             </button>
             <button type="button" x-ref="cerrar" wire:click="cerrarFirma" wire:loading.attr="disabled" class="secondary-button ml-auto">Continuar después</button>
-            <button type="submit" wire:loading.attr="disabled" class="primary-button">Activar préstamo</button>
+            <button type="submit" wire:loading.attr="disabled" class="primary-button">
+                <span wire:loading.remove wire:target="adjuntarFirma">Activar préstamo</span>
+                <span wire:loading wire:target="adjuntarFirma">Activando…</span>
+            </button>
         </footer>
     </form>
 </dialog>

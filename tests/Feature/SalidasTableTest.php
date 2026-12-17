@@ -127,8 +127,11 @@ class SalidasTableTest extends TestCase
             ->set('departamentoDestinoId', (string) $department->id)->set('personaRecibe', 'Laura')->set('motivo', 'Reposición')
             ->set('observaciones', 'Entrega confirmada.')
             ->set('detalles.0.tipo_item', 'insumo')->set('detalles.0.item_id', (string) $item->id)
+            ->set('detalles.0.cantidad', '11')->call('guardarSalida')
+            ->assertHasErrors('detalles.0.cantidad')
+            ->assertDispatched('toast', type: 'warning', message: 'La cantidad solicitada supera la existencia disponible.')
             ->set('detalles.0.cantidad', '3')->call('guardarSalida')
-            ->assertHasNoErrors()->assertSee('Salida de inventario registrada correctamente.')
+            ->assertHasNoErrors()->assertDispatched('toast', type: 'success', message: 'Salida de inventario registrada correctamente.')
             ->assertSeeHtmlInOrder([
                 'Salida #', '1 artículo', 'Registrado por', e($user->name), 'Ver detalle', 'Ocultar',
                 'Destino', 'Archivo (AR)', 'Recibe', 'Laura', 'Motivo', 'Reposición',

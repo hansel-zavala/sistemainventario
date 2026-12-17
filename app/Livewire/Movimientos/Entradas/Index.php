@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Movimientos\Entradas;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Herramienta;
 use App\Models\Insumo;
 use App\Models\MovimientoInventario;
@@ -22,6 +23,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     public string $buscar = '';
@@ -210,7 +212,7 @@ class Index extends Component
     public function guardarEntrada(): void
     {
         Gate::authorize('movimientos.entradas.registrar');
-        $this->validate();
+        $this->validarFormulario();
 
         $articulosUsados = [];
 
@@ -402,10 +404,7 @@ class Index extends Component
             }
         });
 
-        session()->flash(
-            'mensaje',
-            'Entrada de inventario registrada correctamente.'
-        );
+        $this->notificarExito('Entrada registrada', 'Entrada de inventario registrada correctamente.');
 
         $this->cerrarModal();
 

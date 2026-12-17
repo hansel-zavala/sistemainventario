@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Movimientos\Salidas;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\Departamento;
 use App\Models\Herramienta;
 use App\Models\Insumo;
@@ -24,6 +25,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     private const FILTERS = ['tipoArticulo', 'desde', 'hasta', 'destino', 'orden'];
@@ -248,7 +250,7 @@ class Index extends Component
     public function guardarSalida(): void
     {
         Gate::authorize('movimientos.salidas.registrar');
-        $this->validate();
+        $this->validarFormulario();
 
         /*
         |--------------------------------------------------------------------------
@@ -547,10 +549,7 @@ class Index extends Component
             }
         });
 
-        session()->flash(
-            'mensaje',
-            'Salida de inventario registrada correctamente.'
-        );
+        $this->notificarExito('Salida registrada', 'Salida de inventario registrada correctamente.');
 
         $this->cerrarModal();
 

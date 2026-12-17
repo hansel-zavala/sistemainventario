@@ -17,10 +17,11 @@
     $claseError = 'mt-1 text-sm text-red-700';
 @endphp
 
-<dialog wire:key="modal-nuevo-prestamo" wire:ignore.self x-data x-init="$el.showModal()"
+<dialog wire:key="modal-nuevo-prestamo" wire:ignore.self x-data="movementForm(() => [$wire.activosSeleccionados, $wire.departamentoDestinoId, $wire.personaRecibe, $wire.fechaPrevistaDevolucion, $wire.observaciones])"
+    x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarPrestamo.click()" aria-labelledby="prestamo-titulo" aria-describedby="prestamo-descripcion"
     class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-[44rem] overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-overlay sm:w-[calc(100%-2rem)]">
-    <form wire:submit="guardarPrestamo" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
+    <form x-on:submit.prevent="$dispatch('confirm-action', { type: 'reserve', run: () => $wire.guardarPrestamo() })" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
         <header class="flex shrink-0 items-start gap-3 border-b border-line bg-surface px-4 py-4 text-ink sm:gap-4 sm:px-6 sm:py-5">
             <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-ink">
                 <x-icon name="loan" />
@@ -29,7 +30,7 @@
                 <h2 id="prestamo-titulo" class="text-lg leading-tight font-semibold sm:text-xl">Nuevo préstamo de activos</h2>
                 <p id="prestamo-descripcion" class="mt-1 text-sm text-muted">Registra la entrega temporal de herramientas y equipos.</p>
             </div>
-            <button type="button" x-ref="cerrarPrestamo" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarPrestamo"
+            <button type="button" x-ref="cerrarPrestamo" x-on:click="closeForm()" wire:loading.attr="disabled" wire:target="guardarPrestamo"
                 aria-label="Cerrar nuevo préstamo" class="icon-button rounded-full text-muted hover:bg-canvas hover:text-ink focus-visible:outline-focus disabled:opacity-60">
                 <x-icon name="close" class="size-4" />
             </button>
@@ -265,11 +266,11 @@
         <footer class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3 sm:px-6 sm:py-4">
             <p class="text-xs text-muted"><span aria-hidden="true" class="text-red-700">*</span> Campos obligatorios</p>
             <div class="ml-auto flex w-full flex-wrap gap-2 sm:w-auto">
-                <button type="button" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarPrestamo"
+                <button type="button" x-on:click="closeForm()" wire:loading.attr="disabled" wire:target="guardarPrestamo"
                     class="secondary-button grow disabled:opacity-60 sm:grow-0">Cancelar</button>
                 <button type="submit" wire:loading.attr="disabled" wire:target="guardarPrestamo, agregarActivo, eliminarActivo" class="primary-button grow sm:grow-0">
                     <x-icon name="save" class="size-4" />
-                    <span wire:loading.remove wire:target="guardarPrestamo">Registrar préstamo</span>
+                    <span wire:loading.remove wire:target="guardarPrestamo">Reservar artículos</span>
                     <span wire:loading wire:target="guardarPrestamo">Registrando…</span>
                 </button>
             </div>
