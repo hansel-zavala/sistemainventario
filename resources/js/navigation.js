@@ -159,6 +159,7 @@ if (root) {
     notificationButton.addEventListener('click', () => {
         notificationPanel.hidden = !notificationPanel.hidden;
         notificationButton.setAttribute('aria-expanded', String(!notificationPanel.hidden));
+        if (!notificationPanel.hidden) notifications.dispatchEvent(new Event('abrir-notificaciones'));
     });
 
     document.addEventListener('click', (event) => {

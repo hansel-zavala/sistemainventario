@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Models\User;
+use App\Notifications\OperacionCompletada;
+
 trait NotificaOperaciones
 {
     private bool $validandoFormulario = false;
@@ -35,6 +38,9 @@ trait NotificaOperaciones
     {
         $this->validandoFormulario = false;
         $aviso = ['type' => $tipo, 'title' => $titulo, 'message' => $mensaje];
+        if ($tipo === 'success' && ($usuario = auth()->user()) instanceof User) {
+            OperacionCompletada::registrar($usuario, $titulo, $mensaje);
+        }
         if ($redirigir) {
             session()->flash('toast', $aviso);
 

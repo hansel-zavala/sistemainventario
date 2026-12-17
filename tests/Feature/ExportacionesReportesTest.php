@@ -52,9 +52,11 @@ class ExportacionesReportesTest extends TestCase
         $opciones = ['resumen' => true, 'grafico' => true, 'grupo' => 'estado', 'firmas' => true];
         $this->get($ruta.'?'.http_build_query(['opciones' => $opciones]))->assertOk()->assertSee('Revisado por')->assertSee('100%');
         $this->assertDatabaseCount('report_histories', 0);
+        $this->assertDatabaseCount('notifications', 0);
         $respuesta = $this->post($ruta, compact('opciones'))->assertOk()->assertDownload();
         $this->assertStringStartsWith('%PDF-', $respuesta->streamedContent());
         $registro = ReportHistory::sole();
+        $this->assertStringContainsString($registro->referencia(), auth()->user()->unreadNotifications()->sole()->data['message']);
         $this->assertSame('generado', $registro->status);
         $this->assertSame(1, $registro->record_count);
         $this->assertNull($registro->file_path);

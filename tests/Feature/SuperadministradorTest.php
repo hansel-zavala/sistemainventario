@@ -111,6 +111,8 @@ class SuperadministradorTest extends TestCase
             ->call('editarUsuario', $usuario->id)->set('name', 'Nombre actualizado')->call('guardarUsuario')
             ->assertDispatched('toast', type: 'success', message: 'Usuario actualizado correctamente.');
         $this->assertSame('Nombre actualizado', $usuario->refresh()->name);
+        $this->assertSame(2, $admin->unreadNotifications()->count());
+        $this->assertSame(0, $usuario->notifications()->count());
     }
 
     public function test_administrator_cannot_promote_or_open_a_superadmin_account(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Notifications\OperacionCompletada;
 use App\Services\Reportes\CatalogoReportes;
 use App\Services\Reportes\ExportarExcel;
 use App\Services\Reportes\ExportarPdf;
@@ -105,6 +106,7 @@ class ReportesExportController extends Controller
                 'Cache-Control' => 'private, no-store',
             ]);
             $historial->terminar($registro, $total, $conservar ? $ruta : null);
+            OperacionCompletada::registrar($usuario, 'Reporte generado', 'Se generó el reporte '.$registro->referencia().' en formato '.strtoupper($registro->extension()).'.');
 
             return $respuesta;
         } catch (Throwable $error) {
@@ -140,7 +142,7 @@ class ReportesExportController extends Controller
         $reporte = $catalogo->obtener($usuario, $registro->report_type);
         abort_unless($historial->descargable($registro, $reporte, $usuario), 403);
         $respuesta = Storage::disk('local')->download($registro->file_path, $registro->referencia().'.'.$registro->extension(), ['Cache-Control' => 'private, no-store']);
-        $historial->auditar($registro,'reporte_descargado');
+        $historial->auditar($registro, 'reporte_descargado');
 
         return $respuesta;
     }

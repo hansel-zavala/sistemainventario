@@ -13,14 +13,5 @@
             </ol>
         </nav>
     </div>
-    <div class="relative shrink-0" data-notifications>
-        <button type="button" data-notifications-toggle aria-label="Notificaciones" aria-controls="notifications-panel" aria-expanded="false" class="icon-button"><x-icon name="bell" /></button>
-        <section id="notifications-panel" hidden aria-labelledby="notifications-title" class="absolute top-14 right-0 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-5 shadow-lg">
-            <h2 id="notifications-title" class="font-semibold text-ink">Notificaciones</h2>
-            <div class="flex flex-col items-center gap-3 py-6 text-center">
-                <span class="rounded-full bg-canvas p-3 text-muted"><x-icon name="bell" class="size-6" /></span>
-                <p class="text-sm leading-6 text-muted">Las notificaciones estarán disponibles próximamente.</p>
-            </div>
-        </section>
-    </div>
+    <livewire:centro-notificaciones />
 </header>
