@@ -81,15 +81,17 @@ class Individuales extends EditorPermisos
         return $estado;
     }
 
-    protected function guardar(array $agregar, array $retirar): void
+    protected function guardar(array $agregar, array $retirar): string
     {
         if ($this->confirmacion === 'restablecer') {
             $this->servicio->restablecerUsuario($this->usuarioId);
 
-            return;
+            return 'Se restablecieron los permisos individuales. La cuenta conserva los permisos de su rol.';
         }
 
         $this->servicio->actualizarUsuario($this->usuarioId, $agregar, $retirar);
+
+        return 'Se actualizaron los permisos individuales del usuario.';
     }
 
     /** @return Builder<User> */

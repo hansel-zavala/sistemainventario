@@ -9,10 +9,10 @@
     ];
 @endphp
 
-<dialog wire:key="modal-usuario" wire:ignore.self x-data x-init="$el.showModal()"
+<dialog wire:key="modal-usuario" wire:ignore.self x-data="userForm($wire, @js($rolesAsignables))" x-init="$el.showModal()"
     x-on:cancel.prevent="$refs.cerrarUsuario.click()" aria-labelledby="usuario-titulo" aria-describedby="usuario-descripcion"
     class="m-auto max-h-none w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl backdrop:bg-overlay sm:w-[calc(100%-2rem)]">
-    <form wire:submit="guardarUsuario" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
+    <form x-on:submit.prevent="reviewUser()" class="flex max-h-[calc(100dvh-1.5rem-2px)] flex-col sm:max-h-[calc(100dvh-2rem-2px)]">
         <header class="flex shrink-0 items-start gap-3 border-b border-line bg-surface px-4 py-4 text-ink sm:gap-4 sm:px-6 sm:py-5">
             <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-ink">
                 <x-icon name="users" />
@@ -23,7 +23,7 @@
                     {{ $editando ? 'Actualiza los datos y permisos de la cuenta.' : 'Registra un usuario y configura su acceso al sistema.' }}
                 </p>
             </div>
-            <button type="button" x-ref="cerrarUsuario" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarUsuario"
+            <button type="button" x-ref="cerrarUsuario" x-on:click="closeForm()" wire:loading.attr="disabled" wire:target="guardarUsuario"
                 aria-label="Cerrar formulario de usuario" class="icon-button rounded-full text-muted hover:bg-canvas hover:text-ink focus-visible:outline-focus disabled:opacity-60">
                 <x-icon name="close" class="size-4" />
             </button>
@@ -177,9 +177,9 @@
         <footer class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3 sm:px-6 sm:py-4">
             <p class="text-xs text-muted"><span aria-hidden="true" class="text-red-700">*</span> Campos obligatorios</p>
             <div class="ml-auto flex w-full flex-wrap gap-2 sm:w-auto">
-                <button type="button" wire:click="cerrarModal" wire:loading.attr="disabled" wire:target="guardarUsuario"
+                <button type="button" x-on:click="closeForm()" wire:loading.attr="disabled" wire:target="guardarUsuario"
                     class="secondary-button grow rounded-full disabled:opacity-60 sm:grow-0">Cancelar</button>
-                <button type="submit" wire:loading.attr="disabled" wire:target="guardarUsuario" class="primary-button grow rounded-full sm:grow-0">
+                <button type="submit" aria-haspopup="dialog" wire:loading.attr="disabled" wire:target="guardarUsuario" class="primary-button grow rounded-full sm:grow-0">
                     <x-icon :name="$editando ? 'save' : 'plus'" class="size-4" />
                     <span wire:loading.remove wire:target="guardarUsuario">{{ $editando ? 'Guardar cambios' : 'Crear usuario' }}</span>
                     <span wire:loading wire:target="guardarUsuario">Guardando…</span>

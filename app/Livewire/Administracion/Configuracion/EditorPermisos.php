@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Administracion\Configuracion;
 
+use App\Livewire\NotificaOperaciones;
 use App\Services\AdministrarPermisos;
 use App\Services\CatalogoPermisos;
 use App\Services\ProtegerSuperadministrador;
@@ -16,6 +17,8 @@ use Livewire\Component;
 
 abstract class EditorPermisos extends Component
 {
+    use NotificaOperaciones;
+
     public string $buscar = '';
 
     public string $filtro = '';
@@ -49,7 +52,7 @@ abstract class EditorPermisos extends Component
      * @param  list<string>  $agregar
      * @param  list<string>  $retirar
      */
-    abstract protected function guardar(array $agregar, array $retirar): void;
+    abstract protected function guardar(array $agregar, array $retirar): string;
 
     public function alternar(string $clave): void
     {
@@ -107,8 +110,7 @@ abstract class EditorPermisos extends Component
             return false;
         }
         if (array_diff($afectados, $estado['editables']) !== []) {
-            $this->dispatch('toast', type: 'warning', title: 'No se puede desactivar',
-                message: 'Hay permisos dependientes que no puedes modificar desde este editor.');
+            $this->notificarResultado('No se puede desactivar', 'Hay permisos dependientes que no puedes modificar desde este editor.', 'warning');
 
             return true;
         }
@@ -155,6 +157,9 @@ abstract class EditorPermisos extends Component
 
     public function cancelar(): void
     {
+        if ($this->cambios !== []) {
+            $this->notificarResultado('Cambios descartados', 'Se conservaron los permisos guardados.', 'info');
+        }
         $this->reset('cambios');
         $this->cerrarConfirmacion();
         $this->resetValidation();
@@ -186,8 +191,7 @@ abstract class EditorPermisos extends Component
             if ($this->confirmacion === 'dependencias') {
                 $estado = $this->estado();
                 if ($this->version !== $this->huella($estado)) {
-                    $this->dispatch('toast', type: 'warning', title: 'Los accesos cambiaron',
-                        message: 'Revisa los permisos actuales antes de volver a desactivarlos.');
+                    $this->notificarResultado('Los accesos cambiaron', 'Revisa los permisos actuales antes de volver a desactivarlos.', 'warning');
 
                     return;
                 }
@@ -197,37 +201,43 @@ abstract class EditorPermisos extends Component
                 foreach ($claves as $clave) {
                     $this->marcar($clave, false, $estado);
                 }
+                if ($this->cambios !== []) {
+                    $this->notificarResultado('Selección actualizada', 'Revisa y guarda los cambios para aplicar la nueva selección de permisos.', 'info');
+                }
 
                 return;
             }
 
-            DB::transaction(function (): void {
+            $mensaje = DB::transaction(function (): string {
                 ProtegerSuperadministrador::bloquearRol();
                 if ($this->version !== $this->huella($this->estado())) {
                     throw ValidationException::withMessages(['permisos' => 'Los accesos cambiaron. Revisa la selección antes de confirmar de nuevo.']);
                 }
 
-                $this->guardar(array_keys(array_filter($this->cambios)), array_keys(array_filter($this->cambios, fn (bool $valor): bool => ! $valor)));
+                return $this->guardar(array_keys(array_filter($this->cambios)), array_keys(array_filter($this->cambios, fn (bool $valor): bool => ! $valor)));
             }, 3);
         } catch (ValidationException $error) {
             $etiquetas = [];
             foreach (CatalogoPermisos::todos() as $clave => $permiso) {
                 $etiquetas[$clave] = '«'.$permiso['nombre'].'» en '.$permiso['modulo'];
             }
-            $this->addError('permisos', strtr($error->errors()['permisos'][0], $etiquetas));
+            $mensaje = strtr($error->errors()['permisos'][0] ?? 'Revisa la selección de permisos.', $etiquetas);
+            $this->addError('permisos', $mensaje);
+            $this->notificarResultado('Revisa los permisos', $mensaje, 'warning');
 
             return;
         } catch (QueryException $error) {
             report($error);
-            $this->addError('permisos', 'No se pudieron guardar los permisos. Inténtalo de nuevo.');
+            $this->notificarResultado('No se guardaron los permisos', 'Revisa la selección e inténtalo de nuevo.', 'error');
 
             return;
         } finally {
             $this->cerrarConfirmacion();
         }
 
-        $this->cancelar();
-        $this->dispatch('toast', type: 'success', title: 'Cambios guardados', message: 'Los permisos se actualizaron correctamente.');
+        $this->reset('cambios');
+        $this->resetValidation();
+        $this->notificarExito('Cambios guardados', $mensaje);
     }
 
     /** @param array<string, mixed> $estado */

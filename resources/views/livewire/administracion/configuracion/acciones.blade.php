@@ -1,8 +1,5 @@
 <div wire:loading.delay role="status" class="fixed right-4 bottom-4 z-30 rounded-xl border border-line bg-surface px-4 py-2 text-sm shadow-sm">Actualizando…</div>
-<div @class(['space-y-2', 'sticky bottom-2 z-10' => $cambios || $errors->has('permisos')])>
-    @error('permisos')
-        <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-sm">{{ $message }}</div>
-    @enderror
+<div @class(['space-y-2', 'sticky bottom-2 z-10' => $cambios])>
     @if ($individual || $estado['editables'])
         <div @class(['flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-surface p-3',
             'border-accent shadow-lg' => $cambios, 'border-line' => ! $cambios])>
@@ -13,9 +10,9 @@
                 @endif
             </div>
             <div class="grid w-full grid-cols-2 gap-2 @md:w-auto">
-                <button type="button" class="secondary-button px-2 disabled:cursor-not-allowed disabled:opacity-60" aria-haspopup="dialog"
+                <button type="button" wire:loading.attr="disabled" class="secondary-button px-2 disabled:cursor-not-allowed disabled:opacity-60" aria-haspopup="dialog"
                     x-on:click="$dispatch('confirm-action', { type: 'discard', run: () => $wire.cancelar() })" @disabled(! $cambios)>Cancelar cambios</button>
-                <button type="button" class="primary-button px-2" wire:click="revisar" @disabled(! $cambios)>
+                <button type="button" class="primary-button px-2" wire:click="revisar" wire:loading.attr="disabled" aria-haspopup="dialog" @disabled(! $cambios)>
                     <x-icon name="save" class="hidden size-4 shrink-0 @md:block" /> Guardar cambios
                 </button>
             </div>

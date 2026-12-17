@@ -1,6 +1,59 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { confirmationDialog, formWithDiscard, movementForm } from '../../resources/js/confirmation-dialog.js';
+import { confirmationDialog, formWithDiscard, movementForm, userForm } from '../../resources/js/confirmation-dialog.js';
+
+test('account review explains access changes without exposing password values or saving on cancel', async t => {
+    const { dialog, source } = setup(t);
+    const wire = {
+        usuarioId: 4, email: 'original@example.test', activoUsuario: true, rolUsuario: 'Técnico',
+        guardarUsuario: t.mock.fn(), cerrarModal: t.mock.fn(),
+    };
+    const form = Object.assign(userForm(wire, { super_admin: 'Superadministrador' }), {
+        $wire: wire,
+        $dispatch(name, detail) {
+            assert.equal(name, 'confirm-action');
+            assert.ok(!JSON.stringify(detail).includes(wire.password));
+            dialog.show(detail, source);
+        },
+    });
+    Object.assign(wire, {
+        activoUsuario: false, rolUsuario: 'super_admin', email: 'nuevo@example.test',
+        password: 'private-value', password_confirmation: 'private-value',
+    });
+    form.reviewUser();
+    assert.equal(dialog.variant.label, 'Sí, desactivar');
+    assert.equal(dialog.record, 'original@example.test');
+    assert.match(dialog.variant.description, /Superadministrador/);
+    assert.match(dialog.variant.description, /nuevo@example.test/);
+    assert.match(dialog.variant.description, /contraseña/);
+    await dialog.finish(false);
+    assert.equal(wire.guardarUsuario.mock.callCount(), 0);
+    form.closeForm();
+    assert.equal(dialog.variant.label, 'Sí, descartar');
+    await dialog.finish(false);
+    assert.equal(wire.cerrarModal.mock.callCount(), 0);
+    form.reviewUser();
+    await dialog.finish(true);
+    assert.equal(wire.guardarUsuario.mock.callCount(), 1);
+});
+
+test('account creation, activation and ordinary updates use distinct confirmation labels', async t => {
+    for (const [usuarioId, active, label] of [
+        [null, true, 'Sí, crear usuario'], [2, false, 'Sí, activar'], [3, true, 'Sí, guardar'],
+    ]) {
+        const { dialog, source } = setup(t);
+        const wire = { usuarioId, activoUsuario: active, email: 'demo@example.test', rolUsuario: 'Técnico', guardarUsuario: t.mock.fn() };
+        const form = Object.assign(userForm(wire, { Técnico: 'Técnico' }), {
+            $dispatch: (name, detail) => dialog.show(detail, source),
+        });
+        wire.activoUsuario = true;
+        form.reviewUser();
+        assert.equal(dialog.variant.label, label);
+        assert.equal(wire.guardarUsuario.mock.callCount(), 0);
+        await dialog.finish(true);
+        assert.equal(wire.guardarUsuario.mock.callCount(), 1);
+    }
+});
 
 test('workshop dialogs keep the draft on cancel and call the correct close action on discard', async t => {
     const { dialog, source } = setup(t);

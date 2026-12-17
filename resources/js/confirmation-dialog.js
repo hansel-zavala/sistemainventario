@@ -16,6 +16,10 @@ const variants = {
         description: 'Se perderán los cambios de permisos que aún no has guardado.',
     },
     confirm: { tone: 'info', icon: 'shield', title: '¿Confirmar la operación?', label: 'Sí, confirmar' },
+    createUser: { tone: 'info', icon: 'shield', title: '¿Crear la cuenta?', label: 'Sí, crear usuario' },
+    updateUser: { tone: 'info', icon: 'shield', title: '¿Guardar los cambios de la cuenta?', label: 'Sí, guardar' },
+    activateUser: { tone: 'success', icon: 'power', title: '¿Activar la cuenta?', label: 'Sí, activar' },
+    deactivateUser: { tone: 'warning', icon: 'power', title: '¿Desactivar la cuenta?', label: 'Sí, desactivar' },
     issueIntake: {
         tone: 'info', icon: 'shield', title: '¿Emitir la hoja de ingreso?', label: 'Sí, emitir hoja',
         description: 'Revisa los datos del equipo. La hoja quedará lista para imprimir y firmar.',
@@ -57,6 +61,40 @@ const variants = {
     reset: { tone: 'warning', icon: 'history', title: '¿Restablecer los permisos individuales?', label: 'Sí, restablecer' },
     restriction: { tone: 'error', icon: 'shield-alert', title: 'No se puede completar la operación' },
 };
+
+export function userForm(wire, roles) {
+    const creating = wire.usuarioId === null;
+    const active = wire.activoUsuario;
+    const role = wire.rolUsuario;
+    const email = wire.email;
+
+    return {
+        ...formWithDiscard(() => [
+            wire.name, wire.email, wire.rolUsuario, wire.activoUsuario,
+            Boolean(wire.password), Boolean(wire.password_confirmation),
+        ]),
+
+        reviewUser() {
+            const details = [];
+            let type = creating ? 'createUser' : 'updateUser';
+            if (creating) {
+                details.push(wire.activoUsuario ? 'La cuenta quedará activa.' : 'La cuenta se creará inactiva.');
+            } else if (active !== wire.activoUsuario) {
+                type = wire.activoUsuario ? 'activateUser' : 'deactivateUser';
+                details.push(wire.activoUsuario ? 'Podrá volver a iniciar sesión.' : 'No podrá iniciar sesión. Se conservará su historial.');
+            }
+            if (creating || role !== wire.rolUsuario) details.push(`Se asignará el rol ${roles[wire.rolUsuario]}.`);
+            if (!creating && email !== wire.email) details.push(`El nuevo correo será ${wire.email.trim()}.`);
+            if (!creating && wire.password) details.push('Se reemplazará la contraseña actual.');
+
+            this.$dispatch('confirm-action', {
+                type, record: creating ? wire.email.trim() : email,
+                description: details.join(' ') || 'Se guardarán los datos del usuario.',
+                run: () => wire.guardarUsuario(),
+            });
+        },
+    };
+}
 
 export function movementForm(values) {
     return formWithDiscard(values, 'Se perderán los cambios que aún no has guardado en este movimiento.');

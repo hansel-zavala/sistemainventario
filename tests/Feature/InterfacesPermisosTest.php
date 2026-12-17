@@ -78,13 +78,14 @@ class InterfacesPermisosTest extends TestCase
             ->call('alternarGrupo', 'inventario.equipos')
             ->assertSet('cambios', [self::EXPORTAR => false])
             ->assertSee('Parcial')->call('cancelar')->assertSet('cambios', [])
+            ->assertDispatched('toast', type: 'info', title: 'Cambios descartados')
             ->call('alternar', self::EXPORTAR)->call('revisar')
             ->assertSee('Usuarios afectados (1)')->assertSet('confirmacion', 'guardar')
             ->assertSeeHtml('aria-labelledby="permisos-title"')->assertNotDispatched('toast');
         $this->assertTrue($tecnico->fresh()->can(self::EXPORTAR));
         $editor->call('cerrarConfirmacion')->call('revisar')->call('confirmar')
             ->assertHasNoErrors()->assertSet('cambios', [])
-            ->assertDispatched('toast', type: 'success', title: 'Cambios guardados', message: 'Los permisos se actualizaron correctamente.');
+            ->assertDispatched('toast', type: 'success', title: 'Cambios guardados', message: 'Se actualizaron los permisos del rol Técnico.');
         $this->assertFalse($tecnico->fresh()->can(self::EXPORTAR));
         $this->assertTrue($tecnico->fresh()->can(self::VER));
     }
@@ -120,6 +121,7 @@ class InterfacesPermisosTest extends TestCase
             ->call('alternar', self::VER)->assertSet('confirmacion', 'dependencias')
             ->assertSee('Dar de alta equipo')->assertSet('cambios', [])
             ->call('confirmar')->assertSet('confirmacion', '')->assertNotDispatched('toast', type: 'success')
+            ->assertDispatched('toast', type: 'info', title: 'Selección actualizada')
             ->assertSet('cambios', fn (array $cambios): bool => isset($cambios[self::VER], $cambios[self::EXPORTAR], $cambios['inventario.equipos.historial'], $cambios['taller.ingresos.dar-alta-equipo']));
 
         $this->assertContains(self::VER, $servicio->consultarRol(User::ROL_ADMINISTRADOR)['habilitados']);
@@ -190,7 +192,9 @@ class InterfacesPermisosTest extends TestCase
             ->call('alternar', self::EXPORTAR)->call('revisar');
         $servicio = app(AdministrarPermisos::class);
         $servicio->actualizarRol(User::ROL_ADMINISTRADOR, [], ['auditoria.exportar']);
-        $editor->call('confirmar')->assertHasErrors('permisos')->assertSee('Los accesos cambiaron')
+        $editor->call('confirmar')->assertHasErrors('permisos')->assertDontSee('Los accesos cambiaron')
+            ->assertDispatched('toast', type: 'warning', message: 'Los accesos cambiaron. Revisa la selección antes de confirmar de nuevo.')
+            ->assertSet('cambios', [self::EXPORTAR => false])
             ->assertNotDispatched('toast', type: 'success');
         $this->assertContains(self::EXPORTAR, $servicio->consultarRol(User::ROL_ADMINISTRADOR)['habilitados']);
     }
@@ -207,13 +211,16 @@ class InterfacesPermisosTest extends TestCase
             ->assertSee('Exportar listado')->assertDontSee('Heredado del rol')
             ->call('alternar', self::EXPORTAR)->call('revisar')->assertSee($primero->email);
         $this->assertFalse($primero->fresh()->can(self::EXPORTAR));
-        $editor->call('confirmar')->assertHasNoErrors()->assertDispatched('toast', type: 'success')->set('filtro', 'individuales')
+        $editor->call('confirmar')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', message: 'Se actualizaron los permisos individuales del usuario.')
+            ->set('filtro', 'individuales')
             ->assertSee('Permiso individual')->set('adicionales', 'con')->assertDontSee($segundo->email)
             ->call('revisarRestablecimiento')->assertSet('confirmacion', 'restablecer')
             ->assertSeeHtml('aria-labelledby="permisos-title"');
         $this->assertTrue($primero->fresh()->can(self::EXPORTAR));
         $this->assertFalse($segundo->fresh()->can(self::EXPORTAR));
-        $editor->call('confirmar')->assertHasNoErrors()->assertSee('No se encontraron usuarios.');
+        $editor->call('confirmar')->assertHasNoErrors()->assertSee('No se encontraron usuarios.')
+            ->assertDispatched('toast', type: 'success', message: 'Se restablecieron los permisos individuales. La cuenta conserva los permisos de su rol.');
         $this->assertFalse($primero->fresh()->can(self::EXPORTAR));
         $this->assertTrue($primero->fresh()->can(self::VER));
     }

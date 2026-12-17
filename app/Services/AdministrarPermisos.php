@@ -206,7 +206,7 @@ final class AdministrarPermisos
 
         $permisos = Permission::query()->where('guard_name', 'web')->whereIn('name', $finales)->get();
         if (array_diff($finales, $permisos->pluck('name')->all()) !== []) {
-            throw ValidationException::withMessages(['permisos' => 'Faltan permisos registrados para el guard web.']);
+            throw ValidationException::withMessages(['permisos' => 'Algunos permisos ya no están disponibles. Actualiza la página y revisa la selección.']);
         }
 
         $destino->syncPermissions($permisos);

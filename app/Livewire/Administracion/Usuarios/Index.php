@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Administracion\Usuarios;
 
+use App\Livewire\NotificaOperaciones;
 use App\Models\User;
 use App\Services\ProtegerSuperadministrador;
 use App\Services\RegistrarAuditoria;
@@ -20,6 +21,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class Index extends Component
 {
+    use NotificaOperaciones;
     use WithPagination;
 
     public const COLUMNS = UsuariosTable::COLUMNS;
@@ -233,6 +235,7 @@ class Index extends Component
 
             'email.required' => 'El correo electrónico es obligatorio.',
             'email.email' => 'Ingrese un correo electrónico válido.',
+            'email.max' => 'El correo electrónico no puede superar los 150 caracteres.',
             'email.unique' => 'Este correo electrónico ya se encuentra registrado.',
 
             'password.required' => 'La contraseña es obligatoria.',
@@ -250,7 +253,8 @@ class Index extends Component
         if ($this->usuarioId === null && ! $this->activoUsuario) {
             Gate::authorize('usuarios.desactivar');
         }
-        $this->validate(
+        $this->email = strtolower(trim($this->email));
+        $this->validarFormulario(
             array_merge(
                 $this->rules(),
                 $this->passwordRules()
@@ -259,7 +263,7 @@ class Index extends Component
 
         $esCreacion = $this->usuarioId === null;
 
-        DB::transaction(function () use ($esCreacion) {
+        $mensaje = DB::transaction(function () use ($esCreacion): ?string {
             ProtegerSuperadministrador::bloquearRol();
             $responsable = User::query()->find(Auth::id());
             abort_unless($responsable?->puedeAdministrarSistema(), 403);
@@ -271,7 +275,7 @@ class Index extends Component
 
                 $usuario = User::create([
                     'name' => trim($this->name),
-                    'email' => strtolower(trim($this->email)),
+                    'email' => $this->email,
                     'password' => $this->password,
                     'activo' => $this->activoUsuario,
                 ]);
@@ -292,7 +296,7 @@ class Index extends Component
                     $this->rolUsuario
                 );
 
-                return;
+                return $this->activoUsuario ? 'Usuario creado correctamente.' : 'Usuario creado con la cuenta inactiva.';
             }
 
             /* Obtener y bloquear usuario durante la edición */
@@ -304,7 +308,8 @@ class Index extends Component
 
             abort_unless($responsable->puedeEditarUsuario($usuario), 403);
 
-            if ($usuario->activo !== $this->activoUsuario) {
+            $estadoCambiado = $usuario->activo !== $this->activoUsuario;
+            if ($estadoCambiado) {
                 Gate::authorize($this->activoUsuario ? 'usuarios.activar' : 'usuarios.desactivar');
             }
             if ($this->password !== '') {
@@ -313,7 +318,7 @@ class Index extends Component
 
             $rolAnterior = $usuario->getRoleNames()->implode(', ') ?: 'Sin rol';
             $rolCambiado = ! $usuario->hasExactRoles([$this->rolUsuario], 'web');
-            $correo = strtolower(trim($this->email));
+            $correo = $this->email;
 
             if (! $responsable->esSuperadministradorActivo() && ($usuario->email !== $correo || $this->password !== '')) {
                 abort_unless($usuario->getAllPermissions()->diff($responsable->getAllPermissions())->isEmpty(), 403);
@@ -342,7 +347,7 @@ class Index extends Component
                 'activo' => $this->activoUsuario,
             ]);
 
-            RegistrarAuditoria::guardarActualizacion($usuario);
+            $datosCambiados = RegistrarAuditoria::guardarActualizacion($usuario);
 
             /* Actualizar rol cuando haya cambiado */
 
@@ -366,17 +371,19 @@ class Index extends Component
 
                 RegistrarAuditoria::cambioContrasena($usuario);
             }
-        }, 3);
 
-        session()->flash(
-            'mensaje',
-            $esCreacion
-                ? 'Usuario creado correctamente.'
-                : 'Usuario actualizado correctamente.'
-        );
+            return match (true) {
+                $estadoCambiado => $this->activoUsuario ? 'Usuario activado correctamente.' : 'Usuario desactivado correctamente.',
+                $rolCambiado => 'Se actualizó la cuenta con el rol '.User::ROLES_VISIBLES[$this->rolUsuario].'.',
+                $this->password !== '' => 'Se actualizaron la cuenta y su contraseña.',
+                $datosCambiados => 'Usuario actualizado correctamente.',
+                default => null,
+            };
+        }, 3);
 
         $this->cerrarModal();
         $this->resetPage();
+        $this->notificarResultado('Usuarios', $mensaje ?? 'La cuenta sigue sin cambios.', $mensaje === null ? 'info' : 'success');
     }
 
     public function render(): View

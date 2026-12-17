@@ -88,6 +88,31 @@ class SuperadministradorTest extends TestCase
         $this->assertFalse($inactive->can('acceder-taller'));
     }
 
+    public function test_user_notifications_distinguish_validation_creation_and_unchanged_accounts(): void
+    {
+        $this->seed(PermissionSeeder::class);
+        $admin = User::factory()->create(['activo' => true])->assignRole(User::ROL_SUPERADMINISTRADOR);
+        $password = fake()->password(12, 18);
+        $form = Livewire::actingAs($admin)->test(Index::class)->call('crearUsuario')
+            ->assertSeeHtml('x-on:submit.prevent="reviewUser()"')
+            ->call('guardarUsuario')->assertHasErrors(['email', 'name', 'password'])
+            ->assertDispatched('toast', type: 'warning', message: 'Corrige los campos señalados antes de guardar.')
+            ->set('name', 'Usuario de prueba')->set('email', strtoupper($admin->email))
+            ->set('password', $password)->set('password_confirmation', $password)
+            ->call('guardarUsuario')->assertHasErrors('email')->assertSet('mostrarModal', true)
+            ->assertDispatched('toast', type: 'warning', message: 'Este correo electrónico ya se encuentra registrado.')
+            ->set('email', 'tecnico@example.test')->call('guardarUsuario')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', message: 'Usuario creado correctamente.')
+            ->assertSet('mostrarModal', false)->assertSet('password', '');
+
+        $usuario = User::where('email', 'tecnico@example.test')->sole();
+        $form->call('editarUsuario', $usuario->id)->call('guardarUsuario')
+            ->assertDispatched('toast', type: 'info', message: 'La cuenta sigue sin cambios.')
+            ->call('editarUsuario', $usuario->id)->set('name', 'Nombre actualizado')->call('guardarUsuario')
+            ->assertDispatched('toast', type: 'success', message: 'Usuario actualizado correctamente.');
+        $this->assertSame('Nombre actualizado', $usuario->refresh()->name);
+    }
+
     public function test_administrator_cannot_promote_or_open_a_superadmin_account(): void
     {
         $this->seed(PermissionSeeder::class);
@@ -130,17 +155,24 @@ class SuperadministradorTest extends TestCase
             ->set('rolUsuario', User::ROL_ADMINISTRADOR)->call('guardarUsuario')->assertHasErrors('rolUsuario');
 
         Livewire::actingAs($superadmin)->test(Index::class)->call('editarUsuario', $candidate->id)
-            ->set('rolUsuario', User::ROL_SUPERADMINISTRADOR)->call('guardarUsuario')->assertHasNoErrors();
+            ->set('rolUsuario', User::ROL_SUPERADMINISTRADOR)->call('guardarUsuario')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', message: 'Se actualizó la cuenta con el rol Superadministrador.');
         $this->assertSame([User::ROL_SUPERADMINISTRADOR], $candidate->fresh()->getRoleNames()->all());
         $this->assertTrue($candidate->fresh()->hasDirectPermission($permiso));
 
         Livewire::actingAs($candidate->fresh())->test(Index::class)->call('editarUsuario', $superadmin->id)
-            ->set('activoUsuario', false)->call('guardarUsuario')->assertHasNoErrors();
+            ->set('activoUsuario', false)->call('guardarUsuario')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', message: 'Usuario desactivado correctamente.');
         $this->assertFalse($superadmin->fresh()->activo);
 
         Livewire::actingAs($candidate->fresh())->test(Index::class)->call('editarUsuario', $candidate->id)
-            ->set('activoUsuario', false)->call('guardarUsuario')->assertHasErrors('activoUsuario');
+            ->set('activoUsuario', false)->call('guardarUsuario')->assertHasErrors('activoUsuario')
+            ->assertDispatched('toast', type: 'warning', message: 'No puede desactivar su propio usuario.');
         $this->assertTrue($candidate->fresh()->esSuperadministradorActivo());
+
+        Livewire::actingAs($candidate->fresh())->test(Index::class)->call('editarUsuario', $superadmin->id)
+            ->set('activoUsuario', true)->call('guardarUsuario')->assertHasNoErrors()
+            ->assertDispatched('toast', type: 'success', message: 'Usuario activado correctamente.');
     }
 
     public function test_cannot_delete_the_last_active_superadmin(): void

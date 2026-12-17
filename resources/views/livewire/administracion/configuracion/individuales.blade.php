@@ -44,7 +44,7 @@
                 'cifras' => ['Heredados' => count($estado['heredados']), 'Adicionales' => count($estado['directos']), 'Efectivos' => count($estado['efectivos'])],
                 'aviso' => 'Los permisos adicionales asignados en este apartado únicamente afectan al usuario seleccionado y no modifican los permisos generales de su rol.',
             ])
-            <button type="button" wire:click="revisarRestablecimiento" @disabled(! $estado['puedeRestablecer'] || $cambios)
+            <button type="button" wire:click="revisarRestablecimiento" wire:loading.attr="disabled" aria-haspopup="dialog" @disabled(! $estado['puedeRestablecer'] || $cambios)
                 class="secondary-button mt-3 disabled:cursor-not-allowed disabled:opacity-60">
                 <x-icon name="history" class="size-4 shrink-0" /> Restablecer permisos individuales
             </button>

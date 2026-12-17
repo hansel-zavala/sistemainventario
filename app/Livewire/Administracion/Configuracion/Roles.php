@@ -39,9 +39,11 @@ class Roles extends EditorPermisos
         return $this->servicio->consultarRol($this->rol);
     }
 
-    protected function guardar(array $agregar, array $retirar): void
+    protected function guardar(array $agregar, array $retirar): string
     {
         $this->servicio->actualizarRol($this->rol, $agregar, $retirar);
+
+        return 'Se actualizaron los permisos del rol '.User::ROLES_VISIBLES[$this->rol].'.';
     }
 
     public function render(): View
