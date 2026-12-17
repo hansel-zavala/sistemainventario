@@ -1,12 +1,23 @@
 <?php
 
 use App\Models\User;
+use App\Services\AlertasAutomaticas;
 use App\Services\ProtegerSuperadministrador;
 use App\Services\RegistrarAuditoria;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 use Spatie\Permission\Models\Role;
+
+Artisan::command('alertas:generar', function (AlertasAutomaticas $alertas): void {
+    $alertas->generar();
+    $this->info('Alertas de inventario, préstamos y taller actualizadas.');
+})->purpose('Actualizar las alertas de las cuentas activas');
+
+Schedule::command('alertas:generar')->everyFifteenMinutes()->withoutOverlapping();
+DevCommands::artisan('schedule:work', 'scheduler');
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Models\User;
+use App\Services\AlertasAutomaticas;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -24,6 +25,11 @@ class CentroNotificaciones extends Component
 
     public function abrir(): void
     {
+        $usuario = $this->usuario();
+        rescue(fn () => app(AlertasAutomaticas::class)->sincronizar($usuario), function (): void {
+            $this->dispatch('toast', type: 'warning', title: 'Alertas sin actualizar',
+                message: 'Se muestra el historial guardado. Vuelve a abrir la campana para reintentar.');
+        });
         $this->pagina = 1;
     }
 
@@ -36,21 +42,22 @@ class CentroNotificaciones extends Component
 
     public function marcarLeida(string $id): void
     {
-        $this->usuario()->unreadNotifications()->whereKey($id)->update(['read_at' => now()]);
+        app(AlertasAutomaticas::class)->visibles($this->usuario(), true)->whereKey($id)->update(['read_at' => now()]);
     }
 
     public function marcarTodas(): void
     {
-        $this->usuario()->unreadNotifications()->update(['read_at' => now()]);
+        app(AlertasAutomaticas::class)->visibles($this->usuario(), true)->update(['read_at' => now()]);
     }
 
     public function render(): View
     {
         $usuario = $this->usuario();
-        $pendientes = $usuario->unreadNotifications()->count();
+        $alertas = app(AlertasAutomaticas::class);
+        $pendientes = $alertas->visibles($usuario, true)->count();
         $avisos = null;
         if ($this->pagina > 0) {
-            $avisos = $usuario->notifications()->orderByDesc('id')->simplePaginate(5, ['*'], 'avisos', $this->pagina);
+            $avisos = $alertas->visibles($usuario)->orderByDesc('id')->simplePaginate(5, ['*'], 'avisos', $this->pagina);
         }
 
         return view('livewire.centro-notificaciones', compact('pendientes', 'avisos'));

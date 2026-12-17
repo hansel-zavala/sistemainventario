@@ -26,15 +26,32 @@
             @if ($avisos)
                 <div wire:key="pagina-{{ $pagina }}" class="max-h-[calc(100dvh-17rem)] divide-y divide-line overflow-y-auto overscroll-contain">
                     @forelse ($avisos as $aviso)
-                        <article wire:key="aviso-{{ $aviso->id }}" @class(['flex gap-3 px-4 py-3', 'bg-accent-soft' => ! $aviso->read_at])>
-                            <span class="mt-1 text-accent"><x-icon :name="$aviso->read_at ? 'check' : 'bell'" class="size-4" /></span>
+                        @php
+                            $resuelta = str_starts_with($aviso->type, 'resuelta:');
+                            $pendiente = ! $resuelta && ! $aviso->read_at;
+                            $destino = match ($aviso->type) {
+                                'alerta:prestamos' => route('movimientos.prestamos', ['filtroEstado' => 'vencido']),
+                                'alerta:taller' => route('taller.atencion.index', ['estadoAtencion' => 'emitidos_sin_pase', 'q' => $aviso->data['folio']]),
+                                'alerta:herramientas' => route('inventario.herramientas'),
+                                'alerta:insumos' => route('inventario.insumos'),
+                                'alerta:tintas' => route('inventario.tintas'),
+                                default => null,
+                            };
+                        @endphp
+                        <article wire:key="aviso-{{ $aviso->id }}" @class(['flex gap-3 px-4 py-3', 'bg-accent-soft' => $pendiente])>
+                            <span class="mt-1 text-accent"><x-icon :name="$destino ? 'alert-triangle' : ($pendiente ? 'bell' : 'check')" class="size-4" /></span>
                             <div class="min-w-0 flex-1 wrap-anywhere">
                                 <h3 class="font-semibold">{{ $aviso->data['title'] ?? 'Notificación' }}</h3>
                                 <p class="mt-1">{{ $aviso->data['message'] ?? '' }}</p>
                                 <p class="mt-2 text-xs text-muted">{{ $aviso->created_at->format('d/m/Y H:i') }}</p>
+                                @if ($resuelta)
+                                    <p class="mt-1 text-xs font-semibold text-muted">Alerta resuelta</p>
+                                @elseif ($destino)
+                                    <a href="{{ $destino }}" class="mr-3 inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4">Ir al módulo</a>
+                                @endif
                                 @if ($aviso->read_at)
                                     <p class="mt-1 text-xs text-muted">Leída el {{ $aviso->read_at->format('d/m/Y H:i') }}</p>
-                                @else
+                                @elseif ($pendiente)
                                     <button type="button" wire:click="marcarLeida('{{ $aviso->id }}')" wire:loading.attr="disabled"
                                         class="min-h-11 font-semibold text-accent hover:underline">Marcar como leída<span class="sr-only">, {{ $aviso->data['title'] ?? 'Notificación' }}</span></button>
                                 @endif
