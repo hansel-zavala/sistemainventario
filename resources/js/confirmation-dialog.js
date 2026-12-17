@@ -139,7 +139,13 @@ export function confirmationDialog() {
             if (trigger || this.$root.open || !Object.hasOwn(variants, type)) return;
             if (type !== 'restriction' && typeof run !== 'function') return;
 
-            trigger = source?.tagName === 'FORM' ? source.querySelector('[type="submit"]') : source ?? document.activeElement;
+            if (source?.tagName === 'FORM') {
+                trigger = source.querySelector('[type="submit"]') ?? document.activeElement;
+            } else if (source?.tagName === 'DIALOG' && source.contains(document.activeElement)) {
+                trigger = document.activeElement;
+            } else {
+                trigger = source ?? document.activeElement;
+            }
             confirmAction = run;
             cancelAction = cancel;
             this.record = record;

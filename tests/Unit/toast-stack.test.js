@@ -14,7 +14,7 @@ test('keeps the same stack accessible inside a dialog and returns it to the layo
     const hooks = new Map();
     const layout = { append: element => { element.parentElement = layout; } };
     const dialog = { append: element => { element.parentElement = dialog; } };
-    const root = { parentElement: layout };
+    const root = { parentElement: layout, contains: () => false };
     const events = new EventTarget();
     let open = true;
     let position;
@@ -44,8 +44,51 @@ test('keeps the same stack accessible inside a dialog and returns it to the layo
     events.dispatchEvent(new Event('close'));
     assert.equal(root.parentElement, layout);
     assert.equal(stack.visible.length, 1);
+    open = true;
+    events.dispatchEvent(new Event('focusin'));
+    assert.equal(root.parentElement, dialog);
+    t.mock.timers.tick(1000);
+    events.hidden = true;
+    events.dispatchEvent(new Event('visibilitychange'));
+    stack.notify({ ...notice, title: 'Nuevo aviso' });
+    t.mock.timers.tick(60000);
+    assert.equal(stack.visible.length, 2);
+    events.hidden = false;
+    events.dispatchEvent(new Event('visibilitychange'));
+    t.mock.timers.tick(3000);
+    assert.equal(stack.visible[0].closing, true);
+    assert.equal(stack.visible[1].closing, false);
     stack.destroy();
     assert.equal(hooks.size, 0);
+    events.hidden = true;
+    events.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(stack.pageHidden, false);
+});
+
+test('closing a focused notice restores the original control without scrolling the form', t => {
+    const stack = setup(t);
+    const source = { isConnected: true, focus: t.mock.fn() };
+    stack.$root = { contains: () => false, closest: () => null };
+    stack.notify(notice);
+    const [item] = stack.visible;
+    stack.pause(item, 'focused', true, source);
+    stack.dismiss(item);
+    assert.equal(source.focus.mock.callCount(), 1);
+    assert.deepEqual(source.focus.mock.calls[0].arguments, [{ preventScroll: true }]);
+});
+
+test('focus never escapes the current modal when a notice is dismissed', t => {
+    const stack = setup(t);
+    const outside = { isConnected: true, focus: t.mock.fn() };
+    const cancel = { focus: t.mock.fn() };
+    const dialog = { contains: () => false, querySelector: () => cancel };
+    stack.$root = { contains: () => false, closest: () => dialog };
+    stack.notify(notice);
+    const [item] = stack.visible;
+    stack.pause(item, 'focused', true, outside);
+    stack.dismiss(item);
+    assert.equal(outside.focus.mock.callCount(), 0);
+    assert.equal(cancel.focus.mock.callCount(), 1);
 });
 
 test('limits visible notices, ignores duplicates and starts queued timers on display', t => {

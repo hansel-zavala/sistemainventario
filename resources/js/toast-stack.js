@@ -2,10 +2,12 @@ const durations = { success: 4000, info: 4000, warning: 6000, error: 8000, proce
 
 export function toastStack() {
     let sequence = 0;
+    let previousFocus;
     const cleanup = [];
 
     return {
         items: [],
+        pageHidden: false,
 
         init() {
             const stack = this.$root;
@@ -25,6 +27,18 @@ export function toastStack() {
             };
 
             this.$watch('items.length', position);
+            const syncVisibility = () => {
+                this.pageHidden = document.hidden;
+                for (const item of this.visible) this.pause(item, 'hidden', this.pageHidden);
+            };
+            syncVisibility();
+            document.addEventListener('visibilitychange', syncVisibility);
+            cleanup.push(() => document.removeEventListener('visibilitychange', syncVisibility));
+            const followFocus = event => {
+                if (this.items.length && !stack.contains(event.target)) position();
+            };
+            document.addEventListener('focusin', followFocus);
+            cleanup.push(() => document.removeEventListener('focusin', followFocus));
             cleanup.push(window.Livewire.hook('morph', restore));
             cleanup.push(window.Livewire.hook('morphed', position));
             document.addEventListener('close', position, true);
@@ -65,6 +79,7 @@ export function toastStack() {
         },
 
         schedule() {
+            if (this.pageHidden) return;
             for (const item of this.visible) {
                 if (!item.duration || item.timer != null || item.hovered || item.focused || item.closing) continue;
                 item.started = Date.now();
@@ -72,8 +87,11 @@ export function toastStack() {
             }
         },
 
-        pause(item, reason, active) {
+        pause(item, reason, active, origin) {
             if (item.closing) return;
+            if (reason === 'focused' && active && origin && !this.$root.contains(origin)) {
+                previousFocus = origin;
+            }
             item[reason] = active;
             if (active && item.timer != null) {
                 clearTimeout(item.timer);
@@ -87,6 +105,16 @@ export function toastStack() {
             if (item.closing) return;
             clearTimeout(item.timer);
             item.closing = true;
+            if (item.focused) {
+                const dialog = this.$root.closest('dialog[open]');
+                if (previousFocus?.isConnected && !previousFocus.disabled && (!dialog || dialog.contains(previousFocus))) {
+                    previousFocus.focus({ preventScroll: true });
+                } else {
+                    const fallback = dialog?.querySelector('[autofocus]:enabled') ?? dialog ?? document.getElementById('main-content');
+                    fallback?.focus({ preventScroll: true });
+                }
+                previousFocus = null;
+            }
             item.timer = setTimeout(() => {
                 this.items = this.items.filter(entry => entry.uid !== item.uid);
                 this.schedule();

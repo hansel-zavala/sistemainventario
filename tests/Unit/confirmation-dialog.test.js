@@ -168,6 +168,16 @@ function setup(t) {
     return { dialog, source };
 }
 
+test('a discard confirmation raised by a modal returns focus to its active control', async t => {
+    const { dialog, source } = setup(t);
+    globalThis.document = { activeElement: source };
+    t.after(() => { delete globalThis.document; });
+    const modal = { tagName: 'DIALOG', contains: element => element === source };
+    dialog.show({ type: 'discard', run: t.mock.fn() }, modal);
+    await dialog.finish(false);
+    assert.equal(source.focus.mock.callCount(), 1);
+});
+
 test('cancellation keeps the draft and restores focus without executing the action', async t => {
     const { dialog, source } = setup(t);
     const run = t.mock.fn();

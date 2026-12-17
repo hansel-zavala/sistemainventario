@@ -15,8 +15,8 @@
             :style="{ '--tone': 'var(--notice-' + item.type + ')', '--soft': 'var(--notice-' + item.type + '-soft)', borderLeftColor: 'var(--tone)' }"
             :data-closing="String(item.closing)"
             x-on:mouseenter="pause(item, 'hovered', true)" x-on:mouseleave="pause(item, 'hovered', false)"
-            x-on:focusin="pause(item, 'focused', true)" x-on:focusout="pause(item, 'focused', false)"
-            x-on:keydown.escape.stop="dismiss(item)">
+            x-on:focusin="pause(item, 'focused', true, $event.relatedTarget)" x-on:focusout="pause(item, 'focused', false)"
+            x-on:keydown.escape.prevent.stop="dismiss(item)">
             <span class="grid size-9 shrink-0 place-items-center rounded-full bg-(--soft) text-(--tone)">
                 @foreach (['success' => 'check', 'warning' => 'alert-triangle', 'error' => 'shield-alert', 'info' => 'info', 'processing' => 'clock'] as $type => $icon)
                     <x-icon :name="$icon" x-show="item.type === '{{ $type }}'" class="size-5" />
@@ -32,7 +32,7 @@
             </button>
             <span x-show="item.duration" aria-hidden="true"
                 class="toast-progress absolute inset-x-0 bottom-0 h-0.5 origin-left bg-(--tone) motion-reduce:hidden"
-                :style="{ animationDuration: item.duration + 'ms', animationPlayState: item.hovered || item.focused ? 'paused' : 'running' }"></span>
+                :style="{ animationDuration: item.duration + 'ms', animationPlayState: pageHidden || item.hovered || item.focused ? 'paused' : 'running' }"></span>
         </article>
     </template>
 </section>
