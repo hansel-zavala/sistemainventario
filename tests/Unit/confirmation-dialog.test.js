@@ -212,6 +212,32 @@ test('business restrictions only allow acknowledgement', async t => {
     assert.equal(dialog.$root.open, false);
 });
 
+test('a failed Livewire request returns to the original form without retrying or duplicating the notice', async t => {
+    const { dialog, source } = setup(t);
+    const run = t.mock.fn(() => Promise.reject({ status: 409, body: 'private', errors: null }));
+    dialog.show({ type: 'stockOut', run }, source);
+    await dialog.finish(true);
+    assert.equal(dialog.error, '');
+    assert.equal(dialog.busy, false);
+    assert.equal(dialog.$root.open, false);
+    assert.equal(source.focus.mock.callCount(), 1);
+    await dialog.finish(true);
+    assert.equal(run.mock.callCount(), 1);
+});
+
+test('a server-managed confirmation can still be dismissed if connectivity is lost', async t => {
+    const { dialog, source } = setup(t);
+    const offline = t.mock.fn(() => Promise.reject({ status: null, body: null, errors: null }));
+    dialog.show({ type: 'savePermissions', run: offline, cancel: offline }, source);
+    await dialog.finish(true);
+    assert.equal(dialog.variant.label, undefined);
+    await dialog.finish(true);
+    assert.equal(offline.mock.callCount(), 1);
+    await dialog.finish(false);
+    assert.equal(dialog.$root.open, false);
+    assert.equal(dialog.busy, false);
+});
+
 test('rejects method names and prevents uncertain retries after a failed request', async t => {
     const { dialog, source } = setup(t);
     dialog.show({ type: 'activate', run: 'guardar' }, source);

@@ -2,7 +2,10 @@ import './navigation';
 import './searchable-select';
 import { toastStack } from './toast-stack';
 import { reportDownload } from './report-download';
+import { registerLivewireErrors } from './livewire-errors';
 import { confirmationDialog, formWithDiscard, movementForm, userForm } from './confirmation-dialog';
+
+document.addEventListener('livewire:init', registerLivewireErrors, { once: true });
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('toastStack', toastStack);

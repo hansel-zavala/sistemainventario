@@ -165,8 +165,19 @@ export function confirmationDialog() {
                 }
                 this.$root.close();
                 this.restoreFocus();
-            } catch {
-                this.error = 'No se pudo verificar el resultado. Actualiza la página antes de volver a intentarlo.';
+            } catch (failure) {
+                // Request failures already have a global notice. Server-managed dialogs still need their cancel action.
+                if (failure?.status !== undefined && failure.errors === null) {
+                    if (!confirmed || !cancelAction) {
+                        this.$root.close();
+                        this.restoreFocus();
+                        return;
+                    }
+                    this.variant = { ...variants.restriction, description: 'Cierra esta ventana para revisar la selección.' };
+                } else {
+                    this.error = 'No se pudo verificar el resultado. Actualiza la página antes de volver a intentarlo.';
+                }
+                this.$nextTick(() => this.$refs.cancel.focus());
             } finally {
                 this.busy = false;
             }
