@@ -20,7 +20,7 @@ class OperacionCompletada extends Notification
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return $notifiable instanceof User && $notifiable->recibeNotificacion('operaciones') ? ['database'] : [];
     }
 
     /** @return array{title: string, message: string} */

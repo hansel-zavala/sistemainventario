@@ -14,7 +14,20 @@ use Illuminate\Support\Str;
 
 final class AlertasAutomaticas
 {
-    private const FUENTES = ['herramientas', 'insumos', 'tintas', 'prestamos', 'taller'];
+    private const FUENTES = [
+        'herramientas' => 'Stock de herramientas',
+        'insumos' => 'Stock de insumos',
+        'tintas' => 'Stock de tintas',
+        'prestamos' => 'Préstamos vencidos',
+        'taller' => 'Mantenimientos pendientes',
+    ];
+
+    /** @return array<string, string> */
+    public function opciones(User $usuario): array
+    {
+        return array_filter(self::FUENTES, fn (string $fuente): bool => $this->autorizado($usuario, $fuente), ARRAY_FILTER_USE_KEY)
+            + ['operaciones' => 'Guardar nuevas operaciones en el historial', 'emergentes' => 'Mostrar avisos emergentes de alertas nuevas'];
+    }
 
     private function autorizado(User $usuario, string $fuente): bool
     {
@@ -27,9 +40,9 @@ final class AlertasAutomaticas
     public function visibles(User $usuario, bool $pendientes = false): MorphMany
     {
         $excluir = [];
-        foreach (self::FUENTES as $fuente) {
+        foreach (array_keys(self::FUENTES) as $fuente) {
             $permitido = $this->autorizado($usuario, $fuente);
-            if (! $permitido) {
+            if (! $permitido || ! $usuario->recibeNotificacion($fuente)) {
                 $excluir[] = "alerta:$fuente";
             }
             if ($pendientes || ! $permitido) {
@@ -55,8 +68,8 @@ final class AlertasAutomaticas
     public function sincronizar(User $usuario, array &$datos = []): void
     {
         $fuentes = [];
-        foreach (self::FUENTES as $fuente) {
-            if ($this->autorizado($usuario, $fuente)) {
+        foreach (array_keys(self::FUENTES) as $fuente) {
+            if ($usuario->recibeNotificacion($fuente) && $this->autorizado($usuario, $fuente)) {
                 $datos[$fuente] ??= $this->consultar($fuente);
                 $fuentes["alerta:$fuente"] = $datos[$fuente];
             }

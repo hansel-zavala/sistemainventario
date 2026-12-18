@@ -153,13 +153,16 @@ if (root) {
     const notificationButton = notifications.querySelector('[data-notifications-toggle]');
     const notificationPanel = notifications.querySelector('#notifications-panel');
     const closeNotifications = () => {
+        if (notificationPanel.hidden) return;
         notificationPanel.hidden = true;
         notificationButton.setAttribute('aria-expanded', 'false');
+        notifications.dispatchEvent(new Event('cerrar-notificaciones'));
     };
     notificationButton.addEventListener('click', () => {
-        notificationPanel.hidden = !notificationPanel.hidden;
-        notificationButton.setAttribute('aria-expanded', String(!notificationPanel.hidden));
-        if (!notificationPanel.hidden) notifications.dispatchEvent(new Event('abrir-notificaciones'));
+        if (!notificationPanel.hidden) return closeNotifications();
+        notificationPanel.hidden = false;
+        notificationButton.setAttribute('aria-expanded', 'true');
+        notifications.dispatchEvent(new Event('abrir-notificaciones'));
     });
 
     document.addEventListener('click', (event) => {

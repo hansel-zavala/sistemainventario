@@ -1,5 +1,6 @@
-<div class="relative shrink-0" data-notifications x-data
+<div class="relative shrink-0" data-notifications x-data wire:poll.5s.visible="actualizar"
     x-on:abrir-notificaciones="$wire.abrir()"
+    x-on:cerrar-notificaciones="$wire.cerrar()"
     x-on:toast.window="if ($event.detail?.type === 'success') $wire.$refresh()">
     <button type="button" wire:ignore.self data-notifications-toggle aria-controls="notifications-panel"
         aria-expanded="false" class="icon-button relative">
@@ -13,17 +14,42 @@
         class="absolute top-14 right-0 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-surface text-sm text-ink shadow-lg">
         <div class="flex flex-wrap items-center justify-between gap-x-3 border-b border-line px-4 py-3">
             <div>
-                <h2 id="notifications-title" class="text-base font-semibold">Notificaciones</h2>
+                <h2 id="notifications-title" class="text-base font-semibold">{{ $editando ? 'Preferencias' : 'Notificaciones' }}</h2>
                 <p class="text-xs text-muted">{{ $pendientes ? $pendientes.' sin leer' : 'Todo al día' }}</p>
             </div>
-            @if ($pendientes)
+            <button type="button" wire:click="{{ $editando ? 'cancelarPreferencias' : 'editarPreferencias' }}"
+                class="icon-button" aria-label="{{ $editando ? 'Volver a notificaciones' : 'Preferencias de notificaciones' }}"
+                title="{{ $editando ? 'Volver a notificaciones' : 'Preferencias de notificaciones' }}">
+                <x-icon :name="$editando ? 'bell' : 'settings'" />
+            </button>
+            @if ($pendientes && ! $editando)
                 <button type="button" wire:click="marcarTodas" wire:loading.attr="disabled"
-                    class="min-h-11 font-semibold text-accent hover:underline">Marcar todas como leídas</button>
+                    class="min-h-11 w-full text-left font-semibold text-accent hover:underline">Marcar todas como leídas</button>
             @endif
         </div>
         <div wire:loading.block wire:target="abrir,cambiarPagina" role="status" class="p-5 text-center text-muted">Cargando avisos…</div>
         <div wire:loading.remove wire:target="abrir,cambiarPagina">
-            @if ($avisos)
+            @if ($editando)
+                <form wire:submit="guardarPreferencias" class="max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-contain">
+                    <fieldset class="min-w-0 px-4">
+                        <legend class="pt-4 pb-2 font-semibold">Notificaciones de mi cuenta</legend>
+                        @foreach ($opciones as $clave => $etiqueta)
+                            <label wire:key="opcion-{{ $clave }}" class="flex min-h-11 cursor-pointer items-center gap-3 border-b border-line py-2">
+                                <input type="checkbox" wire:model="preferencias.{{ $clave }}" class="size-5 shrink-0 accent-accent">
+                                <span>{{ $etiqueta }}</span>
+                            </label>
+                        @endforeach
+                    </fieldset>
+                    <p class="px-4 pt-3 text-xs leading-5 text-muted">Los mensajes de validación, seguridad y confirmación seguirán apareciendo.</p>
+                    @if ($errors->any())
+                        <p role="alert" class="px-4 pt-2 text-(--notice-error)">No se guardaron los cambios. Vuelve a abrir las preferencias e inténtalo de nuevo.</p>
+                    @endif
+                    <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 bg-surface p-4">
+                        <button type="button" wire:click="cancelarPreferencias" class="secondary-button rounded-full">Cancelar</button>
+                        <button type="submit" class="primary-button rounded-full">Guardar</button>
+                    </div>
+                </form>
+            @elseif ($avisos)
                 <div wire:key="pagina-{{ $pagina }}" class="max-h-[calc(100dvh-17rem)] divide-y divide-line overflow-y-auto overscroll-contain">
                     @forelse ($avisos as $aviso)
                         @php

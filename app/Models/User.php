@@ -16,7 +16,7 @@ use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password', 'activo'])]
-#[Hidden(['password', 'remember_token', 'report_preferences'])]
+#[Hidden(['password', 'remember_token', 'report_preferences', 'notification_preferences'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -35,6 +35,11 @@ class User extends Authenticatable
         self::ROL_ADMINISTRADOR => 'Administrador',
         self::ROL_TECNICO => 'Técnico',
     ];
+
+    public function recibeNotificacion(string $categoria): bool
+    {
+        return $this->notification_preferences[$categoria] ?? true;
+    }
 
     public function esSuperadministradorActivo(): bool
     {
@@ -148,6 +153,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'report_preferences' => 'array',
+            'notification_preferences' => 'array',
             'password' => 'hashed',
             'activo' => 'boolean',
         ];
