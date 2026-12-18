@@ -13,6 +13,7 @@ use App\Services\RespaldoInventario;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Spatie\Permission\Models\Role;
@@ -121,9 +122,35 @@ Artisan::command('inventario:mantenimiento {tarea : diario, verificar o crecimie
     }
 })->purpose('Respaldar, comprobar una recuperación aislada o registrar el tamaño de las tablas');
 
-Schedule::command('inventario:mantenimiento diario')->dailyAt('02:05')->withoutOverlapping();
-Schedule::command('inventario:mantenimiento crecimiento')->dailyAt('03:05')->withoutOverlapping();
-Schedule::command('inventario:mantenimiento verificar'.(config('database.respaldo_externo') ? ' --externo' : ''))->monthlyOn(1, '04:05')->withoutOverlapping();
+Artisan::command('inventario:pendientes', function (): int {
+    $resultado = Cache::lock('inventario:mantenimiento:ejecucion', 7200)->get(function (): int {
+        $ahora = now();
+        $externo = config('database.respaldo_externo');
+        $destino = hash('sha256', config('database.connections.mysql.database').'|'.$externo);
+        $estado = 0;
+        foreach (['diario' => '02:05', 'crecimiento' => '03:05', 'verificar' => '04:05'] as $tarea => $hora) {
+            $mensual = $tarea === 'verificar';
+            $periodo = $ahora->format($mensual ? 'Y-m' : 'Y-m-d');
+            $clave = "inventario:mantenimiento:$destino:$tarea";
+            if ($ahora->format('H:i') < $hora || Cache::get($clave) === $periodo) {
+                continue;
+            }
+            $opciones = ['tarea' => $tarea, '--externo' => $mensual && (bool) $externo];
+            if ($this->call('inventario:mantenimiento', $opciones) !== 0) {
+                $estado = 1;
+
+                continue;
+            }
+            Cache::put($clave, $periodo, $ahora->copy()->addDays($mensual ? 32 : 2));
+        }
+
+        return $estado;
+    });
+
+    return $resultado === false ? 0 : $resultado;
+})->purpose('Ejecutar tareas vencidas del día y la verificación pendiente del mes sin duplicar ejecuciones');
+
+Schedule::command('inventario:pendientes')->hourlyAt(5);
 Schedule::command('alertas:generar')->everyFifteenMinutes()->withoutOverlapping();
 DevCommands::artisan('schedule:work', 'scheduler');
 

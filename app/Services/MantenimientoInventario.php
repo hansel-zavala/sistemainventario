@@ -17,7 +17,11 @@ class MantenimientoInventario
 
     public function diario(): string
     {
-        $archivo = $this->respaldo->generar(cifrar: true);
+        $archivo = retry(
+            [2000, 5000],
+            fn (): string => $this->respaldo->generar(cifrar: true),
+            when: static fn (Throwable $error): bool => $error instanceof OrigenModificado,
+        );
         $externo = $this->externo();
         if ($externo !== null) {
             File::ensureDirectoryExists($externo, 0700);
@@ -121,7 +125,12 @@ class MantenimientoInventario
     public function fallo(string $tarea, Throwable $error): void
     {
         $aviso = 'Falló la tarea de inventario '.$tarea.'. Revise el registro de mantenimiento.';
-        Log::critical($aviso, ['excepcion' => $error::class, 'archivo' => basename($error->getFile()), 'linea' => $error->getLine()]);
+        Log::critical($aviso, [
+            'excepcion' => $error::class,
+            'archivo' => basename($error->getFile()),
+            'linea' => $error->getLine(),
+            'cambios' => $error instanceof OrigenModificado ? $error->getMessage() : null,
+        ]);
         if ($correo = config('database.respaldo_alerta')) {
             try {
                 Mail::raw($aviso, fn (Message $mensaje) => $mensaje->to($correo)->subject('Error de mantenimiento de inventario'));

@@ -101,8 +101,13 @@ class RespaldoInventario
             }
 
             $restaurada = $this->huella($temporal);
-            if ($copia === null && $antes !== $this->huella($origen)) {
-                throw new RuntimeException('El origen cambió. Repita la operación sin escrituras concurrentes.');
+            if ($copia === null && $antes !== $restaurada) {
+                $despues = $this->huella($origen);
+                if ($antes !== $despues && $restaurada !== $despues) {
+                    $cambios = array_keys(array_filter($antes, static fn (array $tabla, string $nombre): bool => $tabla !== ($despues[$nombre] ?? null), ARRAY_FILTER_USE_BOTH));
+                    throw new OrigenModificado('El origen cambió durante el respaldo: '.implode(', ', $cambios));
+                }
+                $esperada = hash('sha256', serialize($despues));
             }
             $diferencias = [];
             foreach ($antes ?? [] as $tabla => $valores) {

@@ -5,12 +5,15 @@ namespace Tests\Feature;
 use App\Services\AccesosMySql;
 use App\Services\CifradoRespaldo;
 use App\Services\MantenimientoInventario;
+use App\Services\OrigenModificado;
 use App\Services\RespaldoInventario;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
@@ -79,6 +82,7 @@ class MantenimientoInventarioTest extends TestCase
 
     public function test_conserva_periodos_distintos_y_verifica_el_destino_externo(): void
     {
+        Sleep::fake();
         config(['database.respaldo_externo' => $this->ruta, 'database.connections.mysql.database' => 'prueba']);
         $local = $this->ruta.'/local';
         mkdir($local);
@@ -90,6 +94,7 @@ class MantenimientoInventarioTest extends TestCase
         $nuevo = $local.'/'.$nombre('20260830');
         $remoto = realpath($this->ruta).'/'.AccesosMySql::prefijoTemporal('prueba').'/'.basename($nuevo);
         $respaldo = $this->mock(RespaldoInventario::class);
+        $respaldo->shouldReceive('generar')->once()->with(true)->andThrow(new OrigenModificado);
         $respaldo->shouldReceive('generar')->once()->with(true)->andReturn($nuevo);
         $respaldo->shouldReceive('recuperar')->once()->with($remoto, false)->andReturn($remoto);
         $servicio = app(MantenimientoInventario::class);
@@ -142,5 +147,36 @@ class MantenimientoInventarioTest extends TestCase
         foreach ([99, 100] as $tiempo) {
             event(new QueryExecuted('SELECT ?', ['privado'], $tiempo, DB::connection()));
         }
+    }
+
+    public function test_recupera_horarios_perdidos_sin_repetir_tareas_del_dia_o_del_mes(): void
+    {
+        config(['database.respaldo_externo' => $this->ruta]);
+        $servicio = $this->mock(MantenimientoInventario::class);
+        $servicio->shouldReceive('diario')->twice()->andReturn('copia.enc');
+        $servicio->shouldReceive('crecimiento')->twice();
+        $servicio->shouldReceive('verificar')->once()->with(null, false, true)->andReturn('copia.enc');
+
+        $this->travelTo(now()->setDate(2026, 8, 12)->setTime(1, 59));
+        $this->artisan('inventario:pendientes')->doesntExpectOutputToContain('copia.enc')->assertSuccessful();
+        $this->travel(8)->hours();
+        $this->artisan('inventario:pendientes')->expectsOutputToContain('Restauración y consultas')->assertSuccessful();
+        $this->artisan('inventario:pendientes')->doesntExpectOutputToContain('copia.enc')->assertSuccessful();
+        $this->travel(1)->day();
+        $this->artisan('inventario:pendientes')->expectsOutputToContain('Respaldo cifrado')->assertSuccessful();
+    }
+
+    public function test_reintenta_un_respaldo_fallido_y_respeta_el_bloqueo_de_otro_programador(): void
+    {
+        $this->travelTo(now()->setTime(2, 5));
+        $servicio = $this->mock(MantenimientoInventario::class);
+        $servicio->shouldReceive('diario')->once()->andThrow(new RuntimeException);
+        $servicio->shouldReceive('fallo')->once();
+        $servicio->shouldReceive('diario')->once()->andReturn('copia.enc');
+        Cache::lock('inventario:mantenimiento:ejecucion', 60)->get(function (): void {
+            $this->artisan('inventario:pendientes')->assertSuccessful();
+        });
+        $this->artisan('inventario:pendientes')->assertFailed();
+        $this->artisan('inventario:pendientes')->expectsOutputToContain('copia.enc')->assertSuccessful();
     }
 }
