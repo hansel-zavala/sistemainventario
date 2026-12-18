@@ -21,6 +21,7 @@ return [
 
     'inventario_claves' => env('DB_INVENTARIO_CLAVES'),
     'respaldo_externo' => env('DB_RESPALDO_EXTERNO'),
+    'carpetas_respaldos' => array_filter(explode(';', (string) env('DB_RESPALDO_RAICES', env('DB_RESPALDO_EXTERNO', '')))),
     'respaldo_alerta' => env('DB_RESPALDO_ALERTA'),
     'consulta_lenta_ms' => (int) env('DB_CONSULTA_LENTA_MS', 1000),
 

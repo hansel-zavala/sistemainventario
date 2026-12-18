@@ -25,6 +25,7 @@ use App\Http\Controllers\ServicioTallerDocumentoController;
 use App\Http\Controllers\ServicioTallerExportController;
 use App\Livewire\Administracion\Auditorias\Index as AuditoriasIndex;
 use App\Livewire\Administracion\Configuracion\Individuales;
+use App\Livewire\Administracion\Configuracion\Respaldos;
 use App\Livewire\Administracion\Configuracion\Roles;
 use App\Livewire\Administracion\Usuarios\Index as UsuariosIndex;
 use App\Livewire\Catalogos\Categorias\Index as CategoriasIndex;
@@ -51,6 +52,7 @@ use App\Livewire\Taller\Ingresos\Formulario as IngresoTallerFormulario;
 use App\Livewire\Taller\Ingresos\Index as IngresosTallerIndex;
 use App\Livewire\Taller\Salidas\Index as SalidasTallerIndex;
 use App\Livewire\Taller\Servicio\Index as ServicioTallerIndex;
+use App\Services\GestionRespaldos;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -146,6 +148,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/administracion/configuracion', function () {
             return view('administracion.configuracion.index');
         })->name('administracion.configuracion');
+
+        Route::get('/administracion/configuracion/respaldos', Respaldos::class)
+            ->middleware('role:super_admin,web')->name('administracion.configuracion.respaldos');
+        Route::get('/administracion/configuracion/respaldos/{id}/descargar', function (int $id, GestionRespaldos $gestion) {
+            abort_unless(auth()->user()?->esSuperadministradorActivo(), 403);
+            $nombre = $gestion->archivo($id);
+            $gestion->auditar('descargar_respaldo', $id);
+
+            return response()->download(storage_path('app/private/inventario/'.$nombre), $nombre, ['Cache-Control' => 'private, no-store']);
+        })->whereNumber('id')->middleware('role:super_admin,web')->name('administracion.configuracion.respaldos.descargar');
 
         Route::get('/administracion/configuracion/roles-y-permisos', Roles::class)
             ->middleware('role:super_admin,web')->name('administracion.configuracion.roles');

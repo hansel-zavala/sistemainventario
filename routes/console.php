@@ -5,6 +5,7 @@ use App\Services\AccesosMySql;
 use App\Services\AlertasAutomaticas;
 use App\Services\CifradoRespaldo;
 use App\Services\DiagnosticoInventario;
+use App\Services\GestionRespaldos;
 use App\Services\MantenimientoInventario;
 use App\Services\ProteccionAuditorias;
 use App\Services\ProtegerSuperadministrador;
@@ -19,6 +20,32 @@ use Illuminate\Support\Facades\Schedule;
 use Spatie\Permission\Models\Role;
 
 app(AccesosMySql::class)->registrarConexiones();
+
+Artisan::command('inventario:permisos-respaldos', function (): int {
+    $config = config('database.connections.mysql');
+    if (! $this->input->isInteractive() || DB::getDefaultConnection() !== 'mysql' || $config['host'] !== '127.0.0.1'
+        || $config['unix_socket'] || $config['url'] || ! preg_match('/^[a-zA-Z0-9_]+$/D', $config['database'])) {
+        $this->error('Se requiere una terminal interactiva y MySQL local.');
+
+        return 1;
+    }
+    $clave = $this->secret('Contraseña de root de MySQL para habilitar las dos tablas de respaldos', false);
+    if (! is_string($clave) || $clave === '') {
+        return 1;
+    }
+    try {
+        $admin = DB::connectUsing('permisos_respaldos', ['username' => 'root', 'password' => $clave] + $config);
+        foreach (['configuracion_respaldos', 'historial_respaldos'] as $tabla) {
+            $admin->statement("GRANT SELECT, INSERT, UPDATE ON `{$config['database']}`.`$tabla` TO 'inventario_app'@'127.0.0.1'");
+            DB::table($tabla)->count();
+        }
+        $this->info('Permisos de respaldos verificados.');
+
+        return 0;
+    } finally {
+        DB::purge('permisos_respaldos');
+    }
+})->purpose('Autorizar las dos tablas de respaldos para la cuenta de la aplicación');
 
 Artisan::command('inventario:proteger-auditorias', function (): int {
     $config = config('database.connections.mysql');
@@ -122,22 +149,50 @@ Artisan::command('inventario:mantenimiento {tarea : diario, verificar o crecimie
     }
 })->purpose('Respaldar, comprobar una recuperación aislada o registrar el tamaño de las tablas');
 
-Artisan::command('inventario:pendientes', function (): int {
-    $resultado = Cache::lock('inventario:mantenimiento:ejecucion', 7200)->get(function (): int {
+Artisan::command('inventario:pendientes', function (GestionRespaldos $gestion, MantenimientoInventario $servicio): int {
+    $resultado = Cache::lock('inventario:mantenimiento:ejecucion', 7200)->get(function () use ($gestion, $servicio): int {
+        $config = $gestion->preparar();
         $ahora = now();
         $externo = config('database.respaldo_externo');
         $destino = hash('sha256', config('database.connections.mysql.database').'|'.$externo);
         $estado = 0;
-        foreach (['diario' => '02:05', 'crecimiento' => '03:05', 'verificar' => '04:05'] as $tarea => $hora) {
+        if ($config) {
+            $gestion->sincronizar();
+            $pendiente = DB::table(GestionRespaldos::HISTORIAL)->where('estado', 'pendiente')->oldest('id')->first();
+            if ($pendiente) {
+                return $gestion->ejecutar($pendiente->id, $servicio) ? 0 : 1;
+            }
+        }
+        foreach (['diario' => $config->hora ?? '02:05', 'crecimiento' => '03:05', 'verificar' => '04:05'] as $tarea => $hora) {
+            if ($config && $tarea === 'diario' && ! $config->automatico) {
+                continue;
+            }
             $mensual = $tarea === 'verificar';
             $periodo = $ahora->format($mensual ? 'Y-m' : 'Y-m-d');
             $clave = "inventario:mantenimiento:$destino:$tarea";
-            if ($ahora->format('H:i') < $hora || Cache::get($clave) === $periodo) {
+            if ($ahora->format('H:i') < $hora || ((! $config || $tarea !== 'diario') && Cache::get($clave) === $periodo)) {
                 continue;
             }
             $opciones = ['tarea' => $tarea, '--externo' => $mensual && (bool) $externo];
-            if ($this->call('inventario:mantenimiento', $opciones) !== 0) {
+            if ($config && $tarea === 'diario') {
+                if (DB::table(GestionRespaldos::HISTORIAL)->where('origen', 'automático')->where('operacion', 'generar')
+                    ->where('created_at', '>=', $ahora->copy()->startOfDay())->exists()) {
+                    continue;
+                }
+                $correcto = $gestion->ejecutar($gestion->solicitar(automatico: true), $servicio);
+            } elseif ($config && $mensual) {
+                if (! $gestion->locales() && ! $externo) {
+                    continue;
+                }
+                $correcto = $gestion->ejecutar($gestion->solicitar(automatico: true, mensual: true), $servicio);
+            } else {
+                $correcto = $this->call('inventario:mantenimiento', $opciones) === 0;
+            }
+            if (! $correcto) {
                 $estado = 1;
+                if ($config) {
+                    Cache::put($clave, $periodo, $ahora->copy()->addHour());
+                }
 
                 continue;
             }
@@ -150,7 +205,7 @@ Artisan::command('inventario:pendientes', function (): int {
     return $resultado === false ? 0 : $resultado;
 })->purpose('Ejecutar tareas vencidas del día y la verificación pendiente del mes sin duplicar ejecuciones');
 
-Schedule::command('inventario:pendientes')->hourlyAt(5);
+Schedule::command('inventario:pendientes')->everyMinute();
 Schedule::command('alertas:generar')->everyFifteenMinutes()->withoutOverlapping();
 DevCommands::artisan('schedule:work', 'scheduler');
 

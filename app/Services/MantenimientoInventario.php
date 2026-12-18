@@ -13,15 +13,25 @@ use Throwable;
 
 class MantenimientoInventario
 {
+    private ?string $ultimoLocal = null;
+
+    public function ultimoLocal(): ?string
+    {
+        return $this->ultimoLocal;
+    }
+
     public function __construct(private RespaldoInventario $respaldo) {}
 
     public function diario(): string
     {
+        $this->ultimoLocal = null;
         $archivo = retry(
             [2000, 5000],
             fn (): string => $this->respaldo->generar(cifrar: true),
             when: static fn (Throwable $error): bool => $error instanceof OrigenModificado,
         );
+        $this->ultimoLocal = $archivo;
+        $this->rotar(dirname($archivo), basename($archivo));
         $externo = $this->externo();
         if ($externo !== null) {
             File::ensureDirectoryExists($externo, 0700);
@@ -39,7 +49,6 @@ class MantenimientoInventario
         } else {
             Log::warning('Respaldo local sin destino externo configurado.');
         }
-        $this->rotar(dirname($archivo), basename($archivo));
 
         return $archivo;
     }
@@ -50,12 +59,17 @@ class MantenimientoInventario
         if (! $ruta) {
             return null;
         }
-        $raiz = realpath($ruta);
+        $raiz = config('database.validar_carpeta_respaldo') ? app(CarpetasRespaldo::class)->validar($ruta) : realpath($ruta);
         if (! $raiz || ! is_dir($raiz) || str_starts_with(strtolower($raiz.DIRECTORY_SEPARATOR), strtolower(base_path().DIRECTORY_SEPARATOR))) {
             throw new RuntimeException('El destino externo debe estar montado fuera del proyecto.');
         }
 
-        return $raiz.'/'.AccesosMySql::prefijoTemporal(config('database.connections.mysql.database'));
+        $destino = $raiz.'/'.AccesosMySql::prefijoTemporal(config('database.connections.mysql.database'));
+        if (is_link($destino) || (is_dir($destino) && dirname(realpath($destino)) !== $raiz)) {
+            throw new RuntimeException('Directorio externo no permitido.');
+        }
+
+        return $destino;
     }
 
     public function verificar(?string $nombre = null, bool $exportar = false, bool $externo = false): string
@@ -74,9 +88,12 @@ class MantenimientoInventario
     }
 
     /** @return array<string, DateTimeImmutable> */
-    private function copias(string $ruta): array
+    public function copias(string $ruta): array
     {
         $copias = [];
+        if (! is_dir($ruta)) {
+            return [];
+        }
         foreach (File::files($ruta) as $archivo) {
             $nombre = $archivo->getFilename();
             if ($archivo->isLink() || ! preg_match('/^inventario-(\d{8}-\d{6})-[a-f0-9]{24}\.sql\.enc$/D', $nombre, $partes)) {
