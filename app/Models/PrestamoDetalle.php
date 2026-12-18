@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CantidadInventario;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -76,6 +77,15 @@ class PrestamoDetalle extends Model
     public function scopePrestados(Builder $query): Builder
     {
         return $query->where('estado', 'prestado');
+    }
+
+    /** Leer las reservas vigentes después de bloquear la herramienta. */
+    public static function centesimasPendientesParaActualizar(int $herramientaId): int
+    {
+        return self::query()->where('herramienta_id', $herramientaId)->where('estado', 'prestado')
+            ->orderBy('id')->lockForUpdate()->get(['cantidad_prestada', 'cantidad_devuelta'])
+            ->sum(static fn (self $detalle): int => CantidadInventario::centesimas($detalle->cantidad_prestada)
+                - CantidadInventario::centesimas($detalle->cantidad_devuelta));
     }
 
     public function getTipoActivoAttribute(): string

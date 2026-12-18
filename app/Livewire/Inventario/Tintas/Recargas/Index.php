@@ -8,6 +8,7 @@ use App\Models\RecargaTinta;
 use App\Models\RecargaTintaDetalle;
 use App\Models\Tinta;
 use App\Models\User;
+use App\Services\CantidadInventario;
 use App\Services\MovimientosTable;
 use App\Services\RecargasTable;
 use Illuminate\Contracts\View\View;
@@ -142,6 +143,7 @@ class Index extends Component
         return [
             'equipoId' => [
                 'required',
+                'integer',
                 'exists:equipos,id',
             ],
 
@@ -159,6 +161,7 @@ class Index extends Component
 
             'detalles.*.tinta_id' => [
                 'required',
+                'integer',
                 'distinct',
                 'exists:tintas,id',
             ],
@@ -223,168 +226,57 @@ class Index extends Component
     public function guardarRecarga(): void
     {
         Gate::authorize('inventario.recargas.registrar');
-        $this->validarFormulario();
+        $datos = $this->validarFormulario();
 
-        /*
-        |--------------------------------------------------------------------------
-        | Validar que realmente sea una impresora
-        |--------------------------------------------------------------------------
-        */
-
-        $esImpresora = Equipo::query()
-            ->whereKey((int) $this->equipoId)
-            ->whereHas(
-                'tipoEquipo',
-                function ($query) {
-                    $query->where(
-                        'nombre',
-                        'like',
-                        '%impresora%'
-                    );
-                }
-            )
-            ->exists();
-
-        if (! $esImpresora) {
-            $this->addError(
-                'equipoId',
-                'El equipo seleccionado no corresponde a una impresora.'
-            );
-
-            return;
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Validar niveles finales antes de tocar inventario
-        |--------------------------------------------------------------------------
-        */
-
-        foreach ($this->detalles as $indice => $detalle) {
-
-            $antes =
-                (float) $detalle['porcentaje_antes'];
-
-            $agregado =
-                (float) $detalle['porcentaje_agregado'];
-
-            $despues =
-                $antes + $agregado;
-
-            if ($despues > 100) {
-
-                $this->addError(
-                    "detalles.$indice.porcentaje_agregado",
-                    'El nivel final no puede superar 100 %.'
-                );
+        DB::transaction(function () use ($datos): void {
+            $impresora = Equipo::query()->whereKey((int) $datos['equipoId'])->where('activo', true)
+                ->whereHas('tipoEquipo', fn ($query) => $query->where('nombre', 'like', '%impresora%'))
+                ->sharedLock()->first(['id']);
+            if (! $impresora) {
+                throw ValidationException::withMessages(['equipoId' => 'Seleccione una impresora activa.']);
             }
-        }
 
-        if ($this->getErrorBag()->isNotEmpty()) {
-            return;
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Guardar operación completa
-        |--------------------------------------------------------------------------
-        */
-
-        DB::transaction(function () {
-
+            $tintas = Tinta::query()->whereKey(array_column($datos['detalles'], 'tinta_id'))
+                ->where('activo', true)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $recarga = RecargaTinta::create([
-                'equipo_id' => (int) $this->equipoId,
-
-                'observaciones' => trim($this->observaciones) !== ''
-                        ? trim($this->observaciones)
-                        : null,
-
+                'equipo_id' => $impresora->id,
+                'observaciones' => trim($this->observaciones) !== '' ? trim($this->observaciones) : null,
                 'realizado_por' => Auth::id(),
             ]);
 
-            foreach ($this->detalles as $indice => $detalle) {
-
-                /*
-                |--------------------------------------------------------------------------
-                | Bloquear la tinta durante el cálculo
-                |--------------------------------------------------------------------------
-                |
-                | Esto evita que dos usuarios descuenten la misma existencia
-                | simultáneamente y provoquen un valor incorrecto.
-                |
-                */
-
-                $tinta = Tinta::query()
-                    ->whereKey(
-                        (int) $detalle['tinta_id']
-                    )
-                    ->where('activo', true)
-                    ->lockForUpdate()
-                    ->first();
-
+            foreach ($datos['detalles'] as $indice => $detalle) {
+                $tinta = $tintas->get((int) $detalle['tinta_id']);
                 if (! $tinta) {
-
-                    throw ValidationException::withMessages([
-                        "detalles.$indice.tinta_id" => 'La tinta seleccionada no está disponible.',
-                    ]);
+                    throw ValidationException::withMessages(["detalles.$indice.tinta_id" => 'La tinta seleccionada no está disponible.']);
                 }
 
-                $antes =
-                    (float) $detalle['porcentaje_antes'];
-
-                $agregado =
-                    (float) $detalle['porcentaje_agregado'];
-
-                $despues =
-                    $antes + $agregado;
-
-                /*
-                |--------------------------------------------------------------------------
-                | Calcular existencia real disponible
-                |--------------------------------------------------------------------------
-                */
-
-                $existenciaDisponible =
-                    ($tinta->botellas_completas * 100)
-                    + (float) $tinta->porcentaje_botella_abierta;
-
-                if ($agregado > $existenciaDisponible) {
-
-                    throw ValidationException::withMessages([
-                        "detalles.$indice.porcentaje_agregado" => 'No hay suficiente tinta disponible para realizar esta recarga.',
-                    ]);
+                $antes = CantidadInventario::centesimas($detalle['porcentaje_antes']);
+                $agregado = CantidadInventario::centesimas($detalle['porcentaje_agregado']);
+                $despues = $antes + $agregado;
+                $campo = "detalles.$indice.porcentaje_agregado";
+                if ($despues > 10000) {
+                    throw ValidationException::withMessages([$campo => 'El nivel final no puede superar 100 %.']);
                 }
 
-                /*
-                |--------------------------------------------------------------------------
-                | Crear detalle histórico
-                |--------------------------------------------------------------------------
-                */
+                $restante = $tinta->botellas_completas * 10000
+                    + CantidadInventario::centesimas($tinta->porcentaje_botella_abierta) - $agregado;
+                if ($restante < 0) {
+                    throw ValidationException::withMessages([$campo => 'No hay suficiente tinta disponible para realizar esta recarga.']);
+                }
 
                 RecargaTintaDetalle::create([
                     'recarga_tinta_id' => $recarga->id,
-
                     'tinta_id' => $tinta->id,
-
-                    'porcentaje_antes' => $antes,
-
-                    'porcentaje_agregado' => $agregado,
-
-                    'porcentaje_despues' => $despues,
+                    'porcentaje_antes' => CantidadInventario::decimal($antes),
+                    'porcentaje_agregado' => CantidadInventario::decimal($agregado),
+                    'porcentaje_despues' => CantidadInventario::decimal($despues),
                 ]);
-
-                /*
-                |--------------------------------------------------------------------------
-                | Descontar inventario
-                |--------------------------------------------------------------------------
-                */
-
-                $this->descontarTinta(
-                    $tinta,
-                    $agregado
-                );
+                $tinta->update([
+                    'botellas_completas' => intdiv($restante, 10000),
+                    'porcentaje_botella_abierta' => CantidadInventario::decimal($restante % 10000),
+                ]);
             }
-        });
+        }, 3);
 
         $this->notificarExito(
             'Recarga registrada',
@@ -394,56 +286,6 @@ class Index extends Component
         $this->cerrarModal();
 
         $this->resetPage();
-    }
-
-    private function descontarTinta(
-        Tinta $tinta,
-        float $porcentajeConsumido
-    ): void {
-
-        /*
-        |--------------------------------------------------------------------------
-        | Convertir todo el inventario a porcentaje equivalente
-        |--------------------------------------------------------------------------
-        |
-        | Ejemplo:
-        |
-        | 2 botellas completas + 40 % abierta
-        | = 240 %
-        |
-        */
-
-        $existenciaTotal =
-            ($tinta->botellas_completas * 100)
-            + (float) $tinta->porcentaje_botella_abierta;
-
-        $existenciaRestante = round(
-            $existenciaTotal - $porcentajeConsumido,
-            2
-        );
-
-        /*
-        |--------------------------------------------------------------------------
-        | Volver a separar en botellas + botella abierta
-        |--------------------------------------------------------------------------
-        */
-
-        $botellasCompletas =
-            (int) floor(
-                $existenciaRestante / 100
-            );
-
-        $porcentajeAbierto = round(
-            $existenciaRestante
-            - ($botellasCompletas * 100),
-            2
-        );
-
-        $tinta->update([
-            'botellas_completas' => $botellasCompletas,
-
-            'porcentaje_botella_abierta' => $porcentajeAbierto,
-        ]);
     }
 
     public function render(RecargasTable $table): View
@@ -481,6 +323,7 @@ class Index extends Component
         */
 
         $equipos = Equipo::query()
+            ->where('activo', true)
             ->whereHas(
                 'tipoEquipo',
                 function ($query) {

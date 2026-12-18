@@ -47,7 +47,7 @@ class FirmaPrestamo
                     'firma_adjuntada_at' => now(),
                     'firma_adjuntada_por' => auth()->id(),
                 ]);
-            });
+            }, 3);
         } catch (Throwable $error) {
             Storage::disk('local')->delete($ruta);
             throw $error;
@@ -60,7 +60,7 @@ class FirmaPrestamo
             $prestamo = $this->pendiente($id);
             $prestamo->detalles()->update(['estado' => 'cancelado']);
             $prestamo->update(['estado' => 'cancelado']);
-        });
+        }, 3);
     }
 
     private function pendiente(int $id): Prestamo

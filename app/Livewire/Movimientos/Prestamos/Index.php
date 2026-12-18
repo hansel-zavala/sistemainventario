@@ -8,6 +8,7 @@ use App\Models\Equipo;
 use App\Models\Herramienta;
 use App\Models\Prestamo;
 use App\Models\PrestamoDetalle;
+use App\Services\CantidadInventario;
 use App\Services\FirmaPrestamo;
 use App\Services\MovimientosTable;
 use App\Services\PrestamosTable;
@@ -197,7 +198,7 @@ class Index extends Component
                 'required', 'integer', 'min:1',
             ],
             'activosSeleccionados.*.cantidad' => [
-                'required', 'numeric', 'gt:0',
+                'required', 'numeric', 'gt:0', 'max:9999999999.99',
                 'decimal:0,2',
             ],
         ];
@@ -235,20 +236,6 @@ class Index extends Component
         return 'activosSeleccionados';
     }
 
-    private function pendienteHerramienta(int $id): float
-    {
-        return round(
-            (float) PrestamoDetalle::query()
-                ->where('herramienta_id', $id)
-                ->where('estado', 'prestado')
-                ->selectRaw(
-                    'COALESCE(SUM(cantidad_prestada - cantidad_devuelta), 0) AS pendiente'
-                )
-                ->value('pendiente'),
-            2
-        );
-    }
-
     public function guardarPrestamo(): void
     {
         Gate::authorize('movimientos.prestamos.registrar');
@@ -272,7 +259,7 @@ class Index extends Component
         $vistos = [];
 
         foreach ($this->activosSeleccionados as $indice => $activo) {
-            $clave = $activo['tipo'].':'.$activo['item_id'];
+            $clave = ($activo['tipo'] === 'equipo' ? 'equipo' : 'herramienta').':'.(int) $activo['item_id'];
 
             if (isset($vistos[$clave])) {
                 $this->addError(
@@ -297,7 +284,7 @@ class Index extends Component
 
                 return $grupo.':'.
                     str_pad(
-                        (string) $activo['item_id'],
+                        (string) (int) $activo['item_id'],
                         20,
                         '0',
                         STR_PAD_LEFT
@@ -311,7 +298,7 @@ class Index extends Component
             $departamento = Departamento::query()
                 ->whereKey((int) $this->departamentoDestinoId)
                 ->where('activo', true)
-                ->first();
+                ->sharedLock()->first();
 
             if (! $departamento) {
                 throw ValidationException::withMessages([
@@ -319,12 +306,14 @@ class Index extends Component
                 ]);
             }
 
-            $informaticaId = $ordenados->contains('tipo', 'equipo') ? Departamento::informaticaId() : null;
+            $informaticaId = $ordenados->contains('tipo', 'equipo')
+                ? Departamento::informaticaId(Departamento::query()->where('activo', true)->orderBy('id')->sharedLock()->get(['id', 'nombre', 'activo']))
+                : null;
 
             foreach ($ordenados as $activo) {
                 $tipo = $activo['tipo'];
                 $id = (int) $activo['item_id'];
-                $cantidad = round((float) $activo['cantidad'], 2);
+                $cantidad = CantidadInventario::centesimas($activo['cantidad']);
                 $campoError = $this->campoErrorActivo($tipo, $id);
 
                 if ($tipo === 'equipo') {
@@ -345,7 +334,7 @@ class Index extends Component
                         ]);
                     }
 
-                    if (abs($cantidad - 1) > 0.00001) {
+                    if ($cantidad !== 100) {
                         throw ValidationException::withMessages([
                             $campoError => 'Cada equipo se presta individualmente (cantidad 1).',
                         ]);
@@ -354,7 +343,7 @@ class Index extends Component
                     $ocupado = PrestamoDetalle::query()
                         ->where('equipo_id', $id)
                         ->where('estado', 'prestado')
-                        ->exists();
+                        ->lockForUpdate()->first(['id']);
 
                     if ($ocupado) {
                         throw ValidationException::withMessages([
@@ -381,7 +370,6 @@ class Index extends Component
                     ->whereKey($id)
                     ->where('activo', true)
                     ->where('tipo_control', $controlEsperado)
-                    ->with('unidadMedida')
                     ->lockForUpdate()
                     ->first();
 
@@ -392,13 +380,13 @@ class Index extends Component
                 }
 
                 if ($tipo === 'herramienta_individual') {
-                    if (abs($cantidad - 1) > 0.00001) {
+                    if ($cantidad !== 100) {
                         throw ValidationException::withMessages([
                             $campoError => 'Las herramientas individuales se prestan de una en una.',
                         ]);
                     }
 
-                    $pendiente = $this->pendienteHerramienta($id);
+                    $pendiente = PrestamoDetalle::centesimasPendientesParaActualizar($id);
 
                     if ($pendiente > 0) {
                         throw ValidationException::withMessages([
@@ -413,29 +401,25 @@ class Index extends Component
                     }
                 } else {
                     $permiteDecimales = (bool)
-                        $herramienta->unidadMedida?->permite_decimales;
+                        $herramienta->unidadMedida()->sharedLock()->first()?->permite_decimales;
 
                     if (
                         ! $permiteDecimales
-                        && abs($cantidad - round($cantidad)) > 0.00001
+                        && $cantidad % 100 !== 0
                     ) {
                         throw ValidationException::withMessages([
                             $campoError => 'La unidad de medida no permite cantidades decimales.',
                         ]);
                     }
 
-                    $pendiente = $this->pendienteHerramienta($id);
+                    $pendiente = PrestamoDetalle::centesimasPendientesParaActualizar($id);
 
-                    $disponible = round(
-                        (float) $herramienta->cantidad_actual
-                            - $pendiente,
-                        2
-                    );
+                    $disponible = CantidadInventario::centesimas($herramienta->cantidad_actual) - $pendiente;
 
                     if ($cantidad > $disponible) {
                         throw ValidationException::withMessages([
                             $campoError => 'Existencia insuficiente. Disponible: '.
-                                max(0, $disponible),
+                                (max(0, $disponible) / 100),
                         ]);
                     }
                 }
@@ -443,10 +427,14 @@ class Index extends Component
                 $detallesValidados[] = [
                     'herramienta_id' => $id,
                     'equipo_id' => null,
-                    'cantidad_prestada' => $cantidad,
+                    'cantidad_prestada' => CantidadInventario::decimal($cantidad),
                     'cantidad_devuelta' => 0,
                     'estado' => 'prestado',
                 ];
+            }
+
+            if ($fecha->lessThanOrEqualTo(now())) {
+                throw ValidationException::withMessages(['fechaPrevistaDevolucion' => 'La fecha y hora deben ser posteriores al momento actual.']);
             }
 
             $prestamo = Prestamo::create([

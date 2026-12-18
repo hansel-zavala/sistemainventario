@@ -87,6 +87,27 @@ class DevolucionesTableTest extends TestCase
             ->assertOk()->assertSee('<td>'.$pending->id.'</td>', false);
     }
 
+    public function test_dos_formularios_abiertos_no_duplican_una_devolucion_parcial(): void
+    {
+        $usuario = User::factory()->conRol()->create();
+        $prestamo = $this->loan($usuario, Departamento::factory()->create(), '2027-01-01 00:00:00');
+        $detalle = $this->toolDetail($prestamo, Herramienta::factory()->create());
+        $abrir = fn () => Livewire::actingAs($usuario)->test(Index::class)
+            ->call('abrirDevolucion', $prestamo->id)
+            ->set('seleccionados.'.$detalle->id, true)
+            ->set('cantidades.'.$detalle->id, '1');
+
+        $primero = $abrir();
+        $segundo = $abrir();
+        $primero->call('guardarDevolucion')->assertHasNoErrors();
+        $segundo->call('guardarDevolucion')->assertHasErrors('cantidades.'.$detalle->id);
+        $this->assertSame('1.00', $detalle->refresh()->cantidad_devuelta);
+        $this->assertSame(1, $detalle->devoluciones()->count());
+
+        $abrir()->call('guardarDevolucion')->assertHasNoErrors();
+        $this->assertSame('2.00', $detalle->refresh()->cantidad_devuelta);
+    }
+
     public function test_a_return_can_still_be_registered_from_the_loan_card(): void
     {
         $this->travelTo(now()->setDate(2026, 11, 18)->setTime(15, 1));

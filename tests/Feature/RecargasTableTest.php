@@ -87,6 +87,32 @@ class RecargasTableTest extends TestCase
         $this->assertDatabaseHas('tintas', ['id' => $ink->id, 'botellas_completas' => 1, 'porcentaje_botella_abierta' => 80]);
     }
 
+    public function test_una_recarga_con_dos_colores_revierte_el_primero_si_falta_el_segundo(): void
+    {
+        $usuario = User::factory()->conRol()->create();
+        $impresora = Equipo::factory()->create();
+        $impresora->tipoEquipo->update(['nombre' => 'Impresora']);
+        $primera = Tinta::factory()->create(['botellas_completas' => 1, 'porcentaje_botella_abierta' => '0.01']);
+        $segunda = Tinta::factory()->create(['botellas_completas' => 0, 'porcentaje_botella_abierta' => '0.01']);
+        $formulario = Livewire::actingAs($usuario)->test(Index::class)->call('nuevaRecarga')
+            ->set('equipoId', (string) $impresora->id)->call('agregarDetalle')
+            ->set('detalles', [
+                ['tinta_id' => $primera->id, 'porcentaje_antes' => '99.98', 'porcentaje_agregado' => '0.02'],
+                ['tinta_id' => $segunda->id, 'porcentaje_antes' => '0', 'porcentaje_agregado' => '0.02'],
+            ]);
+
+        $formulario->call('guardarRecarga')->assertHasErrors('detalles.1.porcentaje_agregado');
+        $this->assertSame(1, $primera->refresh()->botellas_completas);
+        $this->assertSame('0.01', $primera->porcentaje_botella_abierta);
+        $this->assertDatabaseCount('recargas_tinta', 0);
+        $this->assertDatabaseCount('recarga_tinta_detalles', 0);
+
+        $formulario->set('detalles.1.porcentaje_agregado', '0.01')->call('guardarRecarga')->assertHasNoErrors();
+        $this->assertSame(0, $primera->refresh()->botellas_completas);
+        $this->assertSame('99.99', $primera->porcentaje_botella_abierta);
+        $this->assertSame('0.00', $segunda->refresh()->porcentaje_botella_abierta);
+    }
+
     public function test_insufficient_ink_preserves_the_form_and_warns_without_recording_a_refill(): void
     {
         $user = User::factory()->conRol()->create(['activo' => true]);

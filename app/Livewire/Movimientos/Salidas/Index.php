@@ -6,17 +6,14 @@ use App\Livewire\NotificaOperaciones;
 use App\Models\Departamento;
 use App\Models\Herramienta;
 use App\Models\Insumo;
-use App\Models\MovimientoInventario;
-use App\Models\MovimientoInventarioDetalle;
 use App\Models\PrestamoDetalle;
 use App\Models\Tinta;
+use App\Services\RegistrarMovimiento;
 use App\Services\SalidasTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -169,6 +166,7 @@ class Index extends Component
         return [
             'departamentoDestinoId' => [
                 'required',
+                'integer',
                 'exists:departamentos,id',
             ],
 
@@ -210,6 +208,7 @@ class Index extends Component
                 'required',
                 'numeric',
                 'gt:0',
+                'max:9999999999.99',
                 'decimal:0,2',
             ],
         ];
@@ -232,6 +231,7 @@ class Index extends Component
 
             'detalles.*.cantidad.numeric' => 'La cantidad debe ser numérica.',
 
+            'detalles.*.cantidad.max' => 'La cantidad supera el máximo permitido.',
             'detalles.*.cantidad.gt' => 'La cantidad debe ser mayor que cero.',
             'detalles.*.cantidad.decimal' => 'La cantidad admite hasta dos decimales.',
 
@@ -252,499 +252,22 @@ class Index extends Component
     public function guardarSalida(): void
     {
         Gate::authorize('movimientos.salidas.registrar');
-        $this->validarFormulario();
-
-        /*
-        |--------------------------------------------------------------------------
-        | Evitar artículos duplicados
-        |--------------------------------------------------------------------------
-        */
-
-        $articulosUsados = [];
-
-        foreach ($this->detalles as $indice => $detalle) {
-
-            $claveArticulo =
-                $detalle['tipo_item']
-                .'-'
-                .$detalle['item_id'];
-
-            if (
-                in_array(
-                    $claveArticulo,
-                    $articulosUsados,
-                    true
-                )
-            ) {
-
-                $this->addError(
-                    "detalles.$indice.item_id",
-                    'Este artículo ya fue agregado en esta salida.'
-                );
-
-                continue;
-            }
-
-            $articulosUsados[] =
-                $claveArticulo;
-        }
-
-        if ($this->getErrorBag()->isNotEmpty()) {
-            return;
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Validaciones antes de guardar
-        |--------------------------------------------------------------------------
-        */
-
-        foreach ($this->detalles as $indice => $detalle) {
-
-            $tipo =
-                $detalle['tipo_item'];
-
-            $cantidad =
-                (float) $detalle['cantidad'];
-
-            $item = $this->buscarItem(
-                $tipo,
-                (int) $detalle['item_id']
-            );
-
-            if (! $item) {
-
-                $this->addError(
-                    "detalles.$indice.item_id",
-                    'El artículo seleccionado no existe o está inactivo.'
-                );
-
-                continue;
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | No utilizar herramientas individuales
-            |--------------------------------------------------------------------------
-            */
-
-            if (
-                $tipo === 'herramienta'
-                && $item->tipo_control === 'individual'
-            ) {
-
-                $this->addError(
-                    "detalles.$indice.item_id",
-                    'Las herramientas individuales deben manejarse mediante préstamos.'
-                );
-
-                continue;
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | Validar decimales
-            |--------------------------------------------------------------------------
-            */
-
-            if (
-                in_array(
-                    $tipo,
-                    [
-                        'herramienta',
-                        'insumo',
-                    ],
-                    true
-                )
-            ) {
-
-                if (
-                    ! $item->unidadMedida->permite_decimales
-                    && fmod($cantidad, 1.0) !== 0.0
-                ) {
-
-                    $this->addError(
-                        "detalles.$indice.cantidad",
-                        'La unidad de medida de este artículo no permite cantidades decimales.'
-                    );
-
-                    continue;
-                }
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | Tinta: solamente botellas completas
-            |--------------------------------------------------------------------------
-            */
-
-            if (
-                $tipo === 'tinta'
-                && fmod($cantidad, 1.0) !== 0.0
-            ) {
-
-                $this->addError(
-                    "detalles.$indice.cantidad",
-                    'Las salidas de tinta deben registrarse en botellas completas.'
-                );
-
-                continue;
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | Validar existencia
-            |--------------------------------------------------------------------------
-            */
-
-            $existenciaDisponible =
-                $this->obtenerExistenciaDisponibleParaSalida(
-                    $tipo,
-                    $item
-                );
-
-            if ($cantidad > $existenciaDisponible) {
-
-                $this->addError(
-                    "detalles.$indice.cantidad",
-                    'La cantidad solicitada supera la existencia disponible.'
-                );
-            }
-        }
-
-        if ($this->getErrorBag()->isNotEmpty()) {
-            return;
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Guardar salida
-        |--------------------------------------------------------------------------
-        */
-
-        DB::transaction(function () {
-
-            $movimiento = MovimientoInventario::create([
-                'tipo' => 'salida',
-
-                'fecha_movimiento' => now(),
-
-                'departamento_destino_id' => (int) $this->departamentoDestinoId,
-
-                'persona_recibe' => trim($this->personaRecibe),
-
-                'motivo' => trim($this->motivo),
-
-                'observaciones' => trim($this->observaciones) !== ''
-                        ? trim($this->observaciones)
-                        : null,
-
-                'registrado_por' => Auth::id(),
-            ]);
-
-            foreach ($this->detalles as $indice => $detalle) {
-
-                $tipo =
-                    $detalle['tipo_item'];
-
-                $cantidad =
-                    (float) $detalle['cantidad'];
-
-                /*
-                |--------------------------------------------------------------------------
-                | Bloquear artículo mientras se modifica
-                |--------------------------------------------------------------------------
-                */
-
-                $item =
-                    $this->buscarItemParaActualizar(
-                        $tipo,
-                        (int) $detalle['item_id']
-                    );
-
-                if (! $item) {
-
-                    throw ValidationException::withMessages([
-                        "detalles.$indice.item_id" => 'El artículo ya no se encuentra disponible.',
-                    ]);
-                }
-
-                /*
-                |--------------------------------------------------------------------------
-                | Volver a validar existencia dentro de la transacción
-                |--------------------------------------------------------------------------
-                */
-
-                $disponible =
-                    $this->obtenerExistenciaDisponibleParaSalida(
-                        $tipo,
-                        $item
-                    );
-
-                if ($cantidad > $disponible) {
-
-                    throw ValidationException::withMessages([
-                        "detalles.$indice.cantidad" => 'Existencia disponible insuficiente. '
-                            .'Actualmente hay '
-                            .number_format($disponible, 2, '.', '')
-                            .' unidades disponibles.',
-                    ]);
-                }
-
-                /*
-                |--------------------------------------------------------------------------
-                | Existencia antes
-                |--------------------------------------------------------------------------
-                */
-
-                $existenciaAnterior =
-                    $this->obtenerExistenciaTotal(
-                        $tipo,
-                        $item
-                    );
-
-                /*
-                |--------------------------------------------------------------------------
-                | Aplicar salida
-                |--------------------------------------------------------------------------
-                */
-
-                $this->aplicarSalida(
-                    $tipo,
-                    $item,
-                    $cantidad
-                );
-
-                $item->refresh();
-
-                /*
-                |--------------------------------------------------------------------------
-                | Existencia después
-                |--------------------------------------------------------------------------
-                */
-
-                $existenciaPosterior =
-                    $this->obtenerExistenciaTotal(
-                        $tipo,
-                        $item
-                    );
-
-                /*
-                |--------------------------------------------------------------------------
-                | Guardar detalle histórico
-                |--------------------------------------------------------------------------
-                */
-
-                MovimientoInventarioDetalle::create([
-                    'movimiento_inventario_id' => $movimiento->id,
-
-                    'tipo_item' => $tipo,
-
-                    'item_id' => $item->id,
-
-                    'cantidad' => $cantidad,
-
-                    'existencia_anterior' => $existenciaAnterior,
-
-                    'existencia_posterior' => $existenciaPosterior,
-                ]);
-            }
-        });
+        $datos = $this->validarFormulario();
+
+        app(RegistrarMovimiento::class)->registrar([
+            'tipo' => 'salida',
+            'departamento_destino_id' => (int) $this->departamentoDestinoId,
+            'persona_recibe' => trim($this->personaRecibe),
+            'motivo' => trim($this->motivo),
+            'observaciones' => trim($this->observaciones) !== '' ? trim($this->observaciones) : null,
+            'registrado_por' => Auth::id(),
+        ], $datos['detalles']);
 
         $this->notificarExito('Salida registrada', 'Salida de inventario registrada correctamente.');
 
         $this->cerrarModal();
 
         $this->resetPage();
-    }
-
-    private function buscarItem(
-        string $tipo,
-        int $id
-    ) {
-        return match ($tipo) {
-
-            'herramienta' => Herramienta::query()
-                ->whereKey($id)
-                ->where('activo', true)
-                ->with('unidadMedida')
-                ->first(),
-
-            'insumo' => Insumo::query()
-                ->whereKey($id)
-                ->where('activo', true)
-                ->with('unidadMedida')
-                ->first(),
-
-            'tinta' => Tinta::query()
-                ->whereKey($id)
-                ->where('activo', true)
-                ->first(),
-
-            default => null,
-        };
-    }
-
-    private function buscarItemParaActualizar(
-        string $tipo,
-        int $id
-    ) {
-        $query = match ($tipo) {
-
-            'herramienta' => Herramienta::query(),
-
-            'insumo' => Insumo::query(),
-
-            'tinta' => Tinta::query(),
-
-            default => null,
-        };
-
-        if (! $query) {
-            return null;
-        }
-
-        $item = $query
-            ->whereKey($id)
-            ->where('activo', true)
-            ->lockForUpdate()
-            ->first();
-
-        if (
-            $item
-            && in_array(
-                $tipo,
-                [
-                    'herramienta',
-                    'insumo',
-                ],
-                true
-            )
-        ) {
-            $item->load('unidadMedida');
-        }
-
-        return $item;
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Existencia disponible para sacar
-    |--------------------------------------------------------------------------
-    |
-    | En Tinta solamente cuentan botellas completas.
-    |
-    | Si tenemos:
-    |
-    | 1 botella completa + 80 % abierta
-    |
-    | para una salida física tenemos:
-    |
-    | 1 botella completa disponible
-    |
-    | El 80 % abierto queda reservado para recargas.
-    |
-    */
-
-    private function obtenerExistenciaDisponibleParaSalida(
-        string $tipo,
-        $item
-    ): float {
-
-        if ($tipo === 'herramienta') {
-
-            // Las herramientas individuales no se manejan por Salidas.
-            if ($item->tipo_control === 'individual') {
-                return 0;
-            }
-
-            // Sumar únicamente las cantidades aún pendientes.
-            $cantidadPendiente = PrestamoDetalle::query()
-                ->where('herramienta_id', $item->id)
-                ->where('estado', 'prestado')
-                ->selectRaw(
-                    'COALESCE(SUM(cantidad_prestada - cantidad_devuelta), 0) AS total'
-                )
-                ->value('total');
-
-            $existenciaTotal = (float) $item->cantidad_actual;
-
-            return max(
-                0,
-                round(
-                    $existenciaTotal - (float) $cantidadPendiente,
-                    2
-                )
-            );
-        }
-
-        if ($tipo === 'insumo') {
-            return (float) $item->cantidad_actual;
-        }
-
-        if ($tipo === 'tinta') {
-            // Únicamente botellas completas.
-            return (float) $item->botellas_completas;
-        }
-
-        return 0;
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Existencia total equivalente
-    |--------------------------------------------------------------------------
-    |
-    | Esta es la que guardamos en el historial.
-    |
-    */
-
-    private function obtenerExistenciaTotal(
-        string $tipo,
-        $item
-    ): float {
-
-        return match ($tipo) {
-
-            'herramienta',
-            'insumo' => (float) $item->cantidad_actual,
-
-            'tinta' => (float) $item->botellas_completas
-                + (
-                    (float) $item->porcentaje_botella_abierta
-                    / 100
-                ),
-
-            default => 0,
-        };
-    }
-
-    private function aplicarSalida(
-        string $tipo,
-        $item,
-        float $cantidad
-    ): void {
-
-        if (
-            $tipo === 'herramienta'
-            || $tipo === 'insumo'
-        ) {
-
-            $item->update([
-                'cantidad_actual' => (float) $item->cantidad_actual
-                    - $cantidad,
-            ]);
-
-            return;
-        }
-
-        if ($tipo === 'tinta') {
-
-            $item->update([
-                'botellas_completas' => (int) $item->botellas_completas
-                    - (int) $cantidad,
-            ]);
-        }
     }
 
     public function render(SalidasTable $table): View

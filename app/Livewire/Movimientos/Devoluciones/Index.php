@@ -7,6 +7,7 @@ use App\Models\Departamento;
 use App\Models\Prestamo;
 use App\Models\PrestamoDetalle;
 use App\Models\PrestamoDevolucion;
+use App\Services\CantidadInventario;
 use App\Services\DevolucionesTable;
 use App\Services\MovimientosTable;
 use Illuminate\Contracts\View\View;
@@ -47,7 +48,12 @@ class Index extends Component
     #[Locked]
     public bool $mostrarModal = false;
 
+    #[Locked]
     public ?int $prestamoId = null;
+
+    /** @var array<int, int> */
+    #[Locked]
+    public array $devueltoAlAbrir = [];
 
     public array $seleccionados = [];
 
@@ -96,11 +102,13 @@ class Index extends Component
             ->firstOrFail();
 
         $this->prestamoId = $prestamo->id;
+        $this->devueltoAlAbrir = [];
         $this->seleccionados = [];
         $this->cantidades = [];
         $this->observacionesDetalle = [];
 
         foreach ($prestamo->detalles as $detalle) {
+            $this->devueltoAlAbrir[$detalle->id] = CantidadInventario::centesimas($detalle->cantidad_devuelta);
             $this->seleccionados[$detalle->id] = false;
 
             $this->cantidades[$detalle->id] =
@@ -117,6 +125,7 @@ class Index extends Component
     {
         $this->mostrarModal = false;
         $this->prestamoId = null;
+        $this->devueltoAlAbrir = [];
         $this->seleccionados = [];
         $this->cantidades = [];
         $this->observacionesDetalle = [];
@@ -199,6 +208,7 @@ class Index extends Component
                         'required',
                         'numeric',
                         'gt:0',
+                        'max:9999999999.99',
                         'decimal:0,2',
                     ],
                 ]
@@ -213,10 +223,7 @@ class Index extends Component
                 continue;
             }
 
-            $cantidadesValidadas[$id] = round(
-                (float) $valor,
-                2
-            );
+            $cantidadesValidadas[$id] = CantidadInventario::centesimas($valor);
         }
 
         if ($this->getErrorBag()->isNotEmpty()) {
@@ -260,11 +267,18 @@ class Index extends Component
 
             foreach ($detalles as $detalle) {
                 $cantidad = $cantidadesValidadas[$detalle->id];
-                $pendiente = $detalle->cantidad_pendiente;
+                $devuelto = CantidadInventario::centesimas($detalle->cantidad_devuelta);
+                if (($this->devueltoAlAbrir[$detalle->id] ?? null) !== $devuelto) {
+                    throw ValidationException::withMessages([
+                        "cantidades.{$detalle->id}" => 'Ya se registró otra devolución. Vuelva a abrir el formulario para revisar el saldo.',
+                    ]);
+                }
+                $prestado = CantidadInventario::centesimas($detalle->cantidad_prestada);
+                $pendiente = $prestado - $devuelto;
 
                 if ($cantidad > $pendiente) {
                     throw ValidationException::withMessages([
-                        "cantidades.{$detalle->id}" => "Solo quedan {$pendiente} unidades pendientes.",
+                        "cantidades.{$detalle->id}" => 'Solo quedan '.($pendiente / 100).' unidades pendientes.',
                     ]);
                 }
 
@@ -278,7 +292,7 @@ class Index extends Component
                  */
                 if (
                     ! $esPorCantidad
-                    && abs($cantidad - 1) > 0.00001
+                    && $cantidad !== 100
                 ) {
                     throw ValidationException::withMessages([
                         "cantidades.{$detalle->id}" => 'Este activo debe devolverse como una unidad.',
@@ -294,7 +308,7 @@ class Index extends Component
 
                     if (
                         ! $permiteDecimales
-                        && abs($cantidad - round($cantidad)) > 0.00001
+                        && $cantidad % 100 !== 0
                     ) {
                         throw ValidationException::withMessages([
                             "cantidades.{$detalle->id}" => 'La unidad de medida no permite decimales.',
@@ -302,14 +316,8 @@ class Index extends Component
                     }
                 }
 
-                $nuevaCantidadDevuelta = round(
-                    (float) $detalle->cantidad_devuelta
-                    + $cantidad,
-                    2
-                );
-
-                $completado = $nuevaCantidadDevuelta >=
-                    (float) $detalle->cantidad_prestada;
+                $nuevaCantidadDevuelta = $devuelto + $cantidad;
+                $completado = $nuevaCantidadDevuelta === $prestado;
 
                 $observaciones = trim(
                     (string) (
@@ -323,7 +331,7 @@ class Index extends Component
                  */
                 PrestamoDevolucion::create([
                     'prestamo_detalle_id' => $detalle->id,
-                    'cantidad' => $cantidad,
+                    'cantidad' => CantidadInventario::decimal($cantidad),
                     'fecha_devolucion' => $fecha,
                     'recibido_por' => Auth::id(),
                     'observaciones' => $observaciones !== ''
@@ -335,7 +343,7 @@ class Index extends Component
                  * Actualizar los acumulados.
                  */
                 $detalle->update([
-                    'cantidad_devuelta' => $nuevaCantidadDevuelta,
+                    'cantidad_devuelta' => CantidadInventario::decimal($nuevaCantidadDevuelta),
                     'estado' => $completado ? 'devuelto' : 'prestado',
                     'fecha_devolucion' => $completado ? $fecha : null,
                     'recibido_por' => $completado ? Auth::id() : null,

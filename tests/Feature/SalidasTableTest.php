@@ -116,6 +116,29 @@ class SalidasTableTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['hasta', 'destino']);
     }
 
+    public function test_una_salida_fallida_revierte_incluso_los_articulos_ya_descontados(): void
+    {
+        $usuario = User::factory()->conRol()->create();
+        $primero = Insumo::factory()->create(['cantidad_actual' => '0.30']);
+        $segundo = Insumo::factory()->create(['cantidad_actual' => '0.10']);
+        $formulario = Livewire::actingAs($usuario)->test(Index::class)->call('nuevaSalida')
+            ->set('departamentoDestinoId', (string) Departamento::factory()->create()->id)
+            ->set('personaRecibe', 'Laura')->set('motivo', 'Reposición')
+            ->set('detalles.0.tipo_item', 'insumo')->set('detalles.0.item_id', (string) $primero->id)
+            ->set('detalles.0.cantidad', '0.20')->call('agregarDetalle')
+            ->set('detalles.1.tipo_item', 'insumo')->set('detalles.1.item_id', (string) $segundo->id)
+            ->set('detalles.1.cantidad', '0.11');
+
+        $formulario->call('guardarSalida')->assertHasErrors('detalles.1.cantidad');
+        $this->assertDatabaseCount('movimientos_inventario', 0);
+        $this->assertDatabaseCount('movimiento_inventario_detalles', 0);
+        $this->assertSame('0.30', $primero->refresh()->cantidad_actual);
+
+        $formulario->set('detalles.1.cantidad', '0.10')->call('guardarSalida')->assertHasNoErrors();
+        $this->assertSame('0.10', $primero->refresh()->cantidad_actual);
+        $this->assertSame('0.00', $segundo->refresh()->cantidad_actual);
+    }
+
     public function test_new_exit_deducts_inventory_and_appears_in_the_list(): void
     {
         $user = User::factory()->conRol()->create(['activo' => true]);

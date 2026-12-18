@@ -5,16 +5,13 @@ namespace App\Livewire\Movimientos\Entradas;
 use App\Livewire\NotificaOperaciones;
 use App\Models\Herramienta;
 use App\Models\Insumo;
-use App\Models\MovimientoInventario;
-use App\Models\MovimientoInventarioDetalle;
 use App\Models\Tinta;
 use App\Services\EntradasTable;
+use App\Services\RegistrarMovimiento;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -184,6 +181,7 @@ class Index extends Component
                 'required',
                 'numeric',
                 'gt:0',
+                'max:9999999999.99',
                 'decimal:0,2',
             ],
         ];
@@ -206,6 +204,7 @@ class Index extends Component
 
             'detalles.*.cantidad.numeric' => 'La cantidad debe ser numérica.',
 
+            'detalles.*.cantidad.max' => 'La cantidad supera el máximo permitido.',
             'detalles.*.cantidad.gt' => 'La cantidad debe ser mayor que cero.',
             'detalles.*.cantidad.decimal' => 'La cantidad admite hasta dos decimales.',
         ];
@@ -214,304 +213,19 @@ class Index extends Component
     public function guardarEntrada(): void
     {
         Gate::authorize('movimientos.entradas.registrar');
-        $this->validarFormulario();
+        $datos = $this->validarFormulario();
 
-        $articulosUsados = [];
-
-        foreach ($this->detalles as $indice => $detalle) {
-
-            $claveArticulo =
-                $detalle['tipo_item']
-                .'-'
-                .$detalle['item_id'];
-
-            if (in_array($claveArticulo, $articulosUsados, true)) {
-
-                $this->addError(
-                    "detalles.$indice.item_id",
-                    'Este artículo ya fue agregado en esta entrada.'
-                );
-
-                continue;
-            }
-
-            $articulosUsados[] = $claveArticulo;
-        }
-
-        if ($this->getErrorBag()->isNotEmpty()) {
-            return;
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Validaciones de cada artículo
-        |--------------------------------------------------------------------------
-        */
-
-        foreach ($this->detalles as $indice => $detalle) {
-
-            $item = $this->buscarItem(
-                $detalle['tipo_item'],
-                (int) $detalle['item_id']
-            );
-
-            if (! $item) {
-
-                $this->addError(
-                    "detalles.$indice.item_id",
-                    'El artículo seleccionado no existe o está inactivo.'
-                );
-
-                continue;
-            }
-
-            /*
-            | Herramienta individual no aumenta cantidad.
-            | Cada individual debe registrarse como herramienta separada.
-            */
-
-            if (
-                $detalle['tipo_item'] === 'herramienta'
-                && $item->tipo_control === 'individual'
-            ) {
-
-                $this->addError(
-                    "detalles.$indice.item_id",
-                    'Las herramientas individuales no reciben entradas por cantidad.'
-                );
-            }
-
-            /*
-            | Validar decimales para herramientas e insumos.
-            */
-
-            if (
-                in_array(
-                    $detalle['tipo_item'],
-                    ['herramienta', 'insumo'],
-                    true
-                )
-            ) {
-
-                $cantidad =
-                    (float) $detalle['cantidad'];
-
-                if (
-                    ! $item->unidadMedida->permite_decimales
-                    && fmod($cantidad, 1.0) !== 0.0
-                ) {
-
-                    $this->addError(
-                        "detalles.$indice.cantidad",
-                        'La unidad de medida de este artículo no permite cantidades decimales.'
-                    );
-                }
-            }
-
-            /*
-            | Las entradas de tinta representan botellas completas.
-            */
-
-            if (
-                $detalle['tipo_item'] === 'tinta'
-                && fmod(
-                    (float) $detalle['cantidad'],
-                    1.0
-                ) !== 0.0
-            ) {
-
-                $this->addError(
-                    "detalles.$indice.cantidad",
-                    'Las entradas de tinta deben registrarse en botellas completas.'
-                );
-            }
-        }
-
-        if ($this->getErrorBag()->isNotEmpty()) {
-            return;
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Guardar movimiento completo
-        |--------------------------------------------------------------------------
-        */
-
-        DB::transaction(function () {
-
-            $movimiento = MovimientoInventario::create([
-                'tipo' => 'entrada',
-
-                'fecha_movimiento' => now(),
-
-                'observaciones' => trim($this->observaciones) !== ''
-                        ? trim($this->observaciones)
-                        : null,
-
-                'registrado_por' => Auth::id(),
-            ]);
-
-            foreach ($this->detalles as $detalle) {
-
-                $tipo =
-                    $detalle['tipo_item'];
-
-                $cantidad =
-                    (float) $detalle['cantidad'];
-
-                $item = $this->buscarItemParaActualizar(
-                    $tipo,
-                    (int) $detalle['item_id']
-                );
-
-                if (! $item) {
-                    throw ValidationException::withMessages([
-                        'detalles' => 'Uno de los artículos ya no se encuentra disponible.',
-                    ]);
-                }
-
-                $existenciaAnterior =
-                    $this->obtenerExistencia(
-                        $tipo,
-                        $item
-                    );
-
-                $this->aplicarEntrada(
-                    $tipo,
-                    $item,
-                    $cantidad
-                );
-
-                $item->refresh();
-
-                $existenciaPosterior =
-                    $this->obtenerExistencia(
-                        $tipo,
-                        $item
-                    );
-
-                MovimientoInventarioDetalle::create([
-                    'movimiento_inventario_id' => $movimiento->id,
-
-                    'tipo_item' => $tipo,
-
-                    'item_id' => $item->id,
-
-                    'cantidad' => $cantidad,
-
-                    'existencia_anterior' => $existenciaAnterior,
-
-                    'existencia_posterior' => $existenciaPosterior,
-                ]);
-            }
-        });
+        app(RegistrarMovimiento::class)->registrar([
+            'tipo' => 'entrada',
+            'observaciones' => trim($this->observaciones) !== '' ? trim($this->observaciones) : null,
+            'registrado_por' => Auth::id(),
+        ], $datos['detalles']);
 
         $this->notificarExito('Entrada registrada', 'Entrada de inventario registrada correctamente.');
 
         $this->cerrarModal();
 
         $this->resetPage();
-    }
-
-    private function buscarItem(
-        string $tipo,
-        int $id
-    ) {
-        return match ($tipo) {
-
-            'herramienta' => Herramienta::query()
-                ->whereKey($id)
-                ->where('activo', true)
-                ->with('unidadMedida')
-                ->first(),
-
-            'insumo' => Insumo::query()
-                ->whereKey($id)
-                ->where('activo', true)
-                ->with('unidadMedida')
-                ->first(),
-
-            'tinta' => Tinta::query()
-                ->whereKey($id)
-                ->where('activo', true)
-                ->first(),
-
-            default => null,
-        };
-    }
-
-    private function buscarItemParaActualizar(
-        string $tipo,
-        int $id
-    ) {
-        $query = match ($tipo) {
-
-            'herramienta' => Herramienta::query(),
-
-            'insumo' => Insumo::query(),
-
-            'tinta' => Tinta::query(),
-
-            default => null,
-        };
-
-        if (! $query) {
-            return null;
-        }
-
-        return $query
-            ->whereKey($id)
-            ->where('activo', true)
-            ->lockForUpdate()
-            ->first();
-    }
-
-    private function obtenerExistencia(
-        string $tipo,
-        $item
-    ): float {
-
-        return match ($tipo) {
-
-            'herramienta',
-            'insumo' => (float) $item->cantidad_actual,
-
-            'tinta' => (float) $item->botellas_completas
-                + (
-                    (float) $item->porcentaje_botella_abierta
-                    / 100
-                ),
-
-            default => 0,
-        };
-    }
-
-    private function aplicarEntrada(
-        string $tipo,
-        $item,
-        float $cantidad
-    ): void {
-
-        if (
-            $tipo === 'herramienta'
-            || $tipo === 'insumo'
-        ) {
-
-            $item->update([
-                'cantidad_actual' => (float) $item->cantidad_actual
-                    + $cantidad,
-            ]);
-
-            return;
-        }
-
-        if ($tipo === 'tinta') {
-
-            $item->update([
-                'botellas_completas' => (int) $item->botellas_completas
-                    + (int) $cantidad,
-            ]);
-        }
     }
 
     public function render(EntradasTable $table): View
