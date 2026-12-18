@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Reportes;
 
 use App\Models\User;
+use App\Services\RangoFechas;
 use App\Services\Reportes\CatalogoReportes;
 use App\Services\Reportes\HistorialReportes;
 use Illuminate\Contracts\View\View;
@@ -123,17 +124,13 @@ class Historial extends Component
         if ($errores->isNotEmpty()) {
             $consulta->whereRaw('1=0');
         } else {
-            foreach (['desde' => '>=', 'hasta' => '<='] as $campo => $operador) {
-                if ($this->$campo !== '') {
-                    $consulta->whereDate('created_at', $operador, $this->$campo);
-                }
-            }
+            RangoFechas::aplicar($consulta, 'created_at', $this->only('desde', 'hasta'));
         }
         $preferencias = $actual->report_preferences ?? [];
         $fecha = ($preferencias['fecha'] ?? '24') === '12' ? 'd/m/Y h:i a' : 'd/m/Y H:i';
         $registros = $consulta->latest('id')->paginate($preferencias['pagina'] ?? 15);
         $seleccion = $this->detalle ? $historial->obtener($actual, $this->detalle) : null;
 
-        return view('livewire.reportes.historial',compact('reportes','campos','categorias','registros','seleccion','errores','preferencias','fecha','historial'));
+        return view('livewire.reportes.historial', compact('reportes', 'campos', 'categorias', 'registros', 'seleccion', 'errores', 'preferencias', 'fecha', 'historial'));
     }
 }

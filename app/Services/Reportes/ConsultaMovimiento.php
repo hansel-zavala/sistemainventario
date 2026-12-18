@@ -8,6 +8,7 @@ use App\Models\PrestamoDetalle;
 use App\Models\RecargaTintaDetalle;
 use App\Services\HistorialMovimientosTable;
 use App\Services\PrestamosTable;
+use App\Services\RangoFechas;
 use App\Services\RecargasTable;
 use App\Services\SalidasTable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -54,11 +55,7 @@ final readonly class ConsultaMovimiento
             ->leftJoin('unidades_medida as um', 'um.id', '=', DB::raw('COALESCE(h.unidad_medida_id, i.unidad_medida_id)'))
             ->addSelect('u.name as responsable', 'um.nombre_singular as medida')
             ->where('m.tipo', $tipo);
-        foreach (['desde' => '>=', 'hasta' => '<='] as $campo => $operador) {
-            if (isset($this->filtros[$campo])) {
-                $consulta->whereDate('m.fecha_movimiento', $operador, $this->filtros[$campo]);
-            }
-        }
+        RangoFechas::aplicar($consulta, 'm.fecha_movimiento', $this->filtros);
         if (isset($this->filtros['usuario'])) {
             $consulta->where('m.registrado_por', $this->filtros['usuario']);
         }

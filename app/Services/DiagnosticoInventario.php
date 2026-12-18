@@ -136,6 +136,14 @@ class DiagnosticoInventario
             'vencidos' => "SELECT id FROM prestamos WHERE estado='activo' AND fecha_prevista_devolucion < NOW()",
             'historial' => 'SELECT id FROM movimientos_inventario ORDER BY fecha_movimiento DESC LIMIT 25',
             'auditorias' => 'SELECT id FROM auditorias ORDER BY created_at DESC LIMIT 25',
+            'actividad' => 'SELECT tipo, DATE(fecha_movimiento), COUNT(*) FROM movimientos_inventario WHERE fecha_movimiento >= CURRENT_DATE - INTERVAL 30 DAY GROUP BY tipo, DATE(fecha_movimiento)',
+            'entradas' => "SELECT id FROM movimientos_inventario WHERE tipo='entrada' ORDER BY fecha_movimiento DESC, id DESC LIMIT 25",
+            'pendientes' => "SELECT id FROM prestamos WHERE estado='activo' ORDER BY fecha_prestamo DESC, id DESC LIMIT 25",
+            'recargas' => 'SELECT id FROM recargas_tinta ORDER BY created_at DESC, id DESC LIMIT 25',
+            'ingresos' => 'SELECT id FROM ingresos_taller WHERE folio IS NOT NULL ORDER BY fecha_ingreso DESC, id DESC LIMIT 25',
+            'servicios' => 'SELECT id FROM servicios_taller ORDER BY entrega_en DESC, id DESC LIMIT 25',
+            'reportes' => 'SELECT id FROM report_histories WHERE created_at >= CURRENT_DATE - INTERVAL 30 DAY ORDER BY id DESC LIMIT 25',
+            'alertas' => "SELECT id FROM notifications WHERE notifiable_type='App\\\\Models\\\\User' AND notifiable_id=(SELECT MIN(id) FROM users) AND type IN ('alerta:prestamos','alerta:insumos','alerta:taller') ORDER BY created_at DESC",
         ] as $nombre => $sql) {
             $inicio = hrtime(true);
             $filas = DB::select($sql);

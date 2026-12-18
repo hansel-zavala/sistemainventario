@@ -8,6 +8,7 @@ use App\Models\IngresoTaller;
 use App\Models\ServicioTaller;
 use App\Services\DiagnosticosTallerTable;
 use App\Services\IngresosTallerTable;
+use App\Services\RangoFechas;
 use App\Services\ServiciosTallerTable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -54,11 +55,7 @@ final readonly class ConsultaTaller
                 $consulta->where($campo, $filtros[$campo]);
             }
         }
-        foreach (['desde' => '>=', 'hasta' => '<='] as $campo => $operador) {
-            if (isset($filtros[$campo])) {
-                $consulta->whereDate('fecha', $operador, $filtros[$campo]);
-            }
-        }
+        RangoFechas::aplicar($consulta, 'fecha', $filtros);
         $grupo = match ($this->clave) {
             'taller.tecnicos' => 'tecnico',
             'departamentos.atenciones' => 'departamento',

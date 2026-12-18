@@ -101,12 +101,7 @@ class AuditoriasTable
                 $query->where($column, $filter === 'filtroUsuario' ? (int) $filters[$filter] : $filters[$filter]);
             }
         }
-        if (! empty($filters['desde'])) {
-            $query->whereDate('created_at', '>=', $filters['desde']);
-        }
-        if (! empty($filters['hasta'])) {
-            $query->whereDate('created_at', '<=', $filters['hasta']);
-        }
+        RangoFechas::aplicar($query, 'created_at', $filters);
 
         $search = trim($filters['buscar'] ?? '');
         if ($search !== '') {

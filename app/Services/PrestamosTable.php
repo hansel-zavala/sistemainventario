@@ -51,12 +51,7 @@ class PrestamosTable
         if ($state === 'vencido') {
             $query->where('fecha_prevista_devolucion', '<', now());
         }
-        if (! empty($filters['desde'])) {
-            $query->whereDate('fecha_prestamo', '>=', $filters['desde']);
-        }
-        if (! empty($filters['hasta'])) {
-            $query->whereDate('fecha_prestamo', '<=', $filters['hasta']);
-        }
+        RangoFechas::aplicar($query, 'fecha_prestamo', $filters);
 
         $direction = ($filters['orden'] ?? MovimientosTable::DEFAULT_ORDER) === 'antiguos' ? 'asc' : 'desc';
         $query->orderBy('fecha_prestamo', $direction)->orderBy('id', $direction);

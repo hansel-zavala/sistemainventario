@@ -61,12 +61,7 @@ class ServiciosTallerTable
                 $query->where($column, $filters[$filter]);
             }
         }
-        if (filled($filters['desde'] ?? null)) {
-            $query->whereDate('entrega_en', '>=', $filters['desde']);
-        }
-        if (filled($filters['hasta'] ?? null)) {
-            $query->whereDate('entrega_en', '<=', $filters['hasta']);
-        }
+        RangoFechas::aplicar($query, 'entrega_en', $filters);
 
         $column = match ($filters['sortColumn'] ?? '') {
             'folio' => 'servicio_id',

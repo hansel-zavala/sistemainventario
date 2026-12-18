@@ -95,12 +95,7 @@ abstract class HojasServicioTable
             default => null,
         };
 
-        if (filled($filters['desde'] ?? null)) {
-            $query->whereDate('entrega_en', '>=', $filters['desde']);
-        }
-        if (filled($filters['hasta'] ?? null)) {
-            $query->whereDate('entrega_en', '<=', $filters['hasta']);
-        }
+        RangoFechas::aplicar($query, 'entrega_en', $filters);
 
         $column = $filters['sortColumn'] ?? '';
         $direction = $filters['sortDirection'] ?? '';

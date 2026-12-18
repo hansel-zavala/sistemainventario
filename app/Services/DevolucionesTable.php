@@ -109,12 +109,7 @@ class DevolucionesTable extends PrestamosTable
      */
     private function restrictDate(Builder $query, string $column, array $filters): void
     {
-        if (! empty($filters['desde'])) {
-            $query->whereDate($column, '>=', $filters['desde']);
-        }
-        if (! empty($filters['hasta'])) {
-            $query->whereDate($column, '<=', $filters['hasta']);
-        }
+        RangoFechas::aplicar($query, $column, $filters);
     }
 
     public function exportRows(array $filters, array $columns): LazyCollection

@@ -92,11 +92,13 @@ class HistorialMovimientosTable
 
     public function query(array $filters): Builder
     {
-        $events = $this->events();
+        $events = $this->events(filtros: $filters);
         if (Gate::allows('acceder-taller')) {
             foreach (array_keys(self::MODELOS_TALLER) as $fuente) {
                 if (Gate::allows(self::permisoTaller($fuente))) {
-                    $events->unionAll($this->workshopEvents($fuente));
+                    $taller = $this->workshopEvents($fuente);
+                    RangoFechas::aplicar($taller, 'a.created_at', $filters);
+                    $events->unionAll($taller);
                 }
             }
         }
@@ -118,12 +120,6 @@ class HistorialMovimientosTable
             if (! empty($filters[$filter])) {
                 $query->where('eventos.'.$column, $filter === 'filtroResponsable' ? (int) $filters[$filter] : $filters[$filter]);
             }
-        }
-        if (! empty($filters['desde'])) {
-            $query->whereDate('eventos.fecha', '>=', $filters['desde']);
-        }
-        if (! empty($filters['hasta'])) {
-            $query->whereDate('eventos.fecha', '<=', $filters['hasta']);
         }
 
         $direction = ($filters['orden'] ?? MovimientosTable::DEFAULT_ORDER) === 'antiguos' ? 'asc' : 'desc';
@@ -763,10 +759,15 @@ class HistorialMovimientosTable
         return [$prestamos, $devoluciones, $devolucionesAntiguas];
     }
 
-    private function events(?int $equipoId = null, ?int $herramientaId = null): Builder
+    /** @param array<string, mixed> $filtros */
+    private function events(?int $equipoId = null, ?int $herramientaId = null, array $filtros = []): Builder
     {
         $inventario = $this->inventoryEvents();
         [$prestamos, $devoluciones, $devolucionesAntiguas] = $this->loanEvents();
+        RangoFechas::aplicar($inventario, 'm.fecha_movimiento', $filtros);
+        RangoFechas::aplicar($prestamos, 'p.fecha_prestamo', $filtros);
+        RangoFechas::aplicar($devoluciones, 'dv.fecha_devolucion', $filtros);
+        RangoFechas::aplicar($devolucionesAntiguas, 'pd.fecha_devolucion', $filtros);
         if ($equipoId !== null) {
             foreach ([$prestamos, $devoluciones, $devolucionesAntiguas] as $evento) {
                 $evento->where('pd.equipo_id', $equipoId)->whereNull('pd.herramienta_id');
@@ -784,7 +785,9 @@ class HistorialMovimientosTable
 
         $inventario->unionAll($prestamos)->unionAll($devoluciones);
         if ($herramientaId === null) {
-            $inventario->unionAll($this->refillEvents());
+            $recargas = $this->refillEvents();
+            RangoFechas::aplicar($recargas, 'r.created_at', $filtros);
+            $inventario->unionAll($recargas);
         }
 
         return $inventario->unionAll($devolucionesAntiguas);

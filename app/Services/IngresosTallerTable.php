@@ -115,12 +115,7 @@ class IngresosTallerTable
             default => null,
         };
 
-        if (filled($filters['desde'] ?? null)) {
-            $query->whereDate('fecha_ingreso', '>=', $filters['desde']);
-        }
-        if (filled($filters['hasta'] ?? null)) {
-            $query->whereDate('fecha_ingreso', '<=', $filters['hasta']);
-        }
+        RangoFechas::aplicar($query, 'fecha_ingreso', $filters);
 
         $column = $filters['sortColumn'] ?? '';
         $direction = $filters['sortDirection'] ?? '';

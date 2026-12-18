@@ -69,12 +69,7 @@ abstract class MovimientosTable
             });
         }
 
-        if (! empty($filters['desde'])) {
-            $query->whereDate('fecha_movimiento', '>=', $filters['desde']);
-        }
-        if (! empty($filters['hasta'])) {
-            $query->whereDate('fecha_movimiento', '<=', $filters['hasta']);
-        }
+        RangoFechas::aplicar($query, 'fecha_movimiento', $filters);
 
         $direction = ($filters['orden'] ?? self::DEFAULT_ORDER) === 'antiguos' ? 'asc' : 'desc';
 

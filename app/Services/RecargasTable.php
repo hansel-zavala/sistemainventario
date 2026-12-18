@@ -59,12 +59,7 @@ class RecargasTable
                         ->orWhereHas('marca', fn (Builder $brand) => $brand->where('nombre', 'like', $term)));
                 }));
         }
-        if (! empty($filters['desde'])) {
-            $query->whereDate('created_at', '>=', $filters['desde']);
-        }
-        if (! empty($filters['hasta'])) {
-            $query->whereDate('created_at', '<=', $filters['hasta']);
-        }
+        RangoFechas::aplicar($query, 'created_at', $filters);
         $direction = ($filters['orden'] ?? MovimientosTable::DEFAULT_ORDER) === 'antiguos' ? 'asc' : 'desc';
         $query->orderBy('created_at', $direction)->orderBy('id', $direction);
 
