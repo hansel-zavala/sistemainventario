@@ -6,7 +6,7 @@
 
 <x-layouts.app :title="$title">
     <div data-appearance-settings
-        class="appearance-settings mx-auto flex max-w-6xl flex-col gap-4 rounded-2xl border border-line bg-canvas p-3 text-ink sm:gap-5 sm:p-5">
+        class="appearance-settings flex w-full flex-col gap-4 text-ink sm:gap-6">
 
         <x-page-header :title="$title" :section="$personal ? 'Mi perfil' : 'Administración y personalización'"
             :icon="$personal ? 'palette' : 'settings'" description="Administra las preferencias visuales de tu cuenta." />

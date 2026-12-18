@@ -1,7 +1,7 @@
 @props(['seccion', 'titulo', 'descripcion', 'icono'])
 
 <div x-data x-on:beforeunload.window="if (Object.keys($wire.cambios).length) { $event.preventDefault(); $event.returnValue = true }"
-    class="appearance-settings mx-auto flex max-w-6xl flex-col gap-4 rounded-2xl border border-line bg-canvas p-3 text-ink sm:gap-5 sm:p-5">
+    class="appearance-settings flex w-full flex-col gap-4 text-ink sm:gap-6">
     <x-page-header :title="$titulo" section="Configuración" :icon="$icono" :description="$descripcion">
         <x-slot:actions>
             <span class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-semibold">

@@ -322,6 +322,13 @@ html[data-appearance-user][data-theme='dark'] {
     }
 }
 
+@container (min-width: 48rem) {
+    .appearance-columns {
+        grid-template-columns: 17rem minmax(0, 1fr);
+        gap: 1rem;
+    }
+}
+
 @container (max-width: 36rem) {
     .appearance-options {
         grid-template-columns: repeat(2, minmax(0, 1fr));
