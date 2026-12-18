@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Services\AccesosMySql;
 use App\Services\AlertasAutomaticas;
 use App\Services\DiagnosticoInventario;
+use App\Services\ProteccionAuditorias;
 use App\Services\ProtegerSuperadministrador;
 use App\Services\RegistrarAuditoria;
 use App\Services\RespaldoInventario;
@@ -16,6 +17,52 @@ use Spatie\Permission\Models\Role;
 
 app(AccesosMySql::class)->registrarConexiones();
 
+Artisan::command('inventario:proteger-auditorias', function (): int {
+    $config = config('database.connections.mysql');
+    if (DB::getDefaultConnection() !== 'mysql' || $config['host'] !== '127.0.0.1' || $config['unix_socket'] || $config['url']) {
+        $this->error('La instalación requiere MySQL local en 127.0.0.1.');
+
+        return 1;
+    }
+    if (! $this->input->isInteractive()) {
+        $this->error('Ejecute el comando en una terminal interactiva.');
+
+        return 1;
+    }
+
+    $this->info('Base local: '.$config['database'].' (puerto '.$config['port'].')');
+    $clave = $this->secret('Contraseña de root de MySQL', false);
+    if (! is_string($clave) || $clave === '') {
+        $this->error('Se canceló la instalación.');
+
+        return 1;
+    }
+
+    $nombre = 'instalacion_auditorias';
+    try {
+        $conexion = DB::connectUsing($nombre, ['username' => 'root', 'password' => $clave] + $config);
+        if (! $conexion->getSchemaBuilder()->hasTable('auditorias') || ! $conexion->getSchemaBuilder()->hasTable('migrations')) {
+            $this->error('La base no contiene el esquema de inventario.');
+
+            return 1;
+        }
+        $resultado = $this->call('migrate', [
+            '--database' => $nombre,
+            '--path' => ['database/migrations/'.ProteccionAuditorias::MIGRACION.'.php'],
+        ]);
+        if ($resultado === 0) {
+            DB::usingConnection($nombre, ProteccionAuditorias::verificar(...));
+            $conexion->statement('GRANT EXECUTE ON PROCEDURE '.ProteccionAuditorias::PROCEDIMIENTO." TO 'inventario_backup'@'127.0.0.1'");
+            DB::usingConnection('backup', ProteccionAuditorias::verificar(...));
+            $this->info('Auditorías protegidas contra modificaciones y eliminaciones.');
+        }
+
+        return $resultado;
+    } finally {
+        DB::purge($nombre);
+    }
+})->purpose('Instalar y verificar únicamente los triggers de auditoría con una conexión administrativa temporal');
+
 Artisan::command('inventario:preparar-accesos {directorio}', function (AccesosMySql $accesos): void {
     $accesos->preparar($this->argument('directorio'));
     $this->info('Cuentas locales creadas. Configure DB_USERNAME, DB_PASSWORD, DB_TLS_LOCAL y DB_INVENTARIO_CLAVES.');
@@ -26,8 +73,8 @@ Artisan::command('inventario:diagnosticar', function (DiagnosticoInventario $dia
 })->purpose('Revisar el esquema, la integridad y el rendimiento de MySQL');
 
 Artisan::command('inventario:respaldar', function (RespaldoInventario $respaldo): void {
-    $this->warn('El respaldo local excluye eventos. Si se agregan triggers o rutinas, revise los permisos antes de respaldar.');
-    $this->info('Respaldo restaurado y verificado en una base temporal. Archivo: '.$respaldo->generar());
+    $this->warn('Se excluyen eventos. Los triggers de auditoría instalados se verifican en origen y se adjuntan al SQL para restauración administrativa.');
+    $this->info('Datos y tablas restaurados y verificados en una base temporal. Archivo: '.$respaldo->generar());
 })->purpose('Respaldar MySQL y comprobar la restauración en una base temporal');
 
 Artisan::command('alertas:generar', function (AlertasAutomaticas $alertas): void {

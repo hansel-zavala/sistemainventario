@@ -102,10 +102,14 @@ class AccesosMySql
         }
 
         $base = $conexion->getDatabaseName();
+        $protegida = DB::table('migrations')->where('migration', ProteccionAuditorias::MIGRACION)->exists();
         if (DB::scalar('SELECT COUNT(*) FROM information_schema.events WHERE event_schema=DATABASE()')
-            || DB::scalar('SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema=DATABASE()')
-            || DB::scalar('SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema=DATABASE()')) {
+            || DB::scalar('SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema=DATABASE()') !== ($protegida ? 2 : 0)
+            || DB::scalar('SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema=DATABASE()') !== ($protegida ? 1 : 0)) {
             throw new RuntimeException('Revise los permisos de respaldo de eventos, triggers y rutinas antes de configurar estas cuentas.');
+        }
+        if ($protegida) {
+            ProteccionAuditorias::verificar();
         }
         $tablas = DB::table('information_schema.tables')->where('table_schema', $base)->where('table_type', 'BASE TABLE')->pluck('TABLE_NAME')->all();
         if (! in_array('auditorias', $tablas, true) || DB::scalar('SELECT @@partial_revokes')
@@ -115,6 +119,9 @@ class AccesosMySql
         }
 
         $permisos = $this->permisos($base, $tablas);
+        if ($protegida) {
+            $permisos['backup'][] = 'EXECUTE ON PROCEDURE '.ProteccionAuditorias::PROCEDIMIENTO;
+        }
         $pdo = $conexion->getPdo();
         $creadas = [];
         $archivos = [];

@@ -51,9 +51,15 @@ class RespaldoInventario
                 '--default-character-set=utf8mb4', '--ssl-mode=REQUIRED',
             ];
 
+            $protegida = DB::table('migrations')->where('migration', ProteccionAuditorias::MIGRACION)->exists();
+            if ($protegida) {
+                ProteccionAuditorias::verificar();
+            }
             $antes = $this->huella($origen);
             $this->ejecutar('mysqldump', [
-                ...$argumentos, '--single-transaction', '--quick', '--routines', '--skip-events', '--triggers',
+                ...$argumentos, '--single-transaction', '--quick', '--skip-events',
+                $protegida ? '--skip-routines' : '--routines',
+                $protegida ? '--skip-triggers' : '--triggers',
                 '--hex-blob', '--no-tablespaces', '--set-gtid-purged=OFF', '--result-file='.$archivo.'.part', $origen,
             ]);
 
@@ -95,6 +101,19 @@ class RespaldoInventario
                 throw new RuntimeException('La restauración no coincide con el origen: '.implode(', ', $diferencias));
             }
 
+            // El perfil de respaldo no puede crear triggers con el registro binario activo.
+            if ($protegida) {
+                ProteccionAuditorias::verificar();
+                $sql = ProteccionAuditorias::sqlRespaldo();
+                if (File::append($archivo.'.part', $sql) !== strlen($sql)
+                    || file_get_contents($archivo.'.part', false, null, -strlen($sql)) !== $sql) {
+                    throw new RuntimeException('No se pudieron incluir las protecciones de auditoría.');
+                }
+                $hash = hash_file('sha256', $archivo.'.part');
+                if (! $hash) {
+                    throw new RuntimeException('No se pudo verificar la suma del respaldo final.');
+                }
+            }
             $suma = $hash.'  '.basename($archivo).PHP_EOL;
             if (File::put($archivo.'.sha256', $suma) !== strlen($suma) || ! rename($archivo.'.part', $archivo)) {
                 throw new RuntimeException('No se pudo publicar el respaldo verificado.');
@@ -138,7 +157,10 @@ class RespaldoInventario
 
         foreach (['triggers' => 'trigger', 'routines' => 'routine', 'views' => 'table'] as $tabla => $tipo) {
             $objetos = DB::select("SELECT {$tipo}_name AS nombre FROM information_schema.$tabla WHERE {$tipo}_schema=? ORDER BY nombre", [$esquema]);
-            $huella['objetos'][$tabla] = array_column($objetos, 'nombre');
+            $nombres = array_column($objetos, 'nombre');
+            $huella['objetos'][$tabla] = $tabla === 'routines'
+                ? array_values(array_diff($nombres, [ProteccionAuditorias::PROCEDIMIENTO]))
+                : $nombres;
         }
 
         return $huella;
