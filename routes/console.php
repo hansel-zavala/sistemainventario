@@ -2,14 +2,24 @@
 
 use App\Models\User;
 use App\Services\AlertasAutomaticas;
+use App\Services\DiagnosticoInventario;
 use App\Services\ProtegerSuperadministrador;
 use App\Services\RegistrarAuditoria;
+use App\Services\RespaldoInventario;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Spatie\Permission\Models\Role;
+
+Artisan::command('inventario:diagnosticar', function (DiagnosticoInventario $diagnostico): void {
+    $this->info('Diagnóstico guardado en '.$diagnostico->generar());
+})->purpose('Revisar el esquema, la integridad y el rendimiento de MySQL');
+
+Artisan::command('inventario:respaldar', function (RespaldoInventario $respaldo): void {
+    $this->info('Respaldo restaurado y verificado en una base temporal. Archivo: '.$respaldo->generar());
+})->purpose('Respaldar MySQL y comprobar la restauración en una base temporal');
 
 Artisan::command('alertas:generar', function (AlertasAutomaticas $alertas): void {
     $alertas->generar();
