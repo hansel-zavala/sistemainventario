@@ -72,6 +72,8 @@ class RecargasTableTest extends TestCase
 
         Livewire::actingAs($user)->test(Index::class)->call('nuevaRecarga')
             ->set('equipoId', (string) $printer->id)->set('detalles.0.tinta_id', (string) $ink->id)
+            ->set('detalles.0.porcentaje_antes', '0.001')->set('detalles.0.porcentaje_agregado', '0.001')
+            ->call('guardarRecarga')->assertHasErrors(['detalles.0.porcentaje_antes' => 'decimal', 'detalles.0.porcentaje_agregado' => 'decimal'])
             ->set('detalles.0.porcentaje_antes', '10.5')->set('detalles.0.porcentaje_agregado', '20')
             ->call('guardarRecarga')->assertHasNoErrors()->assertSet('mostrarModal', false)
             ->assertDispatched('toast', type: 'success', message: 'Recarga de tinta registrada correctamente.')

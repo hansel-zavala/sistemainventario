@@ -166,6 +166,7 @@ class Index extends Component
             'detalles.*.porcentaje_antes' => [
                 'required',
                 'numeric',
+                'decimal:0,2',
                 'min:0',
                 'max:100',
             ],
@@ -173,6 +174,7 @@ class Index extends Component
             'detalles.*.porcentaje_agregado' => [
                 'required',
                 'numeric',
+                'decimal:0,2',
                 'gt:0',
                 'max:100',
             ],
@@ -199,6 +201,8 @@ class Index extends Component
             'detalles.*.tinta_id.exists' => 'La tinta seleccionada no es válida.',
 
             'detalles.*.porcentaje_antes.required' => 'Debe indicar el nivel antes de la recarga.',
+            'detalles.*.porcentaje_antes.decimal' => 'El porcentaje admite hasta dos decimales.',
+            'detalles.*.porcentaje_agregado.decimal' => 'El porcentaje admite hasta dos decimales.',
 
             'detalles.*.porcentaje_antes.numeric' => 'El nivel anterior debe ser un número.',
 

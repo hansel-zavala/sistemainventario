@@ -210,6 +210,7 @@ class Index extends Component
                 'required',
                 'numeric',
                 'gt:0',
+                'decimal:0,2',
             ],
         ];
     }
@@ -232,6 +233,7 @@ class Index extends Component
             'detalles.*.cantidad.numeric' => 'La cantidad debe ser numérica.',
 
             'detalles.*.cantidad.gt' => 'La cantidad debe ser mayor que cero.',
+            'detalles.*.cantidad.decimal' => 'La cantidad admite hasta dos decimales.',
 
             'departamentoDestinoId.required' => 'Debe seleccionar el departamento destino.',
 

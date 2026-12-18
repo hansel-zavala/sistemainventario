@@ -74,6 +74,16 @@ class ServicioTallerTest extends TestCase
         $this->assertSame(2, substr_count($response->getContent(), '<strong>000001</strong>'));
     }
 
+    public function test_rechaza_una_recepcion_anterior_a_la_entrega(): void
+    {
+        Livewire::actingAs($this->iniciarSesionTecnico())->test(Index::class)->call('nuevaHoja')
+            ->set('datos.entrega_en', '2026-12-07T15:30')
+            ->set('datos.recepcion_en', '2026-12-07T15:29')
+            ->call('guardar')->assertHasErrors(['datos.recepcion_en' => 'after_or_equal']);
+
+        $this->assertDatabaseCount('servicios_taller', 0);
+    }
+
     public function test_manual_service_uses_its_own_numbering_and_does_not_need_an_intake(): void
     {
         $tecnico = $this->iniciarSesionTecnico();

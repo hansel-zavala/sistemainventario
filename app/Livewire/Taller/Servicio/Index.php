@@ -394,7 +394,7 @@ class Index extends Component
             'datos.trabajo_realizado' => ['required', 'string', 'max:3000'],
             'tecnicoId' => ['required', Rule::in(array_keys($opciones['tecnico_asignado']))],
             'datos.recibido_por' => ['nullable', 'string', 'max:255'],
-            'datos.recepcion_en' => ['nullable', 'date_format:'.self::FORMATO_FECHA],
+            'datos.recepcion_en' => ['nullable', 'date_format:'.self::FORMATO_FECHA, 'after_or_equal:datos.entrega_en'],
         ];
         if (! $this->tieneReferencia()) {
             if (($this->datos['descripcion_equipo'] ?? null) !== $this->servicioEditando?->descripcion_equipo) {
@@ -423,6 +423,7 @@ class Index extends Component
             'required' => 'Completa este campo.',
             'in' => 'Selecciona una opción disponible.',
             'date_format' => 'Indica una fecha y hora válidas.',
+            'datos.recepcion_en.after_or_equal' => 'La recepción no puede ser anterior a la entrega.',
             'string' => 'Escribe un texto válido.',
             'max' => 'Usa hasta :max caracteres.',
         ]);
@@ -479,6 +480,9 @@ class Index extends Component
             }
 
             $servicio->fill($datos);
+            if ($servicio->recepcion_en?->lt($servicio->entrega_en)) {
+                throw ValidationException::withMessages(['datos.recepcion_en' => 'La recepción no puede ser anterior a la entrega.']);
+            }
             if ($servicio->isDirty() && $this->versionEdicion !== $this->version($servicio)) {
                 throw ValidationException::withMessages(['servicio' => 'La hoja cambió mientras la editabas. Vuelve a abrirla para revisar los datos actuales.']);
             }

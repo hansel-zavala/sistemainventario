@@ -15,7 +15,10 @@ class DiagnosticoInventario
         'recargas' => 'SELECT id FROM recarga_tinta_detalles WHERE porcentaje_antes NOT BETWEEN 0 AND 100 OR porcentaje_despues NOT BETWEEN 0 AND 100 OR porcentaje_agregado <= 0 OR porcentaje_despues <> porcentaje_antes + porcentaje_agregado',
         'activos_prestados' => 'SELECT id FROM prestamo_detalles WHERE (equipo_id IS NULL) = (herramienta_id IS NULL)',
         'cantidades_prestadas' => 'SELECT id FROM prestamo_detalles WHERE cantidad_prestada <= 0 OR cantidad_devuelta NOT BETWEEN 0 AND cantidad_prestada',
-        'estado_detalle' => "SELECT id FROM prestamo_detalles WHERE estado NOT IN ('prestado','devuelto') OR (estado = 'devuelto') <> (cantidad_prestada = cantidad_devuelta)",
+        'estado_detalle' => "SELECT id FROM prestamo_detalles
+            WHERE estado NOT IN ('prestado','devuelto','cancelado')
+            OR (estado = 'devuelto') <> (cantidad_prestada = cantidad_devuelta)
+            OR (estado = 'cancelado' AND cantidad_devuelta <> 0)",
         'equipos_duplicados' => "SELECT equipo_id AS id FROM prestamo_detalles WHERE equipo_id IS NOT NULL AND estado = 'prestado' GROUP BY equipo_id HAVING COUNT(*) > 1",
         'herramientas_sobreprestadas' => "SELECT h.id FROM herramientas h
             JOIN prestamo_detalles d ON d.herramienta_id = h.id
@@ -25,9 +28,11 @@ class DiagnosticoInventario
         'prestamos' => "SELECT p.id FROM prestamos p
             WHERE fecha_prevista_devolucion < fecha_prestamo
             OR NOT EXISTS (SELECT 1 FROM prestamo_detalles d WHERE d.prestamo_id = p.id)
-            OR (p.estado = 'completado') = EXISTS (
+            OR p.estado NOT IN ('pendiente_firma','activo','completado','cancelado')
+            OR (p.estado IN ('activo','pendiente_firma')) <> EXISTS (
                 SELECT 1 FROM prestamo_detalles d WHERE d.prestamo_id = p.id AND d.estado = 'prestado'
             )",
+        'fechas_servicio' => 'SELECT id FROM servicios_taller WHERE recepcion_en < entrega_en',
         'devoluciones' => 'SELECT r.id FROM prestamo_devoluciones r JOIN prestamo_detalles d ON d.id=r.prestamo_detalle_id JOIN prestamos p ON p.id=d.prestamo_id WHERE r.cantidad <= 0 OR r.fecha_devolucion < p.fecha_prestamo',
         'movimientos' => "SELECT d.id FROM movimiento_inventario_detalles d
             JOIN movimientos_inventario m ON m.id = d.movimiento_inventario_id
