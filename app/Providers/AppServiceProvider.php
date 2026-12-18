@@ -5,11 +5,14 @@ namespace App\Providers;
 use App\Models\User;
 use App\Services\RegistrarAuditoria;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -30,6 +33,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(QueryExecuted::class, static function (QueryExecuted $consulta): void {
+            $limite = config('database.consulta_lenta_ms');
+            if ($limite > 0 && $consulta->time >= $limite) {
+                Log::warning('Consulta lenta de inventario', [
+                    'ms' => $consulta->time,
+                    'huella' => hash('sha256', $consulta->sql),
+                ]);
+            }
+        });
+
         Gate::before(function (User $user, string $ability, array $arguments): ?bool {
             if ($arguments !== [] || Gate::has($ability) || ! $user->esSuperadministradorActivo()) {
                 return null;

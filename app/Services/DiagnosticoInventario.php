@@ -109,7 +109,7 @@ class DiagnosticoInventario
     }
 
     /** @return array<string, int> */
-    private function revisarClaves(): array
+    public function revisarClaves(): array
     {
         $columnas = DB::select('SELECT table_name AS origen, constraint_name AS clave, column_name AS columna, referenced_table_schema AS esquema, referenced_table_name AS destino, referenced_column_name AS referencia FROM information_schema.key_column_usage WHERE table_schema=DATABASE() AND referenced_table_name IS NOT NULL ORDER BY ordinal_position');
         $resultados = [];

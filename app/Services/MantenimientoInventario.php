@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Services;
+
+use DateTimeImmutable;
+use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use RuntimeException;
+use Throwable;
+
+class MantenimientoInventario
+{
+    public function __construct(private RespaldoInventario $respaldo) {}
+
+    public function diario(): string
+    {
+        $archivo = $this->respaldo->generar(cifrar: true);
+        $externo = $this->externo();
+        if ($externo !== null) {
+            File::ensureDirectoryExists($externo, 0700);
+            $destino = $externo.'/'.basename($archivo);
+            $temporal = $destino.'.part';
+            try {
+                if (! copy($archivo, $temporal) || hash_file('sha256', $archivo) !== hash_file('sha256', $temporal)
+                    || ! rename($temporal, $destino)) {
+                    throw new RuntimeException('No se pudo verificar la copia externa.');
+                }
+            } finally {
+                File::delete($temporal);
+            }
+            $this->rotar($externo, basename($archivo));
+        } else {
+            Log::warning('Respaldo local sin destino externo configurado.');
+        }
+        $this->rotar(dirname($archivo), basename($archivo));
+
+        return $archivo;
+    }
+
+    private function externo(): ?string
+    {
+        $ruta = config('database.respaldo_externo');
+        if (! $ruta) {
+            return null;
+        }
+        $raiz = realpath($ruta);
+        if (! $raiz || ! is_dir($raiz) || str_starts_with(strtolower($raiz.DIRECTORY_SEPARATOR), strtolower(base_path().DIRECTORY_SEPARATOR))) {
+            throw new RuntimeException('El destino externo debe estar montado fuera del proyecto.');
+        }
+
+        return $raiz.'/'.AccesosMySql::prefijoTemporal(config('database.connections.mysql.database'));
+    }
+
+    public function verificar(?string $nombre = null, bool $exportar = false, bool $externo = false): string
+    {
+        $ruta = $externo ? $this->externo() : storage_path('app/private/inventario');
+        if (! $ruta) {
+            throw new RuntimeException('Configure el destino externo.');
+        }
+        $copias = $this->copias($ruta);
+        $nombre ??= array_key_first($copias);
+        if (! isset($copias[$nombre])) {
+            throw new RuntimeException('No se encontró el respaldo cifrado solicitado.');
+        }
+
+        return $this->respaldo->recuperar($ruta.'/'.$nombre, $exportar);
+    }
+
+    /** @return array<string, DateTimeImmutable> */
+    private function copias(string $ruta): array
+    {
+        $copias = [];
+        foreach (File::files($ruta) as $archivo) {
+            $nombre = $archivo->getFilename();
+            if ($archivo->isLink() || ! preg_match('/^inventario-(\d{8}-\d{6})-[a-f0-9]{24}\.sql\.enc$/D', $nombre, $partes)) {
+                continue;
+            }
+            $fecha = DateTimeImmutable::createFromFormat('!Ymd-His', $partes[1]);
+            if ($fecha && $fecha->format('Ymd-His') === $partes[1]) {
+                $copias[$nombre] = $fecha;
+            }
+        }
+        krsort($copias);
+
+        return $copias;
+    }
+
+    private function rotar(string $ruta, string $actual): void
+    {
+        $periodos = [];
+        $copias = $this->copias($ruta);
+        if (! isset($copias[$actual])) {
+            throw new RuntimeException('No se encontró la nueva copia para iniciar la rotación.');
+        }
+        foreach ([$actual => $copias[$actual]] + $copias as $nombre => $fecha) {
+            $conservar = false;
+            foreach (['Ymd' => 7, 'o-W' => 4, 'Ym' => 3] as $formato => $limite) {
+                $grupo = $fecha->format($formato);
+                if (! isset($periodos[$formato][$grupo]) && count($periodos[$formato] ?? []) < $limite) {
+                    $periodos[$formato][$grupo] = true;
+                    $conservar = true;
+                }
+            }
+            if (! $conservar && ! File::delete($ruta.'/'.$nombre)) {
+                throw new RuntimeException('No se pudo rotar un respaldo antiguo.');
+            }
+        }
+    }
+
+    public function crecimiento(): void
+    {
+        $tablas = DB::connection('lectura')->select("SELECT table_name AS nombre, table_rows AS filas_estimadas,
+            data_length + index_length AS bytes FROM information_schema.tables
+            WHERE table_schema=DATABASE() AND table_type='BASE TABLE' ORDER BY table_name");
+        Log::info('Tamaño diario de tablas de inventario', ['tablas' => $tablas]);
+    }
+
+    public function fallo(string $tarea, Throwable $error): void
+    {
+        $aviso = 'Falló la tarea de inventario '.$tarea.'. Revise el registro de mantenimiento.';
+        Log::critical($aviso, ['excepcion' => $error::class, 'archivo' => basename($error->getFile()), 'linea' => $error->getLine()]);
+        if ($correo = config('database.respaldo_alerta')) {
+            try {
+                Mail::raw($aviso, fn (Message $mensaje) => $mensaje->to($correo)->subject('Error de mantenimiento de inventario'));
+            } catch (Throwable $fallo) {
+                Log::error('No se pudo enviar la alerta de mantenimiento.', ['excepcion' => $fallo::class]);
+            }
+        }
+    }
+}

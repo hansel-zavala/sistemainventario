@@ -3,7 +3,9 @@
 use App\Models\User;
 use App\Services\AccesosMySql;
 use App\Services\AlertasAutomaticas;
+use App\Services\CifradoRespaldo;
 use App\Services\DiagnosticoInventario;
+use App\Services\MantenimientoInventario;
 use App\Services\ProteccionAuditorias;
 use App\Services\ProtegerSuperadministrador;
 use App\Services\RegistrarAuditoria;
@@ -82,6 +84,46 @@ Artisan::command('alertas:generar', function (AlertasAutomaticas $alertas): void
     $this->info('Alertas de inventario, préstamos y taller actualizadas.');
 })->purpose('Actualizar las alertas de las cuentas activas');
 
+Artisan::command('inventario:clave-respaldo', function (CifradoRespaldo $cifrado): void {
+    $cifrado->inicializar();
+    $this->info('Clave creada. Custodie otra copia de inventario_cifrado.key separada de los respaldos.');
+})->purpose('Crear una clave de cifrado sin reemplazar claves existentes');
+
+Artisan::command('inventario:mantenimiento {tarea : diario, verificar o crecimiento}
+    {--archivo= : Nombre del respaldo cifrado, por defecto el más reciente}
+    {--externo : Verificar desde el destino externo}
+    {--exportar : Conservar también el SQL recuperado en el directorio privado}', function (MantenimientoInventario $servicio): int {
+    $tarea = $this->argument('tarea');
+    if (! in_array($tarea, ['diario', 'verificar', 'crecimiento'], true)) {
+        $this->error('Tarea de mantenimiento desconocida.');
+
+        return 1;
+    }
+    try {
+        if ($tarea === 'diario') {
+            $this->info('Respaldo cifrado verificado: '.$servicio->diario());
+            if (! config('database.respaldo_externo')) {
+                $this->warn('Solo se guardó la copia local. Configure DB_RESPALDO_EXTERNO.');
+            }
+        } elseif ($tarea === 'verificar') {
+            $this->info('Restauración y consultas verificadas: '.$servicio->verificar($this->option('archivo'), $this->option('exportar'), $this->option('externo')));
+        } else {
+            $servicio->crecimiento();
+            $this->info('Tamaños de tablas registrados.');
+        }
+
+        return 0;
+    } catch (Throwable $error) {
+        $servicio->fallo($tarea, $error);
+        $this->error('Falló el mantenimiento. Consulte el registro de la aplicación.');
+
+        return 1;
+    }
+})->purpose('Respaldar, comprobar una recuperación aislada o registrar el tamaño de las tablas');
+
+Schedule::command('inventario:mantenimiento diario')->dailyAt('02:05')->withoutOverlapping();
+Schedule::command('inventario:mantenimiento crecimiento')->dailyAt('03:05')->withoutOverlapping();
+Schedule::command('inventario:mantenimiento verificar'.(config('database.respaldo_externo') ? ' --externo' : ''))->monthlyOn(1, '04:05')->withoutOverlapping();
 Schedule::command('alertas:generar')->everyFifteenMinutes()->withoutOverlapping();
 DevCommands::artisan('schedule:work', 'scheduler');
 

@@ -9,16 +9,26 @@ use Symfony\Component\Process\Process;
 
 class RespaldoInventario
 {
-    public function generar(): string
+    public function generar(bool $cifrar = false): string
+    {
+        return $this->procesar($cifrar, null, false);
+    }
+
+    public function recuperar(string $copia, bool $exportar = false): string
+    {
+        return $this->procesar(false, $copia, $exportar);
+    }
+
+    private function procesar(bool $cifrar, ?string $copia, bool $exportar): string
     {
         if (DB::getDefaultConnection() !== 'mysql') {
             throw new RuntimeException('La verificación requiere una conexión MySQL local por TCP.');
         }
 
-        return DB::usingConnection('backup', fn (): string => $this->respaldar());
+        return DB::usingConnection('backup', fn (): string => $this->respaldar($cifrar, $copia, $exportar));
     }
 
-    private function respaldar(): string
+    private function respaldar(bool $cifrar, ?string $copia, bool $exportar): string
     {
         $conexion = DB::connection();
         if ($conexion->getDriverName() !== 'mysql' || ! in_array($conexion->getConfig('host'), ['localhost', '127.0.0.1', '::1'], true) || $conexion->getConfig('unix_socket')) {
@@ -51,24 +61,29 @@ class RespaldoInventario
                 '--default-character-set=utf8mb4', '--ssl-mode=REQUIRED',
             ];
 
-            $protegida = DB::table('migrations')->where('migration', ProteccionAuditorias::MIGRACION)->exists();
-            if ($protegida) {
-                ProteccionAuditorias::verificar();
+            $cifrado = app(CifradoRespaldo::class);
+            if ($copia !== null) {
+                [$esperada, $protegida] = $this->descifrar($cifrado, $copia, $archivo.'.part');
+            } else {
+                $protegida = DB::table('migrations')->where('migration', ProteccionAuditorias::MIGRACION)->exists();
+                if ($protegida) {
+                    ProteccionAuditorias::verificar();
+                }
+                $antes = $this->huella($origen);
+                $esperada = hash('sha256', serialize($antes));
+                $this->ejecutar('mysqldump', [
+                    ...$argumentos, '--single-transaction', '--quick', '--skip-events',
+                    $protegida ? '--skip-routines' : '--routines',
+                    $protegida ? '--skip-triggers' : '--triggers',
+                    '--hex-blob', '--no-tablespaces', '--set-gtid-purged=OFF', '--result-file='.$archivo.'.part', $origen,
+                ]);
             }
-            $antes = $this->huella($origen);
-            $this->ejecutar('mysqldump', [
-                ...$argumentos, '--single-transaction', '--quick', '--skip-events',
-                $protegida ? '--skip-routines' : '--routines',
-                $protegida ? '--skip-triggers' : '--triggers',
-                '--hex-blob', '--no-tablespaces', '--set-gtid-purged=OFF', '--result-file='.$archivo.'.part', $origen,
-            ]);
-
             $hash = hash_file('sha256', $archivo.'.part');
             if (! $hash || ! filesize($archivo.'.part')) {
                 throw new RuntimeException('Respaldo vacío o ilegible.');
             }
 
-            if (DB::scalar('SELECT COUNT(*) FROM information_schema.events WHERE event_schema=DATABASE()')) {
+            if ($copia === null && DB::scalar('SELECT COUNT(*) FROM information_schema.events WHERE event_schema=DATABASE()')) {
                 throw new RuntimeException('La restauración de eventos requiere un servidor aislado con el programador deshabilitado.');
             }
 
@@ -86,24 +101,32 @@ class RespaldoInventario
             }
 
             $restaurada = $this->huella($temporal);
-            if ($antes !== $this->huella($origen)) {
+            if ($copia === null && $antes !== $this->huella($origen)) {
                 throw new RuntimeException('El origen cambió. Repita la operación sin escrituras concurrentes.');
             }
             $diferencias = [];
-            foreach ($antes as $tabla => $valores) {
+            foreach ($antes ?? [] as $tabla => $valores) {
                 foreach ($valores as $campo => $valor) {
                     if (($restaurada[$tabla][$campo] ?? null) !== $valor) {
                         $diferencias[] = $tabla.'.'.$campo;
                     }
                 }
             }
-            if ($antes !== $restaurada || $hash !== hash_file('sha256', $archivo.'.part')) {
+            if ($esperada !== hash('sha256', serialize($restaurada)) || $hash !== hash_file('sha256', $archivo.'.part')) {
                 throw new RuntimeException('La restauración no coincide con el origen: '.implode(', ', $diferencias));
+            }
+            if ($copia !== null) {
+                $this->probarAplicacion($temporal);
+                if (! $exportar) {
+                    return $copia;
+                }
             }
 
             // El perfil de respaldo no puede crear triggers con el registro binario activo.
             if ($protegida) {
-                ProteccionAuditorias::verificar();
+                if ($copia === null) {
+                    ProteccionAuditorias::verificar();
+                }
                 $sql = ProteccionAuditorias::sqlRespaldo();
                 if (File::append($archivo.'.part', $sql) !== strlen($sql)
                     || file_get_contents($archivo.'.part', false, null, -strlen($sql)) !== $sql) {
@@ -114,6 +137,15 @@ class RespaldoInventario
                     throw new RuntimeException('No se pudo verificar la suma del respaldo final.');
                 }
             }
+            if ($cifrar) {
+                $destino = $archivo.'.enc';
+                $cifrado->cifrar($archivo.'.part', $destino.'.part', $esperada);
+                if ($cifrado->verificar($destino.'.part') !== $esperada || ! rename($destino.'.part', $destino)) {
+                    throw new RuntimeException('No se pudo publicar el respaldo cifrado.');
+                }
+
+                return $destino;
+            }
             $suma = $hash.'  '.basename($archivo).PHP_EOL;
             if (File::put($archivo.'.sha256', $suma) !== strlen($suma) || ! rename($archivo.'.part', $archivo)) {
                 throw new RuntimeException('No se pudo publicar el respaldo verificado.');
@@ -121,13 +153,56 @@ class RespaldoInventario
 
             return $archivo;
         } finally {
-            File::delete([$opciones, $archivo.'.part']);
+            $temporales = [$opciones, $archivo.'.part', $archivo.'.enc.part'];
+            File::delete($temporales);
             if (! is_file($archivo)) {
                 File::delete($archivo.'.sha256');
             }
             if ($creada) {
                 DB::statement("DROP DATABASE `$temporal`");
             }
+            if (array_filter($temporales, 'file_exists')) {
+                throw new RuntimeException('Revise los archivos privados temporales que no pudieron eliminarse.');
+            }
+        }
+    }
+
+    /** @return array{string, bool} */
+    private function descifrar(CifradoRespaldo $cifrado, string $copia, string $destino): array
+    {
+        $salida = fopen($destino, 'x+b');
+        try {
+            $esperada = $cifrado->verificar($copia, $salida);
+            $sql = ProteccionAuditorias::sqlRespaldo();
+            $inicio = ftell($salida) - strlen($sql);
+            $protegida = $inicio >= 0 && fseek($salida, $inicio) === 0 && fread($salida, strlen($sql)) === $sql;
+            if ($protegida && ! ftruncate($salida, $inicio)) {
+                throw new RuntimeException('No se pudo aislar el SQL administrativo.');
+            }
+
+            return [$esperada, $protegida];
+        } finally {
+            fclose($salida);
+        }
+    }
+
+    private function probarAplicacion(string $temporal): void
+    {
+        DB::build(['name' => $temporal, 'database' => $temporal] + DB::connection()->getConfig());
+        try {
+            DB::usingConnection($temporal, function () use ($temporal): void {
+                if (DB::scalar('SELECT DATABASE()') !== $temporal) {
+                    throw new RuntimeException('La prueba requiere una restauración aislada.');
+                }
+                $diagnostico = app(DiagnosticoInventario::class);
+                if (array_sum(array_column($diagnostico->revisarDatos(), 'total')) || array_sum($diagnostico->revisarClaves())) {
+                    throw new RuntimeException('La copia contiene inconsistencias críticas.');
+                }
+                app(PrestamosTable::class)->query(['filtroEstado' => 'vencido'])->limit(5)->get();
+                app(EntradasTable::class)->query([])->limit(5)->get();
+            });
+        } finally {
+            DB::purge($temporal);
         }
     }
 
