@@ -71,6 +71,11 @@ class DiagnosticoInventario
             throw new RuntimeException('El diagnóstico de esquema requiere MySQL.');
         }
 
+        return DB::usingConnection('lectura', fn (): string => $this->guardarInforme());
+    }
+
+    private function guardarInforme(): string
+    {
         $informe = [
             'fecha' => now()->toIso8601String(),
             'motor' => DB::scalar('SELECT VERSION()'),

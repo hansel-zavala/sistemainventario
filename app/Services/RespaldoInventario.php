@@ -11,6 +11,15 @@ class RespaldoInventario
 {
     public function generar(): string
     {
+        if (DB::getDefaultConnection() !== 'mysql') {
+            throw new RuntimeException('La verificación requiere una conexión MySQL local por TCP.');
+        }
+
+        return DB::usingConnection('backup', fn (): string => $this->respaldar());
+    }
+
+    private function respaldar(): string
+    {
         $conexion = DB::connection();
         if ($conexion->getDriverName() !== 'mysql' || ! in_array($conexion->getConfig('host'), ['localhost', '127.0.0.1', '::1'], true) || $conexion->getConfig('unix_socket')) {
             throw new RuntimeException('La verificación requiere una conexión MySQL local por TCP.');
@@ -25,8 +34,8 @@ class RespaldoInventario
         File::ensureDirectoryExists($directorio, 0700);
         $id = bin2hex(random_bytes(12));
         $archivo = $directorio.'/inventario-'.now()->format('Ymd-His').'-'.$id.'.sql';
-        $opciones = $directorio.'/.cliente-'.$id.'.cnf';
-        $temporal = 'verificacion_'.$id;
+        $opciones = config('database.inventario_claves').'/.cliente-'.$id.'.cnf';
+        $temporal = AccesosMySql::prefijoTemporal($origen).$id;
         $creada = false;
 
         try {
@@ -39,12 +48,12 @@ class RespaldoInventario
             $argumentos = [
                 '--defaults-file='.$opciones, '--protocol=TCP', '--host='.$conexion->getConfig('host'),
                 '--port='.$conexion->getConfig('port'), '--user='.$conexion->getConfig('username'),
-                '--default-character-set=utf8mb4',
+                '--default-character-set=utf8mb4', '--ssl-mode=REQUIRED',
             ];
 
             $antes = $this->huella($origen);
             $this->ejecutar('mysqldump', [
-                ...$argumentos, '--single-transaction', '--quick', '--routines', '--events', '--triggers',
+                ...$argumentos, '--single-transaction', '--quick', '--routines', '--skip-events', '--triggers',
                 '--hex-blob', '--no-tablespaces', '--set-gtid-purged=OFF', '--result-file='.$archivo.'.part', $origen,
             ]);
 
@@ -145,8 +154,10 @@ class RespaldoInventario
         $binario = PHP_OS_FAMILY === 'Windows' && is_file($ruta) ? $ruta : $cliente;
         $proceso = new Process([$binario, ...$argumentos], null, ['MYSQL_PWD' => false, 'MYSQL_TEST_LOGIN_FILE' => storage_path('app/private/inventario/.no-login')], $entrada, 600);
         if ($proceso->run() !== 0) {
-            preg_match('/(?:ERROR |Error: |Got error: )(\d+)/i', $proceso->getErrorOutput(), $error);
-            throw new RuntimeException('Falló '.$cliente.' (código '.($error[1] ?? $proceso->getExitCode()).').');
+            $detalle = $proceso->getErrorOutput();
+            preg_match('/(?:ERROR |Error: |Got error: |\()(\d{4})/i', $detalle, $error);
+            preg_match('/SHOW (?:EVENTS|TRIGGERS|CREATE PROCEDURE|CREATE FUNCTION)|LOCK TABLES|PROCESS|RELOAD|access denied/i', $detalle, $operacion);
+            throw new RuntimeException('Falló '.$cliente.' (código '.($error[1] ?? $proceso->getExitCode()).') '.($operacion[0] ?? ''));
         }
     }
 }

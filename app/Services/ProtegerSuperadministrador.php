@@ -13,9 +13,11 @@ class ProtegerSuperadministrador
 {
     public static function bloquearRol(): ?Role
     {
-        // Use the same lock for account deletion, role changes and initial assignment.
+        // La primera cuenta serializa las operaciones administrativas sin exigir escritura en roles.
+        User::query()->orderBy('id')->lockForUpdate()->first(['id']);
+
         return Role::query()->where('name', User::ROL_SUPERADMINISTRADOR)
-            ->where('guard_name', 'web')->lockForUpdate()->first();
+            ->where('guard_name', 'web')->first();
     }
 
     public static function existeActivo(?int $excepto = null): bool

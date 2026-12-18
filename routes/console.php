@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\AccesosMySql;
 use App\Services\AlertasAutomaticas;
 use App\Services\DiagnosticoInventario;
 use App\Services\ProtegerSuperadministrador;
@@ -13,11 +14,19 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Spatie\Permission\Models\Role;
 
+app(AccesosMySql::class)->registrarConexiones();
+
+Artisan::command('inventario:preparar-accesos {directorio}', function (AccesosMySql $accesos): void {
+    $accesos->preparar($this->argument('directorio'));
+    $this->info('Cuentas locales creadas. Configure DB_USERNAME, DB_PASSWORD, DB_TLS_LOCAL y DB_INVENTARIO_CLAVES.');
+})->purpose('Crear las cuatro cuentas locales de MySQL una sola vez sin reemplazar cuentas existentes');
+
 Artisan::command('inventario:diagnosticar', function (DiagnosticoInventario $diagnostico): void {
     $this->info('Diagnóstico guardado en '.$diagnostico->generar());
 })->purpose('Revisar el esquema, la integridad y el rendimiento de MySQL');
 
 Artisan::command('inventario:respaldar', function (RespaldoInventario $respaldo): void {
+    $this->warn('El respaldo local excluye eventos. Si se agregan triggers o rutinas, revise los permisos antes de respaldar.');
     $this->info('Respaldo restaurado y verificado en una base temporal. Archivo: '.$respaldo->generar());
 })->purpose('Respaldar MySQL y comprobar la restauración en una base temporal');
 
