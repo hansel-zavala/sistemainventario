@@ -19,16 +19,21 @@ class RespaldoInventario
         return $this->procesar(false, $copia, $exportar);
     }
 
-    private function procesar(bool $cifrar, ?string $copia, bool $exportar): string
+    public function inspeccionar(string $copia, callable $revisar): void
+    {
+        $this->procesar(false, $copia, false, $revisar);
+    }
+
+    private function procesar(bool $cifrar, ?string $copia, bool $exportar, ?callable $revisar = null): string
     {
         if (DB::getDefaultConnection() !== 'mysql') {
             throw new RuntimeException('La verificación requiere una conexión MySQL local por TCP.');
         }
 
-        return DB::usingConnection('backup', fn (): string => $this->respaldar($cifrar, $copia, $exportar));
+        return DB::usingConnection('backup', fn (): string => $this->respaldar($cifrar, $copia, $exportar, $revisar));
     }
 
-    private function respaldar(bool $cifrar, ?string $copia, bool $exportar): string
+    private function respaldar(bool $cifrar, ?string $copia, bool $exportar, ?callable $revisar): string
     {
         $conexion = DB::connection();
         if ($conexion->getDriverName() !== 'mysql' || ! in_array($conexion->getConfig('host'), ['localhost', '127.0.0.1', '::1'], true) || $conexion->getConfig('unix_socket')) {
@@ -121,7 +126,7 @@ class RespaldoInventario
                 throw new RuntimeException('La restauración no coincide con el origen: '.implode(', ', $diferencias));
             }
             if ($copia !== null) {
-                $this->probarAplicacion($temporal);
+                $this->probarAplicacion($temporal, $revisar);
                 if (! $exportar) {
                     return $copia;
                 }
@@ -191,7 +196,7 @@ class RespaldoInventario
         }
     }
 
-    private function probarAplicacion(string $temporal): void
+    private function probarAplicacion(string $temporal, ?callable $revisar): void
     {
         DB::build(['name' => $temporal, 'database' => $temporal] + DB::connection()->getConfig());
         try {
@@ -206,6 +211,9 @@ class RespaldoInventario
                 app(PrestamosTable::class)->query(['filtroEstado' => 'vencido'])->limit(5)->get();
                 app(EntradasTable::class)->query([])->limit(5)->get();
             });
+            if ($revisar !== null) {
+                DB::usingConnection('mysql', fn () => $revisar(DB::connection($temporal)));
+            }
         } finally {
             DB::purge($temporal);
         }

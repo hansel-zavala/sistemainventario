@@ -25,7 +25,13 @@
             @if($aviso && !$errors->any()) <p role="status" class="rounded-xl bg-accent-soft p-3 text-sm text-accent-ink">{{ $aviso }}</p> @endif
             @error('operacion')<p role="alert" class="text-red-600">{{ $message }}</p>@enderror
             <form wire:submit="guardar" class="divide-y divide-line rounded-2xl border border-line bg-surface text-sm">
+                @if(!app()->isProduction())
+                    <p class="p-5 text-muted"><strong class="text-ink">Modo manual.</strong> Las copias automáticas solo se ejecutan en producción. Puedes generar, verificar y recuperar copias desde aquí.</p>
+                @elseif($config->automatico && !\Illuminate\Support\Facades\Cache::has(\App\Services\GestionRespaldos::ACTIVIDAD))
+                    <p role="alert" class="p-5 text-amber-700 dark:text-amber-300">No se detectó actividad del programador en los últimos 5 minutos. Revisa la ejecución de Laravel Scheduler en el servidor.</p>
+                @endif
                 @foreach(['automatico' => ['Respaldos automáticos', 'Puedes generar una copia manual en cualquier momento.'], 'externo' => ['Copia externa', 'Guarda otra copia cifrada en una carpeta del servidor.']] as $campo => [$titulo, $texto])
+                    @continue($campo === 'automatico' && !app()->isProduction())
                     <section class="space-y-3 p-5">
                         <label class="flex min-h-11 cursor-pointer items-center justify-between gap-4">
                             <span><span class="block text-base font-bold">{{ $titulo }}</span><span class="text-muted">{{ $texto }}</span></span>
@@ -57,7 +63,8 @@
                     <button class="primary-button min-h-11" wire:loading.attr="disabled" @disabled($ocupado)>Guardar cambios</button>
                 </div>
             </form>
-            <section class="rounded-2xl border border-line bg-surface" @if($ocupado) wire:poll.5s @endif>
+            @include('livewire.administracion.configuracion.recuperacion')
+            <section class="rounded-2xl border border-line bg-surface" @if($ocupado && !$historial->contains(fn ($fila) => $fila->operacion === 'restaurar' && in_array($fila->estado, ['pendiente','procesando']))) wire:poll.5s @endif>
                 <div class="flex flex-wrap items-center justify-between gap-2 p-5">
                     <h2 class="font-bold">Historial de respaldos</h2>
                     <span class="text-xs text-muted">Retención de 7 días, 4 semanas y 3 meses</span>
@@ -74,7 +81,7 @@
                             @php($disponible = isset($locales[$fila->archivo]) && $fila->operacion === 'generar')
                             <tr wire:key="respaldo-{{ $fila->id }}">
                                 <td class="whitespace-nowrap px-4 py-3">{{ date('d/m/Y H:i', strtotime($fila->created_at)) }}<div class="text-xs text-muted">{{ ucfirst($fila->origen) }}</div></td>
-                                <td class="px-4 py-3">{{ $fila->operacion === 'generar' ? 'Respaldo' : 'Verificación' }}<div class="text-xs text-muted">{{ $fila->externo ? 'Local + externa' : 'Local' }}</div></td>
+                                <td class="px-4 py-3">{{ match($fila->operacion) { 'generar' => 'Respaldo', 'analizar' => 'Análisis', 'restaurar' => 'Recuperación', default => 'Verificación' } }}<div class="text-xs text-muted">{{ $fila->externo ? 'Local + externa' : 'Local' }}</div></td>
                                 <td class="whitespace-nowrap px-4 py-3 tabular-nums">{{ $fila->bytes ? number_format($fila->bytes/1048576, 2).' MB' : '—' }}</td>
                                 <td class="px-4 py-3">
                                     <span class="rounded-full bg-canvas px-2 py-1 text-xs font-semibold">{{ ucfirst($fila->estado) }}</span>

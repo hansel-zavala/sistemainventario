@@ -150,7 +150,10 @@ Artisan::command('inventario:mantenimiento {tarea : diario, verificar o crecimie
 })->purpose('Respaldar, comprobar una recuperación aislada o registrar el tamaño de las tablas');
 
 Artisan::command('inventario:pendientes', function (GestionRespaldos $gestion, MantenimientoInventario $servicio): int {
-    $resultado = Cache::lock('inventario:mantenimiento:ejecucion', 7200)->get(function () use ($gestion, $servicio): int {
+    if (! app()->isProduction()) {
+        return 0;
+    }
+    $resultado = Cache::lock(GestionRespaldos::BLOQUEO, 7200)->get(function () use ($gestion, $servicio): int {
         $config = $gestion->preparar();
         $ahora = now();
         $externo = config('database.respaldo_externo');
@@ -205,7 +208,10 @@ Artisan::command('inventario:pendientes', function (GestionRespaldos $gestion, M
     return $resultado === false ? 0 : $resultado;
 })->purpose('Ejecutar tareas vencidas del día y la verificación pendiente del mes sin duplicar ejecuciones');
 
-Schedule::command('inventario:pendientes')->everyMinute();
+if (app()->isProduction()) {
+    Schedule::command('inventario:pendientes')->everyMinute()
+        ->before(static fn () => Cache::put(GestionRespaldos::ACTIVIDAD, true, now()->addMinutes(5)));
+}
 Schedule::command('alertas:generar')->everyFifteenMinutes()->withoutOverlapping();
 DevCommands::artisan('schedule:work', 'scheduler');
 

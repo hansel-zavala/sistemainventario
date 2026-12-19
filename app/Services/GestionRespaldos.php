@@ -3,16 +3,58 @@
 namespace App\Services;
 
 use App\Models\Auditoria;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
+use function Illuminate\Support\defer;
+
 final class GestionRespaldos
 {
+    public const BLOQUEO = 'inventario:mantenimiento:ejecucion';
+
+    public const ACTIVIDAD = 'inventario:mantenimiento:ultima_revision';
+
     public const CONFIG = 'configuracion_respaldos';
 
     public const HISTORIAL = 'historial_respaldos';
+
+    public function revisarInterrupciones(): void
+    {
+        Cache::lock(self::BLOQUEO, 7200)->get(function (): void {
+            DB::table(self::HISTORIAL)->where('estado', 'pendiente')->where('created_at', '<', now()->subMinutes(10))
+                ->update(['estado' => 'error', 'error' => 'La solicitud caducó antes de iniciarse. Vuelve a intentarlo.', 'updated_at' => now()]);
+            $this->sincronizar();
+        });
+    }
+
+    public function bajoDemanda(int $id): void
+    {
+        defer(function () use ($id): void {
+            try {
+                Cache::lock(self::BLOQUEO, 7200)->block(10, function () use ($id): void {
+                    if (! DB::table(self::HISTORIAL)->where('id', $id)->where('origen', 'manual')->where('estado', 'pendiente')->exists()) {
+                        return;
+                    }
+                    if (! config('database.connections.backup')) {
+                        app(AccesosMySql::class)->registrarConexiones();
+                    }
+                    if (function_exists('set_time_limit')) {
+                        set_time_limit(7200);
+                    }
+                    $this->preparar();
+                    $this->sincronizar();
+                    $this->ejecutar($id, app(MantenimientoInventario::class));
+                });
+            } catch (Throwable $error) {
+                DB::table(self::HISTORIAL)->where('id', $id)->whereIn('estado', ['pendiente', 'procesando'])
+                    ->update(['estado' => 'error', 'error' => 'No se pudo procesar la solicitud. Vuelve a intentarlo.', 'updated_at' => now()]);
+                app(MantenimientoInventario::class)->fallo('operación manual', $error);
+            }
+        });
+    }
 
     public function configuracion(): object
     {
@@ -85,6 +127,7 @@ final class GestionRespaldos
 
     public function sincronizar(): void
     {
+        app(RecuperacionInventario::class)->limpiar();
         DB::table(self::HISTORIAL)->where('estado', 'procesando')->where('updated_at', '<', now()->subHours(2))
             ->update(['estado' => 'error', 'error' => 'La ejecución fue interrumpida.', 'updated_at' => now()]);
         $nombres = array_keys($this->locales());
@@ -105,6 +148,9 @@ final class GestionRespaldos
         if (! DB::table(self::HISTORIAL)->where('id', $id)->where('estado', 'pendiente')
             ->update(['estado' => 'procesando', 'updated_at' => now()])) {
             return false;
+        }
+        if (in_array($registro->operacion, ['analizar', 'restaurar'], true)) {
+            return app(RecuperacionInventario::class)->procesar($registro, $servicio);
         }
         $generar = $registro->operacion === 'generar';
         try {

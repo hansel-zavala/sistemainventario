@@ -19,6 +19,7 @@ use App\Http\Controllers\PerfilController;
 use App\Http\Controllers\PrestamoDocumentoController;
 use App\Http\Controllers\PrestamosExportController;
 use App\Http\Controllers\RecargasExportController;
+use App\Http\Controllers\RecuperacionController;
 use App\Http\Controllers\ReportesExportController;
 use App\Http\Controllers\SalidasExportController;
 use App\Http\Controllers\ServicioTallerDocumentoController;
@@ -151,6 +152,10 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/administracion/configuracion/respaldos', Respaldos::class)
             ->middleware('role:super_admin,web')->name('administracion.configuracion.respaldos');
+        Route::post('/administracion/configuracion/respaldos/analizar', [RecuperacionController::class, 'analizar'])
+            ->middleware(['role:super_admin,web', 'throttle:4,5'])->name('administracion.configuracion.respaldos.analizar');
+        Route::post('/administracion/configuracion/respaldos/restaurar', [RecuperacionController::class, 'restaurar'])
+            ->middleware(['role:super_admin,web', 'throttle:5,10'])->name('administracion.configuracion.respaldos.restaurar');
         Route::get('/administracion/configuracion/respaldos/{id}/descargar', function (int $id, GestionRespaldos $gestion) {
             abort_unless(auth()->user()?->esSuperadministradorActivo(), 403);
             $nombre = $gestion->archivo($id);

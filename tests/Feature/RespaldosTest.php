@@ -60,7 +60,8 @@ class RespaldosTest extends TestCase
 
     public function test_explora_prueba_y_persiste_la_carpeta_y_los_interruptores(): void
     {
-        Livewire::test(Respaldos::class)->assertSee('Historial de respaldos')
+        $this->app['env'] = 'production';
+        Livewire::test(Respaldos::class)->assertSee('Historial de respaldos')->assertSee('No se detectó actividad')
             ->set('externo', true)->call('guardar')->assertHasErrors('carpeta')
             ->call('explorar')->call('explorar', 0)->call('explorar', 0)->call('elegir')->call('probar')
             ->set('hora', '23:25')->set('correo', 'avisos@example.org')->set('automatico', false)
@@ -89,6 +90,7 @@ class RespaldosTest extends TestCase
 
     public function test_programa_a_la_hora_guardada_una_vez_y_conserva_la_copia_si_falla_el_destino(): void
     {
+        $this->app['env'] = 'production';
         $this->travelTo(now()->setTime(1, 10));
         Livewire::test(Respaldos::class)->set('hora', '01:15')->set('correo', null)
             ->set('externo', true)->call('explorar')->call('explorar', 0)->call('elegir')->call('guardar')->assertHasNoErrors();
@@ -111,6 +113,7 @@ class RespaldosTest extends TestCase
 
     public function test_el_modo_manual_omite_la_hora_automatica(): void
     {
+        $this->app['env'] = 'production';
         $this->travelTo(now()->setTime(2, 30));
         Livewire::test(Respaldos::class)->set('automatico', false)->call('guardar')->assertHasNoErrors();
         $this->artisan('inventario:pendientes')->assertSuccessful();
@@ -119,6 +122,7 @@ class RespaldosTest extends TestCase
 
     public function test_procesa_solicitudes_manuales_sin_duplicar_y_verifica_el_archivo(): void
     {
+        $this->withoutDefer();
         $this->travelTo(now()->setTime(1, 30));
         $ruta = storage_path('app/private/inventario/inventario-20261217-020500-'.str_repeat('a', 24).'.sql.enc');
         $mock = $this->mock(RespaldoInventario::class);
@@ -128,12 +132,10 @@ class RespaldosTest extends TestCase
             return $ruta;
         });
         $mock->shouldReceive('recuperar')->once()->with($ruta, false)->andReturn($ruta);
-        Livewire::test(Respaldos::class)->set('automatico', false)->call('guardar')->call('generar')
-            ->assertSee('Pendiente')->call('generar')->assertHasErrors('operacion');
-        $this->artisan('inventario:pendientes')->assertSuccessful();
+        Livewire::test(Respaldos::class)->assertSee('Modo manual')->assertDontSee('Respaldos automáticos')->call('generar');
+        $this->assertDatabaseHas('historial_respaldos', ['operacion' => 'generar', 'estado' => 'completado']);
         $id = DB::table(GestionRespaldos::HISTORIAL)->value('id');
         Livewire::test(Respaldos::class)->assertSee('Descargar')->call('verificar', $id);
-        $this->artisan('inventario:pendientes')->assertSuccessful();
         $this->assertDatabaseHas('historial_respaldos', ['operacion' => 'verificar', 'estado' => 'completado']);
         $this->assertDatabaseCount('historial_respaldos', 2);
         auth()->logout();
@@ -141,5 +143,20 @@ class RespaldosTest extends TestCase
         $this->get(route('administracion.configuracion.respaldos'))->assertOk();
         $this->get(route('administracion.configuracion.respaldos.descargar', $id))->assertOk()->assertDownload(basename($ruta));
         $this->assertDatabaseHas('auditorias', ['accion' => 'descargar_respaldo']);
+    }
+
+    public function test_en_local_no_se_programan_respaldos_y_se_respetan_los_ajustes_de_produccion(): void
+    {
+        $this->app['env'] = 'local';
+        $this->travelTo(now()->setTime(12, 30));
+        Livewire::test(Respaldos::class)->set('hora', '08:30')->set('automatico', false)->call('guardar');
+        $this->assertDatabaseHas('configuracion_respaldos', ['automatico' => true, 'hora' => '02:05']);
+        $this->artisan('inventario:pendientes')->assertSuccessful();
+        $this->assertDatabaseCount('historial_respaldos', 0);
+        app(GestionRespaldos::class)->solicitar();
+        Livewire::test(Respaldos::class)->call('generar')->assertHasErrors('operacion');
+        $this->travel(11)->minutes();
+        Livewire::test(Respaldos::class)->assertSee('La solicitud caducó');
+        $this->assertDatabaseHas('historial_respaldos', ['estado' => 'error']);
     }
 }

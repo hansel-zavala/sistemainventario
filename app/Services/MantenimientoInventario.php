@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Throwable;
 
@@ -116,7 +117,15 @@ class MantenimientoInventario
         if (! isset($copias[$actual])) {
             throw new RuntimeException('No se encontró la nueva copia para iniciar la rotación.');
         }
+        $protegidos = [];
+        if (realpath($ruta) === realpath(storage_path('app/private/inventario')) && Schema::hasTable(GestionRespaldos::HISTORIAL)) {
+            $protegidos = DB::table(GestionRespaldos::HISTORIAL)->where('origen', 'preventivo')
+                ->where('created_at', '>=', now()->subDays(7))->pluck('archivo')->all();
+        }
         foreach ([$actual => $copias[$actual]] + $copias as $nombre => $fecha) {
+            if (in_array($nombre, $protegidos, true)) {
+                continue;
+            }
             $conservar = false;
             foreach (['Ymd' => 7, 'o-W' => 4, 'Ym' => 3] as $formato => $limite) {
                 $grupo = $fecha->format($formato);

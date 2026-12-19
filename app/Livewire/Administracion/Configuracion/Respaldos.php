@@ -6,6 +6,7 @@ namespace App\Livewire\Administracion\Configuracion;
 
 use App\Services\CarpetasRespaldo;
 use App\Services\GestionRespaldos;
+use App\Services\RecuperacionInventario;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -57,8 +58,11 @@ class Respaldos extends Component
     {
         $this->habilitado = Schema::hasTable(GestionRespaldos::CONFIG) && Schema::hasTable(GestionRespaldos::HISTORIAL);
         if ($this->habilitado) {
+            if (! app()->isProduction()) {
+                $this->gestion->revisarInterrupciones();
+            }
             $config = $this->gestion->configuracion();
-            $this->automatico = (bool) $config->automatico;
+            $this->automatico = app()->isProduction() && (bool) $config->automatico;
             $this->hora = $config->hora;
             $this->externo = (bool) $config->externo;
             $this->carpeta = $config->carpeta ?? '';
@@ -112,7 +116,8 @@ class Respaldos extends Component
                 return;
             }
             DB::table(GestionRespaldos::CONFIG)->where('id', 1)->update([
-                'automatico' => $this->automatico, 'hora' => $this->hora, 'externo' => $this->externo,
+                ...(app()->isProduction() ? ['automatico' => $this->automatico, 'hora' => $this->hora] : []),
+                'externo' => $this->externo,
                 'carpeta' => $this->carpeta ?: null, 'correo' => $this->correo ?: null, 'updated_at' => now(),
             ]);
             $this->gestion->auditar('configurar_respaldos', 1);
@@ -122,7 +127,7 @@ class Respaldos extends Component
 
     public function generar(): void
     {
-        $this->gestion->solicitar();
+        $this->gestion->bajoDemanda($this->gestion->solicitar());
         $this->resetPage();
         $this->aviso = 'Respaldo solicitado. Puedes salir de esta pantalla.';
     }
@@ -130,7 +135,7 @@ class Respaldos extends Component
     public function verificar(int $id): void
     {
         abort_unless($id > 0, 404);
-        $this->gestion->solicitar($id);
+        $this->gestion->bajoDemanda($this->gestion->solicitar($id));
         $this->resetPage();
         $this->aviso = 'Verificación solicitada en una base temporal.';
     }
@@ -152,11 +157,13 @@ class Respaldos extends Component
         }
         $indicadores = [
             'Último respaldo' => $ultimo ? date('d/m/Y H:i', strtotime($ultimo)) : 'Sin registros',
-            'Próxima ejecución' => ! $config->automatico ? 'Manual' : ($proximo->isPast() ? 'Pendiente' : $proximo->format('d/m/Y H:i')),
+            'Próxima ejecución' => ! app()->isProduction() || ! $config->automatico ? 'Manual' : ($proximo->isPast() ? 'Pendiente' : $proximo->format('d/m/Y H:i')),
             'Copias locales' => count($locales),
             'Espacio local' => number_format(array_sum($locales) / 1048576, 2).' MB',
         ];
 
-        return view('livewire.administracion.configuracion.respaldos', compact('historial', 'locales', 'ocupado', 'indicadores', 'config'));
+        $vista = app(RecuperacionInventario::class)->vista(session('recuperacion'), auth()->user());
+
+        return view('livewire.administracion.configuracion.respaldos', compact('historial', 'locales', 'ocupado', 'indicadores', 'config', 'vista'));
     }
 }

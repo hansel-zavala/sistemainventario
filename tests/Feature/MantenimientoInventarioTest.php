@@ -151,6 +151,7 @@ class MantenimientoInventarioTest extends TestCase
 
     public function test_recupera_horarios_perdidos_sin_repetir_tareas_del_dia_o_del_mes(): void
     {
+        $this->app['env'] = 'production';
         config(['database.respaldo_externo' => $this->ruta]);
         $servicio = $this->mock(MantenimientoInventario::class);
         $servicio->shouldReceive('diario')->twice()->andReturn('copia.enc');
@@ -168,6 +169,7 @@ class MantenimientoInventarioTest extends TestCase
 
     public function test_reintenta_un_respaldo_fallido_y_respeta_el_bloqueo_de_otro_programador(): void
     {
+        $this->app['env'] = 'production';
         $this->travelTo(now()->setTime(2, 5));
         $servicio = $this->mock(MantenimientoInventario::class);
         $servicio->shouldReceive('diario')->once()->andThrow(new RuntimeException);

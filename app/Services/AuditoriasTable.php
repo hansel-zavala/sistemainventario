@@ -28,6 +28,7 @@ class AuditoriasTable
     public const COLUMNS = ['fecha' => 'Fecha', 'responsable' => 'Responsable', 'modulo' => 'Módulo', 'registro' => 'Registro', 'accion' => 'Acción'];
 
     public const MODULOS = [
+        'respaldos' => 'Respaldos y recuperación',
         ReportHistory::class => 'Reportes',
         'autenticacion' => 'Autenticación',
         User::class => 'Usuarios',
@@ -57,6 +58,18 @@ class AuditoriasTable
     ];
 
     public const ACCIONES = [
+        'configurar_respaldos' => 'Configuración de respaldos',
+        'generar_respaldo' => 'Generación de respaldo',
+        'verificar_respaldo' => 'Verificación de respaldo',
+        'descargar_respaldo' => 'Descarga de respaldo',
+        'analizar_solicitado' => 'Análisis solicitado',
+        'analisis_completado' => 'Análisis completado',
+        'analizar_fallido' => 'Análisis fallido',
+        'recuperacion_denegada' => 'Recuperación denegada',
+        'restaurar_solicitado' => 'Recuperación solicitada',
+        'respaldo_preventivo' => 'Respaldo preventivo',
+        'restauracion_completada' => 'Recuperación completada',
+        'restaurar_fallido' => 'Recuperación fallida',
         'reporte_generado' => 'Reporte generado',
         'reporte_fallido' => 'Generación fallida',
         'reporte_descargado' => 'Descarga de original',
