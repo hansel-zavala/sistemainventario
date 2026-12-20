@@ -254,7 +254,9 @@ class PaseSalidaTest extends TestCase
             ->assertSeeInOrder(['N.º de hoja', 'Estado del pase', $resultados->first()->folio(), $resultados->last()->folio()])
             ->assertDontSee($emitido->folio())->assertDontSee($otraMarca->folio())->assertDontSee('Epson');
         $csv = $this->get(route('taller.salidas.exportar', [...$params, 'format' => 'csv']))->assertDownload()->streamedContent();
-        $this->assertCount(14, preg_split('/\r?\n/', trim($csv)));
+        $lineas = preg_split('/\r?\n/', trim($csv));
+        $this->assertCount(17, $lineas);
+        $this->assertSame('Municipalidad de La Ceiba', str_getcsv($lineas[1], ',', '"', '')[0]);
         $xlsx = $this->get(route('taller.salidas.exportar', [...$params, 'format' => 'xlsx']))->assertDownload()->streamedContent();
         $this->assertStringStartsWith("PK\x03\x04", $xlsx);
     }

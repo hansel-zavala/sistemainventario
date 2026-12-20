@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Compartido\TableExport;
 use App\Services\Taller\Servicio\ServiciosTallerTable;
 use Illuminate\Contracts\View\View;
@@ -11,7 +12,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ServicioTallerExportController extends Controller
 {
-    public function __invoke(Request $request, ServiciosTallerTable $table, TableExport $export): View|StreamedResponse
+    public function __invoke(Request $request, ServiciosTallerTable $table, TableExport $export, EncabezadoExportacion $encabezado): View|StreamedResponse
     {
         $input = $request->query();
         $filters = $export->validate($input, ServiciosTallerTable::COLUMNS, ServiciosTallerTable::filterRules($input));
@@ -23,6 +24,7 @@ class ServicioTallerExportController extends Controller
             'Hojas de servicio',
             'servicios-taller',
             dateLabel: 'Fecha de entrega',
+            encabezado: $encabezado->leer(),
         );
     }
 }

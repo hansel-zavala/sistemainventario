@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Livewire\Administracion\Configuracion\EncabezadoExportacion as Editor;
+use App\Models\DiagnosticoTaller;
+use App\Models\IngresoTaller;
+use App\Models\PaseSalida;
 use App\Models\User;
 use App\Services\Compartido\EncabezadoExportacion;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -40,6 +43,7 @@ class EncabezadoExportacionTest extends TestCase
             ->assertSee('Movimientos (Entradas, Salidas, Préstamos y Devoluciones)')
             ->assertSee('Catálogos (Categorías, Tipos de equipo, Marcas, Departamentos y Unidades de medida)')
             ->assertSee('e Historial de movimientos.')
+            ->assertSee('y a las hojas individuales que se generen.')
             ->assertDontSee('Preferencias de reportes');
         $this->get(route('administracion.configuracion'))->assertForbidden();
     }
@@ -95,6 +99,19 @@ class EncabezadoExportacionTest extends TestCase
         $this->get(route('historial.movimientos.exportar', ['columns' => ['detalle'], 'format' => 'print']))
             ->assertOk()->assertSeeInOrder(['Departamento actualizado', 'Historial de movimientos'])
             ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
+
+        $ingreso = IngresoTaller::factory()->emitido()->create();
+        $diagnostico = DiagnosticoTaller::factory()->create();
+        $pase = PaseSalida::factory()->create();
+        foreach ([
+            'taller.ingresos.imprimir' => $ingreso->id,
+            'taller.servicio.imprimir' => $diagnostico->servicio_id,
+            'taller.diagnostico.imprimir' => $diagnostico->servicio_id,
+            'taller.salidas.imprimir' => $pase->id,
+        ] as $ruta => $id) {
+            $this->get(route($ruta, $id))->assertOk()->assertSee('Departamento actualizado')
+                ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
+        }
     }
 
     private function login(User $usuario): void

@@ -132,8 +132,10 @@ class DiagnosticoTallerTest extends TestCase
             ->assertDontSee($fueraDeFecha->folio())->assertDontSee($fueraDeBusqueda->folio())
             ->assertDontSee($servicios->first()->folio())->assertDontSee('Brother');
         $csv = $this->get(route($route, [...$params, 'format' => 'csv']))->assertDownload()->streamedContent();
-        $this->assertStringStartsWith("\xEF\xBB\xBF\"N.º de hoja\",Diagnóstico", $csv);
-        $this->assertCount(14, preg_split('/\r?\n/', trim($csv)));
+        $lineas = preg_split('/\r?\n/', trim($csv));
+        $this->assertCount(17, $lineas);
+        $this->assertSame('Municipalidad de La Ceiba', str_getcsv($lineas[1], ',', '"', '')[0]);
+        $this->assertStringStartsWith('"N.º de hoja",Diagnóstico', $lineas[3]);
 
         $xlsx = $this->get(route($route, [...$params, 'format' => 'xlsx']))->assertDownload()->streamedContent();
         $this->assertStringStartsWith("PK\x03\x04", $xlsx);

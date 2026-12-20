@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Compartido\TableExport;
 use App\Services\Taller\Diagnostico\DiagnosticosTallerTable;
 use Illuminate\Contracts\View\View;
@@ -11,7 +12,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DiagnosticosTallerExportController extends Controller
 {
-    public function __invoke(Request $request, DiagnosticosTallerTable $table, TableExport $export): View|StreamedResponse
+    public function __invoke(Request $request, DiagnosticosTallerTable $table, TableExport $export, EncabezadoExportacion $encabezado): View|StreamedResponse
     {
         $input = $request->query();
         $filters = $export->validate($input, DiagnosticosTallerTable::COLUMNS, DiagnosticosTallerTable::filterRules($input));
@@ -23,6 +24,7 @@ class DiagnosticosTallerExportController extends Controller
             'Diagnósticos de Taller',
             'diagnosticos-taller',
             dateLabel: 'Fecha de entrega',
+            encabezado: $encabezado->leer(),
         );
     }
 }

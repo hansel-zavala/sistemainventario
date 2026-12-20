@@ -236,8 +236,10 @@ class IngresosTallerTest extends TestCase
             ->assertDontSee($fueraDelRango->folio)->assertDontSee('Impresora de taller');
         $csv = $this->get(route('taller.ingresos.exportar', [...$params, 'format' => 'csv']))
             ->assertOk()->assertDownload()->streamedContent();
-        $this->assertStringStartsWith("\xEF\xBB\xBFFolio,Estado", $csv);
-        $this->assertCount(14, preg_split('/\r?\n/', trim($csv)));
+        $lineas = preg_split('/\r?\n/', trim($csv));
+        $this->assertCount(17, $lineas);
+        $this->assertSame('Municipalidad de La Ceiba', str_getcsv($lineas[1], ',', '"', '')[0]);
+        $this->assertStringStartsWith('Folio,Estado', $lineas[3]);
         $xlsx = $this->get(route('taller.ingresos.exportar', [...$params, 'format' => 'xlsx']))
             ->assertOk()->assertDownload()->streamedContent();
         $this->assertStringStartsWith("PK\x03\x04", $xlsx);

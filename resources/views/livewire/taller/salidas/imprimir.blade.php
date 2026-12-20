@@ -48,12 +48,7 @@
     </nav>
 
     <header>
-        <img src="{{ asset('image/LogoLaCeibaPNG.webp') }}" alt="Escudo de La Ceiba" width="56" height="60">
-        <div class="institucion">
-            <strong>Departamento de Informática</strong><br>
-            Municipalidad de La Ceiba<br>
-            informatica@alcaldialaceiba.hn
-        </div>
+        <x-encabezado-institucional :encabezado="$encabezado" :ancho-logo="56" :alto-logo="60" class="institucion" />
         <div class="folio">Folio {{ $pase->folio() }}</div>
     </header>
 

@@ -400,7 +400,9 @@ class ServicioTallerTest extends TestCase
         $this->get(route('taller.servicio.exportar', [...$params, 'format' => 'print']))->assertOk()
             ->assertSeeInOrder(['Persona 13', 'Persona 01'])->assertDontSee('Persona fuera del filtro')->assertDontSee('Ana Ruiz');
         $csv = $this->get(route('taller.servicio.exportar', [...$params, 'format' => 'csv']))->assertDownload()->streamedContent();
-        $this->assertCount(14, preg_split('/\r?\n/', trim($csv)));
+        $lineas = preg_split('/\r?\n/', trim($csv));
+        $this->assertCount(17, $lineas);
+        $this->assertSame('Municipalidad de La Ceiba', str_getcsv($lineas[1], ',', '"', '')[0]);
         $xlsx = $this->get(route('taller.servicio.exportar', [...$params, 'format' => 'xlsx']))->assertDownload()->streamedContent();
         $this->assertStringStartsWith("PK\x03\x04", $xlsx);
         $this->getJson(route('taller.servicio.exportar', [...$params, 'sortColumn' => 'token']))

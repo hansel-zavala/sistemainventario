@@ -52,7 +52,7 @@
                     <p id="encabezado-alcance" class="max-w-prose text-sm text-muted">
                         Al guardar, el encabezado se actualizará en las próximas exportaciones de Inventario (Equipos tecnológicos, Herramientas, Insumos, Tinta y Recargas de tinta),
                         Movimientos (Entradas, Salidas, Préstamos y Devoluciones), Catálogos (Categorías, Tipos de equipo, Marcas, Departamentos y Unidades de medida)
-                        e Historial de movimientos.
+                        e Historial de movimientos. En Taller, también se aplicará a las exportaciones de Atención, Ingresos, Servicio, Diagnóstico y Pases de salida, y a las hojas individuales que se generen.
                     </p>
                     <button type="submit" class="primary-button rounded-full" wire:loading.attr="disabled" wire:target="logo,guardar">
                         <x-icon name="save" class="size-4" />

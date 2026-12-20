@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Compartido\TableExport;
 use App\Services\Taller\Ingresos\IngresosTallerTable;
 use Illuminate\Contracts\View\View;
@@ -11,7 +12,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IngresosTallerExportController extends Controller
 {
-    public function __invoke(Request $request, IngresosTallerTable $table, TableExport $export): View|StreamedResponse
+    public function __invoke(Request $request, IngresosTallerTable $table, TableExport $export, EncabezadoExportacion $encabezado): View|StreamedResponse
     {
         $input = $request->query();
         $enAtencion = $request->routeIs('taller.atencion.exportar');
@@ -25,6 +26,7 @@ class IngresosTallerExportController extends Controller
             $enAtencion ? 'Atención de Taller' : 'Ingresos de Taller',
             $enAtencion ? 'atencion-taller' : 'ingresos-taller',
             dateLabel: 'Fecha de ingreso',
+            encabezado: $encabezado->leer(),
         );
     }
 }
