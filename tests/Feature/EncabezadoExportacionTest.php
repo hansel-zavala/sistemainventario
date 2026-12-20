@@ -39,6 +39,7 @@ class EncabezadoExportacionTest extends TestCase
             ->assertSee('próximas exportaciones de Inventario')
             ->assertSee('Movimientos (Entradas, Salidas, Préstamos y Devoluciones)')
             ->assertSee('Catálogos (Categorías, Tipos de equipo, Marcas, Departamentos y Unidades de medida)')
+            ->assertSee('e Historial de movimientos.')
             ->assertDontSee('Preferencias de reportes');
         $this->get(route('administracion.configuracion'))->assertForbidden();
     }
@@ -90,6 +91,9 @@ class EncabezadoExportacionTest extends TestCase
             ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
         $this->get(route('catalogos.categorias.exportar', ['columns' => ['nombre'], 'format' => 'print']))
             ->assertOk()->assertSeeInOrder(['Departamento actualizado', 'Categorías'])
+            ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
+        $this->get(route('historial.movimientos.exportar', ['columns' => ['detalle'], 'format' => 'print']))
+            ->assertOk()->assertSeeInOrder(['Departamento actualizado', 'Historial de movimientos'])
             ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
     }
 

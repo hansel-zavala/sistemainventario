@@ -118,9 +118,13 @@ class HistorialMovimientosTableTest extends TestCase
             'filtroResponsable' => $user->id, 'desde' => '2026-11-01', 'hasta' => '2026-11-11', 'orden' => 'antiguos',
             'columns' => ['detalle', 'responsable', 'anterior', 'posterior']];
         $this->get(route('historial.movimientos.exportar', [...$params, 'format' => 'print']))->assertOk()
-            ->assertSeeInOrder(['Entrega 01', 'Entrega 11'])->assertSee('Fecha del movimiento: 2026-11-01');
+            ->assertSeeInOrder(['Municipalidad de La Ceiba', 'Historial de movimientos', 'Entrega 01', 'Entrega 11'])
+            ->assertSee('Fecha del movimiento: 2026-11-01');
         $csv = $this->get(route('historial.movimientos.exportar', [...$params, 'format' => 'csv']))->assertOk()->streamedContent();
-        $this->assertCount(12, preg_split('/\r?\n/', trim($csv)));
+        $lines = preg_split('/\r?\n/', trim($csv));
+        $this->assertCount(15, $lines);
+        $this->assertSame('Municipalidad de La Ceiba', str_getcsv($lines[1], ',', '"', '')[0]);
+        $this->assertSame(['Responsable', 'Existencia anterior', 'Existencia posterior', 'Detalles'], str_getcsv($lines[3], ',', '"', ''));
         $xlsx = $this->get(route('historial.movimientos.exportar', [...$params, 'format' => 'xlsx']))->assertOk()->assertDownload()->streamedContent();
         $this->assertStringStartsWith("PK\x03\x04", $xlsx);
     }

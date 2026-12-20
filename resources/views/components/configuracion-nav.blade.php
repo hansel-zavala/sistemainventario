@@ -12,12 +12,12 @@
     if (! $personal && $administracion && auth()->user()->can('reportes.ver')) {
         $opciones['preferencias-reportes'] = ['Preferencias de reportes', 'chart-column', route('administracion.configuracion.preferencias-reportes')];
     }
+    if (! $personal && auth()->user()->puedeGestionarPermisosIndividuales()) {
+        $opciones['individuales'] = ['Permisos individuales', 'key', route('administracion.configuracion.individuales')];
+    }
     if (! $personal && auth()->user()->esSuperadministradorActivo()) {
         $opciones['roles'] = ['Roles y permisos', 'shield', route('administracion.configuracion.roles')];
         $opciones['respaldos'] = ['Respaldos', 'database', route('administracion.configuracion.respaldos')];
-    }
-    if (! $personal && auth()->user()->puedeGestionarPermisosIndividuales()) {
-        $opciones['individuales'] = ['Permisos individuales', 'key', route('administracion.configuracion.individuales')];
     }
 @endphp
 
