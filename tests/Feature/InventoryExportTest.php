@@ -216,6 +216,7 @@ class InventoryExportTest extends TestCase
         }
 
         $prefix = in_array($module, ['categorias', 'tipos-equipo', 'marcas', 'departamentos', 'unidades-medida'], true) ? 'catalogos' : 'inventario';
+        $offset = $prefix === 'inventario' ? 3 : 0;
         $route = $prefix.'.'.$module.'.exportar';
         $response = $this->get(route($route, [
             'format' => $format, 'columns' => [$nameColumn], 'buscar' => 'MATCH',
@@ -232,12 +233,12 @@ class InventoryExportTest extends TestCase
         } elseif ($format === 'csv') {
             $content = $response->streamedContent();
             $lines = explode("\n", trim($content));
-            $this->assertCount(13, $lines);
-            $this->assertSame('MATCH-11', trim($lines[1]));
-            $this->assertSame('MATCH-00', trim($lines[12]));
+            $this->assertCount(13 + $offset, $lines);
+            $this->assertSame('MATCH-11', trim($lines[1 + $offset]));
+            $this->assertSame('MATCH-00', trim($lines[12 + $offset]));
         } else {
             $rows = $this->readXlsx($response->streamedContent());
-            $this->assertCount(13, $rows);
+            $this->assertCount(13 + $offset, $rows);
             $header = match ($module) {
                 'herramientas' => 'Herramienta',
                 'insumos' => 'Insumo',
@@ -248,9 +249,9 @@ class InventoryExportTest extends TestCase
                 'departamentos' => 'Departamento',
                 'unidades-medida' => 'Singular',
             };
-            $this->assertSame([$header], $rows[0]);
-            $this->assertSame(['MATCH-11'], $rows[1]);
-            $this->assertSame(['MATCH-00'], $rows[12]);
+            $this->assertSame([$header], $rows[$offset]);
+            $this->assertSame(['MATCH-11'], $rows[1 + $offset]);
+            $this->assertSame(['MATCH-00'], $rows[12 + $offset]);
         }
     }
 
@@ -697,7 +698,7 @@ class InventoryExportTest extends TestCase
         $csv = $this->get(route('inventario.'.$module.'.exportar', [...$params, 'format' => 'csv']))->streamedContent();
         $this->assertStringContainsString("'=1+1", $csv);
         $rows = $this->readXlsx($this->get(route('inventario.'.$module.'.exportar', [...$params, 'format' => 'xlsx']))->streamedContent());
-        $this->assertSame('=1+1', $rows[1][0]);
+        $this->assertSame('=1+1', $rows[4][0]);
     }
 
     public function test_tool_codes_retain_leading_zeroes_and_units_and_stock_alerts_are_exported(): void
@@ -709,7 +710,7 @@ class InventoryExportTest extends TestCase
         $item->unidadMedida->update(['nombre_singular' => 'caja', 'nombre_plural' => 'cajas']);
 
         $rows = $this->readXlsx($this->get(route('inventario.herramientas.exportar', ['columns' => ['codigo_interno', 'cantidad_actual'], 'format' => 'xlsx']))->streamedContent());
-        $this->assertSame(['000012', '1 unidad / Stock bajo'], $rows[1]);
+        $this->assertSame(['000012', '1 unidad / Stock bajo'], $rows[4]);
         $this->get(route('inventario.insumos.exportar', ['columns' => ['cantidad_actual', 'stock_minimo', 'marca'], 'format' => 'print']))
             ->assertOk()->assertSee('1 caja / Stock bajo')->assertSee('2 cajas')->assertSee('—');
     }

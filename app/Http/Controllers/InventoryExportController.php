@@ -8,6 +8,7 @@ use App\Services\Catalogos\DepartamentosTable;
 use App\Services\Catalogos\MarcasTable;
 use App\Services\Catalogos\TiposEquipoTable;
 use App\Services\Catalogos\UnidadesMedidaTable;
+use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Compartido\TableExport;
 use App\Services\Inventario\Herramientas\HerramientasTable;
 use App\Services\Inventario\Insumos\InsumosTable;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InventoryExportController extends Controller
 {
-    public function __invoke(Request $request, TableExport $export, string $module): View|StreamedResponse
+    public function __invoke(Request $request, TableExport $export, EncabezadoExportacion $encabezado, string $module): View|StreamedResponse
     {
         abort_unless($request->user()?->activo, 403);
         [$table, $title] = match ($module) {
@@ -38,6 +39,7 @@ class InventoryExportController extends Controller
         return $export->response(
             $table->query($filters), $table::COLUMNS, $filters, $table::row(...),
             $title, $module,
+            encabezado: in_array($module, ['herramientas', 'insumos', 'tintas'], true) ? $encabezado->leer() : null,
         );
     }
 }

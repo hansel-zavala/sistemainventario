@@ -25,6 +25,7 @@ use App\Http\Controllers\SalidasExportController;
 use App\Http\Controllers\ServicioTallerDocumentoController;
 use App\Http\Controllers\ServicioTallerExportController;
 use App\Livewire\Administracion\Auditorias\Index as AuditoriasIndex;
+use App\Livewire\Administracion\Configuracion\EncabezadoExportacion;
 use App\Livewire\Administracion\Configuracion\Individuales;
 use App\Livewire\Administracion\Configuracion\Respaldos;
 use App\Livewire\Administracion\Configuracion\Roles;
@@ -129,6 +130,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/dashboard', DashboardController::class)->can('dashboard.ver')->name('dashboard');
+
+    Route::get('/administracion/configuracion/encabezado-de-exportacion', EncabezadoExportacion::class)
+        ->can(App\Services\Compartido\EncabezadoExportacion::PERMISO)->name('administracion.configuracion.encabezado-exportacion');
 
     Route::middleware('role:Administrador|super_admin,web')->group(function () {
 

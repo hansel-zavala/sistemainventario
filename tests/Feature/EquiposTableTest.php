@@ -295,13 +295,14 @@ class EquiposTableTest extends TestCase
             $this->assertStringContainsString('MATCH-00', $content);
             $this->assertStringContainsString('MATCH-11', $content);
             $this->assertStringNotContainsString('OUTSIDE', $content);
-            $this->assertCount(13, array_filter(explode("\n", trim($content))));
+            $this->assertCount(16, array_filter(explode("\n", trim($content))));
         } else {
             $rows = $this->readXlsx($response->streamedContent());
-            $this->assertCount(13, $rows);
-            $this->assertSame(['Inventario'], $rows[0]);
-            $this->assertSame(['MATCH-00'], $rows[1]);
-            $this->assertSame(['MATCH-11'], $rows[12]);
+            $this->assertCount(16, $rows);
+            $this->assertSame(['', 'Departamento de Informática'], $rows[0]);
+            $this->assertSame(['Inventario'], $rows[3]);
+            $this->assertSame(['MATCH-00'], $rows[4]);
+            $this->assertSame(['MATCH-11'], $rows[15]);
         }
     }
 
@@ -316,7 +317,7 @@ class EquiposTableTest extends TestCase
         $csv = $this->get(route('inventario.equipos.exportar', [...$params, 'format' => 'csv']))->streamedContent();
         $this->assertStringContainsString("'=1+1", $csv);
         $rows = $this->readXlsx($this->get(route('inventario.equipos.exportar', [...$params, 'format' => 'xlsx']))->streamedContent());
-        $this->assertSame('=1+1', $rows[1][0]);
+        $this->assertSame('=1+1', $rows[4][0]);
     }
 
     #[TestWith([['desde' => '2026-02-01', 'hasta' => '2026-01-01'], 'hasta'])]

@@ -56,7 +56,7 @@ class RecargasTableTest extends TestCase
         $this->get(route('inventario.tintas.recargas.exportar', [...$params, 'format' => 'print']))->assertOk()
             ->assertSeeInOrder(['Recarga del día 01', 'Recarga del día 11'])->assertSee('Referencia cian');
         $csv = $this->get(route('inventario.tintas.recargas.exportar', [...$params, 'format' => 'csv']))->assertOk()->streamedContent();
-        $this->assertCount(23, preg_split('/\r?\n/', trim($csv)));
+        $this->assertCount(26, preg_split('/\r?\n/', trim($csv)));
         $xlsx = $this->get(route('inventario.tintas.recargas.exportar', [...$params, 'format' => 'xlsx']))->assertOk()->assertDownload()->streamedContent();
         $this->assertStringStartsWith("PK\x03\x04", $xlsx);
         $this->getJson(route('inventario.tintas.recargas.exportar', [...$params, 'desde' => '2026-11-12']))

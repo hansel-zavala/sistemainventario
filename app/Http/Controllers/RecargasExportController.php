@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Compartido\TableExport;
 use App\Services\Inventario\Tintas\RecargasTable;
 use Illuminate\Contracts\View\View;
@@ -11,7 +12,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RecargasExportController extends Controller
 {
-    public function __invoke(Request $request, RecargasTable $table, TableExport $export): View|StreamedResponse
+    public function __invoke(Request $request, RecargasTable $table, TableExport $export, EncabezadoExportacion $encabezado): View|StreamedResponse
     {
         abort_unless($request->user()?->activo, 403);
 
@@ -20,6 +21,6 @@ class RecargasExportController extends Controller
 
         return $export->respondWithRows(RecargasTable::COLUMNS, $filters,
             fn (array $columns): LazyCollection => $table->exportRows($filters, $columns),
-            'Recargas de tinta', 'recargas-tinta', dateLabel: 'Fecha de recarga');
+            'Recargas de tinta', 'recargas-tinta', dateLabel: 'Fecha de recarga', encabezado: $encabezado->leer());
     }
 }

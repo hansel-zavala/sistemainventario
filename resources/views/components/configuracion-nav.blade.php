@@ -1,10 +1,15 @@
 @props(['personal' => false, 'actual' => 'apariencia'])
 
 @php
-    $opciones = [
-        'apariencia' => ['Apariencia', 'palette', $actual === 'apariencia' ? '#apariencia' : route('administracion.configuracion')],
-    ];
-    if (! $personal && auth()->user()->can('reportes.ver')) {
+    $administracion = auth()->user()->puedeAdministrarSistema();
+    $opciones = [];
+    if ($personal || $administracion) {
+        $opciones['apariencia'] = ['Apariencia', 'palette', $actual === 'apariencia' ? '#apariencia' : route('administracion.configuracion')];
+    }
+    if (! $personal && auth()->user()->can(\App\Services\Compartido\EncabezadoExportacion::PERMISO)) {
+        $opciones['encabezado-exportacion'] = ['Encabezado de exportación', 'settings', route('administracion.configuracion.encabezado-exportacion')];
+    }
+    if (! $personal && $administracion && auth()->user()->can('reportes.ver')) {
         $opciones['preferencias-reportes'] = ['Preferencias de reportes', 'chart-column', route('administracion.configuracion.preferencias-reportes')];
     }
     if (! $personal && auth()->user()->esSuperadministradorActivo()) {

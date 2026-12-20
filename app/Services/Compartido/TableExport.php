@@ -11,6 +11,7 @@ use Illuminate\Validation\Rule;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TableExport
@@ -43,15 +44,19 @@ class TableExport
      * @param  array<string, string>  $labels
      * @param  array<string, mixed>  $filters
      * @param  callable(Model, array<int, string>): array<int, string>  $row
+     * @param  array{lineas: list<string>, logo: string, mime: string}|null  $encabezado
      */
-    public function response(Builder $query, array $labels, array $filters, callable $row, string $title, string $filename, string $emptyMessage = 'No se encontraron registros con estos filtros.'): View|StreamedResponse
+    public function response(Builder $query, array $labels, array $filters, callable $row, string $title, string $filename, string $emptyMessage = 'No se encontraron registros con estos filtros.', ?array $encabezado = null): View|StreamedResponse
     {
         return $this->respondWithRows($labels, $filters, fn (array $columns): LazyCollection => $query->lazy(500)
-            ->map(fn ($item): array => $row($item, $columns)), $title, $filename, $emptyMessage);
+            ->map(fn ($item): array => $row($item, $columns)), $title, $filename, $emptyMessage, encabezado: $encabezado);
     }
 
-    /** @param callable(list<string>): LazyCollection<int, list<string>> $makeRows */
-    public function respondWithRows(array $labels, array $filters, callable $makeRows, string $title, string $filename, string $emptyMessage = 'No se encontraron registros con estos filtros.', string $dateLabel = 'Fecha de registro'): View|StreamedResponse
+    /**
+     * @param  callable(list<string>): LazyCollection<int, list<string>>  $makeRows
+     * @param  array{lineas: list<string>, logo: string, mime: string}|null  $encabezado
+     */
+    public function respondWithRows(array $labels, array $filters, callable $makeRows, string $title, string $filename, string $emptyMessage = 'No se encontraron registros con estos filtros.', string $dateLabel = 'Fecha de registro', ?array $encabezado = null): View|StreamedResponse
     {
         $columns = array_values(array_intersect(array_keys($labels), $filters['columns']));
         $headers = array_map(fn (string $column): string => $labels[$column], $columns);
@@ -66,21 +71,16 @@ class TableExport
                 'desde' => $filters['desde'] ?? null,
                 'hasta' => $filters['hasta'] ?? null,
                 'dateLabel' => $dateLabel,
+                'encabezado' => $encabezado === null ? null : [
+                    'imagen' => EncabezadoExportacion::imagen($encabezado),
+                    'lineas' => $encabezado['lineas'],
+                ],
             ]);
         }
 
-        return response()->streamDownload(function () use ($format, $makeRows, $headers, $columns): void {
+        return response()->streamDownload(function () use ($format, $makeRows, $headers, $columns, $encabezado): void {
             if ($format === 'xlsx') {
-                $writer = new Writer;
-                $writer->openToFile('php://output');
-                try {
-                    $writer->addRow(new Row(array_map(fn (string $value): StringCell => new StringCell($value, null), $headers)));
-                    foreach ($makeRows($columns) as $row) {
-                        $writer->addRow(new Row(array_map(fn (string $value): StringCell => new StringCell($value, null), $row)));
-                    }
-                } finally {
-                    $writer->close();
-                }
+                $this->escribirXlsx($headers, $makeRows($columns), $encabezado);
 
                 return;
             }
@@ -88,13 +88,12 @@ class TableExport
             $output = fopen('php://output', 'wb');
             try {
                 fwrite($output, "\xEF\xBB\xBF");
+                foreach ($encabezado['lineas'] ?? [] as $linea) {
+                    fputcsv($output, array_pad($this->protegerCsv([$linea]), count($headers), ''), ',', '"', '');
+                }
                 fputcsv($output, $headers, ',', '"', '');
                 foreach ($makeRows($columns) as $row) {
-                    $values = array_map(
-                        fn (string $value): string => preg_match('/^[\s\x00-\x1f]*[=+@-]/u', $value) ? "'".$value : $value,
-                        $row,
-                    );
-                    fputcsv($output, $values, ',', '"', '');
+                    fputcsv($output, $this->protegerCsv($row), ',', '"', '');
                 }
             } finally {
                 fclose($output);
@@ -103,5 +102,64 @@ class TableExport
             'Content-Type' => $format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=UTF-8',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @param  iterable<list<string>>  $rows
+     * @param  array{lineas: list<string>, logo: string, mime: string}|null  $encabezado
+     */
+    private function escribirXlsx(array $headers, iterable $rows, ?array $encabezado): void
+    {
+        $archivo = $encabezado === null ? 'php://output' : tempnam(sys_get_temp_dir(), 'inventario-xlsx-');
+        if ($archivo === false) {
+            throw new RuntimeException('No se pudo preparar la exportación de Excel.');
+        }
+
+        try {
+            $writer = new Writer;
+            $writer->openToFile($archivo);
+            try {
+                if ($encabezado !== null) {
+                    $altura = max(16, 42 / count($encabezado['lineas']));
+                    foreach ($encabezado['lineas'] as $linea) {
+                        $writer->addRow($this->filaXlsx(['', $linea])->setHeight($altura));
+                    }
+                }
+                $writer->addRow($this->filaXlsx($headers));
+                foreach ($rows as $row) {
+                    $writer->addRow($this->filaXlsx($row));
+                }
+            } finally {
+                $writer->close();
+            }
+
+            if ($encabezado !== null) {
+                app(LogoExportacionXlsx::class)->insertar($archivo, $encabezado);
+                readfile($archivo);
+            }
+        } finally {
+            if ($encabezado !== null) {
+                unlink($archivo);
+            }
+        }
+    }
+
+    /** @param list<string> $values */
+    private function filaXlsx(array $values): Row
+    {
+        return new Row(array_map(fn (string $value): StringCell => new StringCell($value, null), $values));
+    }
+
+    /**
+     * @param  list<string>  $values
+     * @return list<string>
+     */
+    private function protegerCsv(array $values): array
+    {
+        return array_map(
+            fn (string $value): string => preg_match('/^[\s\x00-\x1f]*[=+@-]/u', $value) ? "'".$value : $value,
+            $values,
+        );
     }
 }

@@ -45,6 +45,10 @@
             ['administracion.auditorias', 'Auditoría del sistema', 'audit', 'permiso' => 'auditoria.ver'],
             ['administracion.configuracion', 'Configuración', 'settings', 'administracion.configuracion*'],
         ]];
+    } elseif (auth()->user()->can(\App\Services\Compartido\EncabezadoExportacion::PERMISO)) {
+        $navigation[] = ['label' => 'Administración', 'icon' => 'shield', 'items' => [
+            ['administracion.configuracion.encabezado-exportacion', 'Configuración', 'settings'],
+        ]];
     }
 
     foreach ($navigation as $index => $grupo) {
