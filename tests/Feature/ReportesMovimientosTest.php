@@ -148,9 +148,9 @@ class ReportesMovimientosTest extends TestCase
                 }
                 break;
             }
-            $this->assertCount(2, $filas);
-            $this->assertInstanceOf(\DateTimeInterface::class, $filas[1][1]);
-            $this->assertSame([0.25, 0.3, 0.55], array_slice($filas[1], 7, 3));
+            $this->assertCount(5, $filas);
+            $this->assertInstanceOf(\DateTimeInterface::class, $filas[4][1]);
+            $this->assertSame([0.25, 0.3, 0.55], array_slice($filas[4], 7, 3));
         } finally {
             $lector->close();
             unlink($archivo);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reportes;
 
+use App\Services\Compartido\LogoExportacionXlsx;
 use DateTimeImmutable;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Cell\DateTimeCell;
@@ -20,17 +21,24 @@ final class ExportarExcel
     /**
      * @param  iterable<array<string, string|int|float|null>>  $filas
      * @param  array<string, string|int>  $datos
+     * @param  array{lineas: list<string>, logo: string, mime: string}  $encabezadoInstitucional
      */
-    public function generar(string $destino, Reporte $reporte, iterable $filas, array $datos, array $opciones, array $grupos): void
+    public function generar(string $destino, Reporte $reporte, iterable $filas, array $datos, array $opciones, array $grupos, array $encabezadoInstitucional): void
     {
         $writer = new Writer;
         $writer->openToFile($destino);
         try {
             $encabezado = (new Style)->setFontBold()->setBackgroundColor('DCEAF8');
             $columnas = $opciones['columnas'];
+            $lineas = $encabezadoInstitucional['lineas'];
+            $altura = max(16, 42 / count($lineas));
+            foreach ($lineas as $linea) {
+                $writer->addRow((new Row([new StringCell('', null), new StringCell($linea, null)]))->setHeight($altura));
+            }
+            $filaColumnas = count($lineas) + 1;
             if ($opciones['detalle']) {
                 $hoja = $writer->getCurrentSheet()->setName('Detalle');
-                $hoja->setSheetView((new SheetView)->setFreezeRow(2));
+                $hoja->setSheetView((new SheetView)->setFreezeRow($filaColumnas + 1));
                 foreach (array_values($columnas) as $indice => $titulo) {
                     $hoja->setColumnWidth(max(24, mb_strlen($titulo) + 5), $indice + 1);
                 }
@@ -44,11 +52,11 @@ final class ExportarExcel
                     $writer->addRow(new Row($celdas));
                     $total++;
                 }
-                $hoja->setAutoFilter(new AutoFilter(0, 1, count($columnas) - 1, $total + 1));
+                $hoja->setAutoFilter(new AutoFilter(0, $filaColumnas, count($columnas) - 1, $total + $filaColumnas));
             }
             if ($opciones['resumen']) {
                 $agrupacion = ($opciones['detalle'] ? $writer->addNewSheetAndMakeItCurrent() : $writer->getCurrentSheet())->setName('Resumen');
-                $agrupacion->setSheetView((new SheetView)->setFreezeRow(2));
+                $agrupacion->setSheetView((new SheetView)->setFreezeRow($opciones['detalle'] ? 2 : $filaColumnas + 1));
                 $agrupacion->setColumnWidthForRange(38, 1, 3);
                 $writer->addRow(new Row([new StringCell($reporte->columnas[$opciones['grupo']], $encabezado), new StringCell('Registros', $encabezado), new StringCell('Participación', $encabezado)]));
                 $suma = array_sum($grupos);
@@ -61,8 +69,6 @@ final class ExportarExcel
             $resumen->setColumnWidth(30, 1);
             $resumen->setColumnWidth(62, 2);
             foreach ([
-                'Institución' => 'Municipalidad de La Ceiba',
-                'Departamento' => 'Departamento de Informática',
                 'Sistema' => 'Sistema de Inventario',
                 'Reporte' => $reporte->nombre,
                 ...$datos,
@@ -72,6 +78,8 @@ final class ExportarExcel
         } finally {
             $writer->close();
         }
+
+        app(LogoExportacionXlsx::class)->insertar($destino, $encabezadoInstitucional);
     }
 
     private function celda(string $clave, string|int|float|null $valor): Cell

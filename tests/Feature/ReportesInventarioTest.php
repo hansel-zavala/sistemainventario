@@ -143,7 +143,7 @@ class ReportesInventarioTest extends TestCase
         $this->iniciarSesion();
         Tinta::factory()->create(['nombre' => '001', 'botellas_completas' => 2, 'porcentaje_botella_abierta' => 25]);
         $respuesta = $this->get(route('reportes.exportar', ['inventario.tintas', 'excel']))->assertDownload();
-        $detalle = $this->leerExcel($respuesta->streamedContent())['Detalle'][1];
+        $detalle = $this->leerExcel($respuesta->streamedContent())['Detalle'][4];
         $this->assertSame('001', $detalle[0]);
         $this->assertSame(0.25, $detalle[4]);
         $this->assertSame(2.25, $detalle[5]);
@@ -175,10 +175,11 @@ class ReportesInventarioTest extends TestCase
             ->assertOk()->assertSee('Municipalidad de La Ceiba')->assertSee('000004')->assertDontSee('NO-INCLUIR');
         $respuesta = $this->get(route('reportes.exportar', ['inventario.equipos', 'excel', 'filtros' => $filtros]))->assertDownload();
         $hojas = $this->leerExcel($respuesta->streamedContent());
-        $this->assertCount(17, $hojas['Detalle']);
-        $this->assertSame('000004', $hojas['Detalle'][16][0]);
-        $this->assertSame('=1+1', $hojas['Detalle'][16][4]);
-        $this->assertSame('000007', $hojas['Detalle'][16][5]);
+        $this->assertCount(20, $hojas['Detalle']);
+        $this->assertSame(['', 'Municipalidad de La Ceiba'], $hojas['Detalle'][1]);
+        $this->assertSame('000004', $hojas['Detalle'][19][0]);
+        $this->assertSame('=1+1', $hojas['Detalle'][19][4]);
+        $this->assertSame('000007', $hojas['Detalle'][19][5]);
         $this->assertContains(['Total de registros', 16], $hojas['Información']);
     }
 

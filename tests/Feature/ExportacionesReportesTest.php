@@ -12,11 +12,14 @@ use App\Models\Auditoria;
 use App\Models\Equipo;
 use App\Models\ReportHistory;
 use App\Models\User;
+use App\Services\Compartido\EncabezadoExportacion;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
+use ZipArchive;
 
 class ExportacionesReportesTest extends TestCase
 {
@@ -48,9 +51,14 @@ class ExportacionesReportesTest extends TestCase
         $this->iniciarSesion();
         Storage::fake('local');
         Equipo::factory()->create();
+        $logo = UploadedFile::fake()->image('logo-reportes.png', 80, 100);
+        app(EncabezadoExportacion::class)->guardar(['Unidad Municipal de Reportes', 'Extensión 42'], $logo);
         $ruta = route('reportes.exportar', ['inventario.equipos', 'pdf']);
         $opciones = ['resumen' => true, 'grafico' => true, 'grupo' => 'estado', 'firmas' => true];
-        $this->get($ruta.'?'.http_build_query(['opciones' => $opciones]))->assertOk()->assertSee('Revisado por')->assertSee('100%');
+        $this->get($ruta.'?'.http_build_query(['opciones' => $opciones]))->assertOk()
+            ->assertSeeInOrder(['Unidad Municipal de Reportes', 'Extensión 42', 'Equipos tecnológicos'])
+            ->assertSee('data:image/png;base64,'.base64_encode($logo->get()), false)
+            ->assertSee('Revisado por')->assertSee('100%');
         $this->assertDatabaseCount('report_histories', 0);
         $this->assertDatabaseCount('notifications', 0);
         $respuesta = $this->post($ruta, compact('opciones'))->assertOk()->assertDownload();
@@ -62,6 +70,33 @@ class ExportacionesReportesTest extends TestCase
         $this->assertNull($registro->file_path);
         $this->assertSame([], Storage::disk('local')->allFiles());
         $this->assertSame(1, Auditoria::where('accion', 'reporte_generado')->count());
+    }
+
+    public function test_el_excel_de_solo_resumen_incluye_el_encabezado_personalizado(): void
+    {
+        $this->iniciarSesion();
+        Storage::fake('local');
+        config(['reportes.conservar_archivos' => true]);
+        Equipo::factory()->create();
+        $logo = UploadedFile::fake()->image('logo-reportes.png', 80, 100);
+        app(EncabezadoExportacion::class)->guardar(['Unidad Municipal de Reportes', 'Extensión 42'], $logo);
+
+        $this->post(route('reportes.exportar', ['inventario.equipos', 'excel']), [
+            'opciones' => ['resumen' => true, 'detalle' => false, 'grupo' => 'estado'],
+        ])->assertDownload()->streamedContent();
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(Storage::disk('local')->path(ReportHistory::sole()->file_path)));
+        try {
+            $this->assertStringContainsString('name="Resumen"', $zip->getFromName('xl/workbook.xml'));
+            $hoja = $zip->getFromName('xl/worksheets/sheet1.xml');
+            $this->assertStringContainsString('Unidad Municipal de Reportes', $hoja);
+            $this->assertStringContainsString('topLeftCell="A4"', $hoja);
+            $this->assertStringContainsString('<drawing r:id="rId_encabezado"/>', $hoja);
+            $this->assertSame($logo->get(), $zip->getFromName('xl/media/encabezado.png'));
+        } finally {
+            $zip->close();
+        }
     }
 
     public function test_fallo_de_pdf_no_registra_exito_y_las_opciones_invalidas_se_rechazan(): void
@@ -152,6 +187,7 @@ class ExportacionesReportesTest extends TestCase
             ->assertSee('Descargar original')->assertSee('Activo')->call('cerrarDetalle')->set('estado', 'fallido')->assertSee('No se encontraron generaciones.');
         $this->get(route('reportes.generar', ['inventario.equipos', 'repetir' => $registro->id]))->assertOk()->assertSee('parámetros recuperados');
         $url = route('reportes.original', $registro->id);
+        app(EncabezadoExportacion::class)->guardar(['Encabezado actualizado'], null);
         $this->assertSame($contenido, $this->get($url)->assertDownload()->streamedContent());
         $this->assertDatabaseCount('report_histories', 1);
         $this->assertSame(1, Auditoria::where('accion', 'reporte_descargado')->count());

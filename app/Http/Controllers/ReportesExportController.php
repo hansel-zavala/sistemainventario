@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Notifications\OperacionCompletada;
+use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Reportes\CatalogoReportes;
 use App\Services\Reportes\ExportarExcel;
 use App\Services\Reportes\ExportarPdf;
@@ -23,7 +24,7 @@ use Throwable;
 
 class ReportesExportController extends Controller
 {
-    public function __invoke(Request $request, CatalogoReportes $catalogo, HistorialReportes $historial, string $tipo, string $formato): Response|StreamedResponse
+    public function __invoke(Request $request, CatalogoReportes $catalogo, HistorialReportes $historial, EncabezadoExportacion $configuracion, string $tipo, string $formato): Response|StreamedResponse
     {
         $usuario = $request->user();
         $reporte = $catalogo->obtener($usuario, $tipo);
@@ -54,6 +55,7 @@ class ReportesExportController extends Controller
         $ruta = 'reportes/'.Str::uuid().'.'.($formato === 'pdf' ? 'pdf' : 'xlsx');
         $temporal = null;
         try {
+            $encabezado = $configuracion->leer();
             $temporal = tmpfile();
             if (! $temporal) {
                 throw new RuntimeException('No se pudo reservar espacio temporal.');
@@ -81,9 +83,9 @@ class ReportesExportController extends Controller
                 $disco->makeDirectory('reportes');
             }
             if ($formato === 'excel') {
-                app(ExportarExcel::class)->generar($disco->path($ruta), $reporte, $filas, $datos, $opciones, $grupos);
+                app(ExportarExcel::class)->generar($disco->path($ruta), $reporte, $filas, $datos, $opciones, $grupos, $encabezado);
             } else {
-                $html = view('reportes.imprimir', compact('reporte', 'filas', 'datos', 'opciones', 'grupos', 'impresion'))->render();
+                $html = view('reportes.imprimir', compact('reporte', 'filas', 'datos', 'opciones', 'grupos', 'impresion', 'encabezado'))->render();
                 if ($impresion) {
                     return response($html, 200, ['Cache-Control' => 'private, no-store']);
                 }

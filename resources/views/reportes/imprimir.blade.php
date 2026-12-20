@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-    <title>{{ $reporte->nombre }} — Municipalidad de La Ceiba</title>
+    <title>{{ $reporte->nombre }} — Sistema de Inventario</title>
     @php
         $columnas = $opciones['columnas'];
         $horizontal = $opciones['orientacion'] === 'horizontal' || ($opciones['orientacion'] === 'auto' && count($columnas) > 6);
@@ -12,11 +12,12 @@
         @page {
             size: letter {{ $horizontal ? 'landscape' : 'portrait' }};
             margin: 13mm 10mm 17mm;
-            @bottom-left { content: "Municipalidad de La Ceiba · {{ $datos['Identificador'] }}"; font: 8pt Arial; }
+            @bottom-left { content: "Sistema de Inventario · {{ $datos['Identificador'] }}"; font: 8pt Arial; }
             @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt Arial; }
         }
         body { margin: 2rem; font: 10pt Arial, sans-serif; color: #243746; print-color-adjust: exact; }
         header { display:flex; align-items:center; gap:1rem; border-bottom:2px solid #175cba; padding-bottom:12px; }
+        header img { flex-shrink:0; width:54px; height:54px; object-fit:contain; }
         h1 { font-size:16pt; margin:.4rem 0 0; }
         h2 { font-size:11pt; break-after:avoid; }
         dl { display:flex; gap:6px 18px; flex-wrap:wrap; font-size:9pt; }
@@ -43,13 +44,9 @@
         <button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
     @endif
     <header>
-        <img src="data:image/webp;base64,{{ base64_encode(file_get_contents(public_path('image/LogoLaCeibaPNG.webp'))) }}" width="54" alt="Escudo de La Ceiba">
-        <div>
-            <strong>Municipalidad de La Ceiba</strong><br>
-            Departamento de Informática · Sistema de Inventario
-            <h1>{{ $reporte->nombre }}</h1>
-        </div>
+        <x-encabezado-institucional :encabezado="$encabezado" />
     </header>
+    <h1>{{ $reporte->nombre }}</h1>
     <dl>
         @foreach ($datos as $etiqueta => $valor)
             <div><dt>{{ $etiqueta }}</dt> <dd>{{ $valor }}</dd></div>
