@@ -76,10 +76,11 @@ class DevolucionesTableTest extends TestCase
 
         $params = ['columns' => ['articulo', 'fecha_registrada', 'observaciones'], 'desde' => '2026-11-01', 'hasta' => '2026-11-11', 'tipoFecha' => 'registrada', 'tipoArticulo' => 'herramienta_cantidad'];
         $this->get(route('movimientos.devoluciones.exportar', [...$params, 'format' => 'print']))->assertOk()
-            ->assertSee('Fecha registrada: 2026-11-01')->assertSeeInOrder(['Entrega número 11', 'Entrega número 01'])
+            ->assertSee('Fecha registrada: 2026-11-01')
+            ->assertSeeInOrder(['Departamento de Informática', 'Devoluciones de activos', 'Entrega número 11', 'Entrega número 01'])
             ->assertDontSee('Herramienta individual fuera del reporte');
         $csv = $this->get(route('movimientos.devoluciones.exportar', [...$params, 'format' => 'csv']))->assertOk()->streamedContent();
-        $this->assertCount(12, preg_split('/\r?\n/', trim($csv)));
+        $this->assertCount(15, preg_split('/\r?\n/', trim($csv)));
         $xlsx = $this->get(route('movimientos.devoluciones.exportar', [...$params, 'format' => 'xlsx']))
             ->assertOk()->assertDownload()->streamedContent();
         $this->assertStringStartsWith("PK\x03\x04", $xlsx);

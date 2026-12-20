@@ -36,7 +36,8 @@ class EncabezadoExportacionTest extends TestCase
         Role::findByName(User::ROL_TECNICO)->givePermissionTo(EncabezadoExportacion::PERMISO);
         $this->actingAs($usuario->fresh());
         $this->get($url)->assertOk()->assertSeeLivewire(Editor::class)
-            ->assertSee('próximas exportaciones de Equipos tecnológicos')
+            ->assertSee('próximas exportaciones de Inventario')
+            ->assertSee('Movimientos (Entradas, Salidas, Préstamos y Devoluciones)')
             ->assertDontSee('Preferencias de reportes');
         $this->get(route('administracion.configuracion'))->assertForbidden();
     }
@@ -83,6 +84,9 @@ class EncabezadoExportacionTest extends TestCase
         $editor->set('texto', 'Departamento actualizado')->call('guardar')->assertHasNoErrors();
         $this->get(route('inventario.insumos.exportar', ['columns' => ['nombre'], 'format' => 'print']))
             ->assertOk()->assertSee('Departamento actualizado')->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
+        $this->get(route('movimientos.prestamos.exportar', ['columns' => ['destino'], 'format' => 'print']))
+            ->assertOk()->assertSeeInOrder(['Departamento actualizado', 'Préstamos de activos'])
+            ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
         $this->get(route('catalogos.categorias.exportar', ['columns' => ['nombre'], 'format' => 'print']))
             ->assertOk()->assertDontSee('Departamento actualizado');
     }

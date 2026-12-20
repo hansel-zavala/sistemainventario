@@ -69,17 +69,19 @@ class EntradasTableTest extends TestCase
         ]))->assertOk();
 
         if ($format === 'print') {
-            $response->assertSeeInOrder(['Fin del rango', 'Inicio de mes', 'Artículo no disponible'])->assertDontSee('Fuera del rango');
+            $response->assertSeeInOrder(['Departamento de Informática', 'Entradas de inventario', 'Fin del rango', 'Inicio de mes', 'Artículo no disponible'])
+                ->assertDontSee('Fuera del rango');
 
             return;
         }
 
         $rows = $format === 'xlsx' ? $this->spreadsheetRows($response->streamedContent())
             : array_map(fn (string $line): array => str_getcsv($line, ',', '"', ''), preg_split('/\r?\n/', trim($response->streamedContent())));
-        $this->assertCount(13, $rows);
-        $this->assertSame((string) $last->id, (string) $rows[1][0]);
-        $this->assertSame((string) $first->id, (string) $rows[12][0]);
-        $this->assertSame('Artículo no disponible', $rows[12][4]);
+        $this->assertCount(16, $rows);
+        $this->assertSame('Municipalidad de La Ceiba', $rows[1][$format === 'xlsx' ? 1 : 0]);
+        $this->assertSame((string) $last->id, (string) $rows[4][0]);
+        $this->assertSame((string) $first->id, (string) $rows[15][0]);
+        $this->assertSame('Artículo no disponible', $rows[15][4]);
     }
 
     public function test_pagination_stays_visible_and_resets_when_the_search_changes(): void

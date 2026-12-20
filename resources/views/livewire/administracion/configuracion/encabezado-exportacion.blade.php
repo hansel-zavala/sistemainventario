@@ -50,7 +50,7 @@
 
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                     <p id="encabezado-alcance" class="max-w-prose text-sm text-muted">
-                        Al guardar, el encabezado se actualizará en las próximas exportaciones de Equipos tecnológicos, Herramientas, Insumos, Tinta y Recargas de tinta.
+                        Al guardar, el encabezado se actualizará en las próximas exportaciones de Inventario (Equipos tecnológicos, Herramientas, Insumos, Tinta y Recargas de tinta) y Movimientos (Entradas, Salidas, Préstamos y Devoluciones).
                     </p>
                     <button type="submit" class="primary-button rounded-full" wire:loading.attr="disabled" wire:target="logo,guardar">
                         <x-icon name="save" class="size-4" />

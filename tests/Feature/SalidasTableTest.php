@@ -77,7 +77,7 @@ class SalidasTableTest extends TestCase
         ]))->assertOk();
 
         if ($format === 'print') {
-            $response->assertSeeInOrder(['Fin del rango', 'Inicio de mes', 'Artículo no disponible'])
+            $response->assertSeeInOrder(['Departamento de Informática', 'Salidas de inventario', 'Fin del rango', 'Inicio de mes', 'Artículo no disponible'])
                 ->assertSee('Archivo (AR)')->assertSee('Laura Receptora')->assertSee('Reposición')
                 ->assertDontSee('Fuera del rango')->assertDontSee('Otro destino');
 
@@ -86,11 +86,12 @@ class SalidasTableTest extends TestCase
 
         $rows = $format === 'xlsx' ? $this->spreadsheetRows($response->streamedContent())
             : array_map(fn (string $line): array => str_getcsv($line, ',', '"', ''), preg_split('/\r?\n/', trim($response->streamedContent())));
-        $this->assertCount(13, $rows);
-        $this->assertSame((string) $last->id, (string) $rows[1][0]);
-        $this->assertSame((string) $first->id, (string) $rows[12][0]);
-        $this->assertSame(['Archivo (AR)', 'Laura Receptora', 'Reposición'], array_slice($rows[12], 3, 3));
-        $this->assertSame('Artículo no disponible', $rows[12][7]);
+        $this->assertCount(16, $rows);
+        $this->assertSame('Municipalidad de La Ceiba', $rows[1][$format === 'xlsx' ? 1 : 0]);
+        $this->assertSame((string) $last->id, (string) $rows[4][0]);
+        $this->assertSame((string) $first->id, (string) $rows[15][0]);
+        $this->assertSame(['Archivo (AR)', 'Laura Receptora', 'Reposición'], array_slice($rows[15], 3, 3));
+        $this->assertSame('Artículo no disponible', $rows[15][7]);
     }
 
     public function test_pagination_stays_visible_and_resets_when_the_search_changes(): void

@@ -55,7 +55,7 @@ class EncabezadoExportacion extends Component
         $configuracion->guardar($lineas, $this->logo);
         $this->texto = implode("\n", $lineas);
         $this->reset('logo');
-        $this->dispatch('toast', type: 'success', title: 'Encabezado guardado', message: 'Las próximas exportaciones de Inventario usarán el encabezado actualizado.');
+        $this->dispatch('toast', type: 'success', title: 'Encabezado guardado', message: 'Las próximas exportaciones de Inventario y Movimientos usarán el encabezado actualizado.');
     }
 
     public function render(Configuracion $configuracion): View
