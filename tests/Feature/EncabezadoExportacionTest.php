@@ -38,6 +38,7 @@ class EncabezadoExportacionTest extends TestCase
         $this->get($url)->assertOk()->assertSeeLivewire(Editor::class)
             ->assertSee('próximas exportaciones de Inventario')
             ->assertSee('Movimientos (Entradas, Salidas, Préstamos y Devoluciones)')
+            ->assertSee('Catálogos (Categorías, Tipos de equipo, Marcas, Departamentos y Unidades de medida)')
             ->assertDontSee('Preferencias de reportes');
         $this->get(route('administracion.configuracion'))->assertForbidden();
     }
@@ -88,7 +89,8 @@ class EncabezadoExportacionTest extends TestCase
             ->assertOk()->assertSeeInOrder(['Departamento actualizado', 'Préstamos de activos'])
             ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
         $this->get(route('catalogos.categorias.exportar', ['columns' => ['nombre'], 'format' => 'print']))
-            ->assertOk()->assertDontSee('Departamento actualizado');
+            ->assertOk()->assertSeeInOrder(['Departamento actualizado', 'Categorías'])
+            ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
     }
 
     private function login(User $usuario): void

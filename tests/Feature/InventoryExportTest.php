@@ -216,7 +216,6 @@ class InventoryExportTest extends TestCase
         }
 
         $prefix = in_array($module, ['categorias', 'tipos-equipo', 'marcas', 'departamentos', 'unidades-medida'], true) ? 'catalogos' : 'inventario';
-        $offset = $prefix === 'inventario' ? 3 : 0;
         $route = $prefix.'.'.$module.'.exportar';
         $response = $this->get(route($route, [
             'format' => $format, 'columns' => [$nameColumn], 'buscar' => 'MATCH',
@@ -226,19 +225,21 @@ class InventoryExportTest extends TestCase
             'desde' => '2026-01-01', 'hasta' => '2026-01-31', 'sortColumn' => $nameColumn, 'sortDirection' => 'desc',
         ]))->assertOk();
         if ($format === 'print') {
-            $response->assertSeeInOrder(['MATCH-11', 'MATCH-00'])->assertDontSee('MATCH-OUTSIDE')
+            $response->assertSeeInOrder(['Municipalidad de La Ceiba', 'MATCH-11', 'MATCH-00'])->assertDontSee('MATCH-OUTSIDE')
                 ->assertDontSee('MATCH-INACTIVE')->assertDontSee('MATCH-WRONG-TYPE')->assertDontSee('OTHER')
                 ->assertDontSee('MATCH-WRONG-COLOR')
                 ->assertDontSee('Acciones')->assertDontSee('Creado por');
         } elseif ($format === 'csv') {
             $content = $response->streamedContent();
             $lines = explode("\n", trim($content));
-            $this->assertCount(13 + $offset, $lines);
-            $this->assertSame('MATCH-11', trim($lines[1 + $offset]));
-            $this->assertSame('MATCH-00', trim($lines[12 + $offset]));
+            $this->assertCount(16, $lines);
+            $this->assertSame('"Municipalidad de La Ceiba"', trim($lines[1]));
+            $this->assertSame('MATCH-11', trim($lines[4]));
+            $this->assertSame('MATCH-00', trim($lines[15]));
         } else {
             $rows = $this->readXlsx($response->streamedContent());
-            $this->assertCount(13 + $offset, $rows);
+            $this->assertCount(16, $rows);
+            $this->assertSame(['', 'Municipalidad de La Ceiba'], $rows[1]);
             $header = match ($module) {
                 'herramientas' => 'Herramienta',
                 'insumos' => 'Insumo',
@@ -249,9 +250,9 @@ class InventoryExportTest extends TestCase
                 'departamentos' => 'Departamento',
                 'unidades-medida' => 'Singular',
             };
-            $this->assertSame([$header], $rows[$offset]);
-            $this->assertSame(['MATCH-11'], $rows[1 + $offset]);
-            $this->assertSame(['MATCH-00'], $rows[12 + $offset]);
+            $this->assertSame([$header], $rows[3]);
+            $this->assertSame(['MATCH-11'], $rows[4]);
+            $this->assertSame(['MATCH-00'], $rows[15]);
         }
     }
 
