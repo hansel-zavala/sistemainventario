@@ -53,7 +53,7 @@ use App\Livewire\Taller\Ingresos\Formulario as IngresoTallerFormulario;
 use App\Livewire\Taller\Ingresos\Index as IngresosTallerIndex;
 use App\Livewire\Taller\Salidas\Index as SalidasTallerIndex;
 use App\Livewire\Taller\Servicio\Index as ServicioTallerIndex;
-use App\Services\GestionRespaldos;
+use App\Services\Administracion\Respaldos\GestionRespaldos;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -119,6 +119,8 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('reportes')->name('reportes.')->middleware('can:reportes.ver')->group(function (): void {
         Route::get('/', ReportesIndex::class)->name('index');
+        Route::view('/preferencias', 'administracion.configuracion.preferencias-reportes', ['personal' => true])
+            ->name('preferencias');
         Route::get('/historial', Historial::class)->can('reportes.historial')->name('historial');
         Route::get('/historial/{id}/original', [ReportesExportController::class, 'original'])->whereNumber('id')->can('reportes.descargar')->name('original');
         Route::get('/generar/{tipo}', GenerarReporte::class)->where('tipo', '[a-z0-9.-]+')->name('generar');
@@ -149,6 +151,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/administracion/configuracion', function () {
             return view('administracion.configuracion.index');
         })->name('administracion.configuracion');
+
+        Route::view('/administracion/configuracion/preferencias-reportes', 'administracion.configuracion.preferencias-reportes')
+            ->can('reportes.ver')->name('administracion.configuracion.preferencias-reportes');
 
         Route::get('/administracion/configuracion/respaldos', Respaldos::class)
             ->middleware('role:super_admin,web')->name('administracion.configuracion.respaldos');

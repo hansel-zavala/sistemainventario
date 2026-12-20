@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Services\RecuperacionInventario;
-use App\Services\RespaldoInventario;
-use App\Services\RestaurarDatosInventario;
+use App\Services\Administracion\Respaldos\RecuperacionInventario;
+use App\Services\Administracion\Respaldos\RespaldoInventario;
+use App\Services\Administracion\Respaldos\RestaurarDatosInventario;
 use Illuminate\Database\Connection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;

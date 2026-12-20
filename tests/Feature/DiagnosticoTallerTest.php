@@ -10,7 +10,7 @@ use App\Models\Equipo;
 use App\Models\IngresoTaller;
 use App\Models\ServicioTaller;
 use App\Models\User;
-use App\Services\HistorialMovimientosTable;
+use App\Services\Movimientos\HistorialMovimientosTable;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;

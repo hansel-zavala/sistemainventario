@@ -1,5 +1,5 @@
 @php
-    $detalle = \App\Services\AuditoriasTable::values($auditoriaSeleccionada);
+    $detalle = \App\Services\Administracion\Auditorias\AuditoriasTable::values($auditoriaSeleccionada);
     [$tituloActividad, $descripcionActividad, $iconoActividad] = match ($auditoriaSeleccionada->accion) {
         'creacion' => ['Creación de registro', 'Nuevo registro incorporado al sistema.', 'circle-plus'],
         'actualizacion' => ['Actualización de registro', 'Modificación de información existente.', 'edit'],
@@ -28,8 +28,8 @@
     $anteriores = $auditoriaSeleccionada->valores_anteriores ?? [];
     $nuevos = $auditoriaSeleccionada->valores_nuevos ?? [];
     $listas = [];
-    if (isset(\App\Services\AuditoriasTable::ACCIONES_ACCESO[$auditoriaSeleccionada->accion], $nuevos['permisos'])) {
-        $catalogo = \App\Services\CatalogoPermisos::todos();
+    if (isset(\App\Services\Administracion\Auditorias\AuditoriasTable::ACCIONES_ACCESO[$auditoriaSeleccionada->accion], $nuevos['permisos'])) {
+        $catalogo = \App\Services\Administracion\Permisos\CatalogoPermisos::todos();
         $etiquetar = static fn (array $claves): array => array_map(
             static fn (string $clave): string => isset($catalogo[$clave])
                 ? $catalogo[$clave]['modulo'].' · '.$catalogo[$clave]['nombre']

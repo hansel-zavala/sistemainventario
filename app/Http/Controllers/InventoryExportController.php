@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\CategoriasTable;
-use App\Services\DepartamentosTable;
-use App\Services\HerramientasTable;
-use App\Services\InsumosTable;
-use App\Services\MarcasTable;
-use App\Services\TableExport;
-use App\Services\TintasTable;
-use App\Services\TiposEquipoTable;
-use App\Services\UnidadesMedidaTable;
-use App\Services\UsuariosTable;
+use App\Services\Administracion\Usuarios\UsuariosTable;
+use App\Services\Catalogos\CategoriasTable;
+use App\Services\Catalogos\DepartamentosTable;
+use App\Services\Catalogos\MarcasTable;
+use App\Services\Catalogos\TiposEquipoTable;
+use App\Services\Catalogos\UnidadesMedidaTable;
+use App\Services\Compartido\TableExport;
+use App\Services\Inventario\Herramientas\HerramientasTable;
+use App\Services\Inventario\Insumos\InsumosTable;
+use App\Services\Inventario\Tintas\TintasTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;

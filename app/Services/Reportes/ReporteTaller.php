@@ -6,7 +6,7 @@ namespace App\Services\Reportes;
 
 use App\Models\IngresoTaller;
 use App\Models\User;
-use App\Services\IngresosTallerTable;
+use App\Services\Taller\Ingresos\IngresosTallerTable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final readonly class ReporteTaller extends Reporte implements ReporteExportable

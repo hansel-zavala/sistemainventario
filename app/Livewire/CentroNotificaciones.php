@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Models\User;
-use App\Services\AlertasAutomaticas;
+use App\Services\Notificaciones\AlertasAutomaticas;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;

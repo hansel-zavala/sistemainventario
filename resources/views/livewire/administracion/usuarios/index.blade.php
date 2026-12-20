@@ -20,7 +20,7 @@
 
     @php
         $filterFields = [
-            'rol' => ['label' => 'Rol', 'options' => \App\Services\UsuariosTable::rolesFiltrables(), 'value' => $rol],
+            'rol' => ['label' => 'Rol', 'options' => \App\Services\Administracion\Usuarios\UsuariosTable::rolesFiltrables(), 'value' => $rol],
             'estado' => ['label' => 'Estado', 'options' => ['activo' => 'Activos', 'inactivo' => 'Inactivos'], 'value' => $estado],
         ];
         $activeFilters = array_filter($filterFields, fn ($field) => isset($field['options'][$field['value']]));
@@ -29,7 +29,7 @@
     <x-data-table
         id="usuarios"
         label="Tabla de usuarios"
-        :columns="\App\Services\UsuariosTable::COLUMNS"
+        :columns="\App\Services\Administracion\Usuarios\UsuariosTable::COLUMNS"
         :visible-columns="$visibleColumns"
         :sort-column="$sortColumn"
         :sort-direction="$sortDirection"
@@ -72,7 +72,7 @@
 
         @forelse ($usuarios as $usuario)
             <tr wire:key="usuarios-row-{{ $usuario->id }}" class="hover:bg-table-hover">
-                @foreach (\App\Services\UsuariosTable::values($usuario) as $column => $value)
+                @foreach (\App\Services\Administracion\Usuarios\UsuariosTable::values($usuario) as $column => $value)
                     @continue(! in_array($column, $visibleColumns, true))
                     <td wire:key="usuarios-cell-{{ $usuario->id }}-{{ $column }}" class="px-4 py-3 text-ink">
                         @if ($column === 'activo')

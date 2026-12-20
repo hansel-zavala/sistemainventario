@@ -5,7 +5,7 @@
         'tinta' => $tintas->keyBy('id'),
     ];
     $opcionesDepartamento = $departamentos->mapWithKeys(fn ($departamento) => [
-        $departamento->id => \App\Services\SalidasTable::destinationName($departamento),
+        $departamento->id => \App\Services\Movimientos\Salidas\SalidasTable::destinationName($departamento),
     ]);
     $existenciaDisponible = static fn (string $tipo, $articulo): float => (float) match ($tipo) {
         'herramienta' => $disponiblesHerramientas[$articulo->id] ?? 0,

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\IngresoTaller;
-use App\Services\RegistrarIngresoTaller;
+use App\Services\Taller\Ingresos\RegistrarIngresoTaller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;

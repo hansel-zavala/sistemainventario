@@ -2,7 +2,7 @@
 
 @php
     $formatearCantidad = fn ($cantidad) => rtrim(rtrim(number_format((float) $cantidad, 2, '.', ''), '0'), '.');
-    $acciones = \App\Services\HistorialMovimientosTable::TYPES + [
+    $acciones = \App\Services\Movimientos\HistorialMovimientosTable::TYPES + [
         'actualizacion' => 'Actualización de datos',
         'desactivacion' => 'Desactivación',
         'activacion' => 'Reactivación',

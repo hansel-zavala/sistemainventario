@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Mail\PasswordRecoveryCode;
 use App\Models\Auditoria;
 use App\Models\User;
-use App\Services\RegistrarAuditoria;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Request;

@@ -4,8 +4,8 @@ namespace App\Livewire\Administracion\Auditorias;
 
 use App\Models\Auditoria;
 use App\Models\User;
-use App\Services\AuditoriasTable;
-use App\Services\MovimientosTable;
+use App\Services\Administracion\Auditorias\AuditoriasTable;
+use App\Services\Movimientos\MovimientosTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;

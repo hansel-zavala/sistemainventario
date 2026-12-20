@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\RangoFechas;
+use App\Services\Compartido\RangoFechas;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 

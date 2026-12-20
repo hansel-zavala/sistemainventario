@@ -1,5 +1,4 @@
 <form id="preferencias-reportes" wire:submit="guardar" class="space-y-4 rounded-2xl border border-line bg-surface p-5 text-ink">
-    <h2 class="flex items-center gap-2 font-semibold"><x-icon name="chart-column" class="size-5 text-accent" /> Preferencias de reportes</h2>
     <div class="grid gap-4 sm:grid-cols-3">
         @foreach (['formato'=>['Formato preferido',['pdf'=>'PDF','excel'=>'Excel']], 'pagina'=>['Filas del historial',[10=>10,15=>15,25=>25,50=>50]], 'fecha'=>['Hora del historial',[24=>'24 horas',12=>'12 horas']]] as $clave=>[$nombre,$opciones])
             <label class="text-sm font-medium">{{ $nombre }}

@@ -4,9 +4,9 @@ namespace App\Livewire\Catalogos\Categorias;
 
 use App\Livewire\NotificaOperaciones;
 use App\Models\Categoria;
-use App\Services\CategoriasTable;
-use App\Services\ConfirmarCambioEstado;
-use App\Services\RegistrarAuditoria;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
+use App\Services\Catalogos\CategoriasTable;
+use App\Services\Compartido\ConfirmarCambioEstado;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;

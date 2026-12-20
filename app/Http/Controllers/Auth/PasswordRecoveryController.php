@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\PasswordRecovery;
-use App\Services\RegistrarAuditoria;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
+use App\Services\Auth\PasswordRecovery;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Dashboard;
 
 use App\Services\Dashboard\RegistroWidgets;
-use App\Services\HistorialMovimientosTable;
+use App\Services\Movimientos\HistorialMovimientosTable;
 use App\Services\Reportes\OpcionesMovimiento;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;

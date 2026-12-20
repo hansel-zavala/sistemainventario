@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Livewire\Administracion\Configuracion\Respaldos;
 use App\Models\User;
-use App\Services\CarpetasRespaldo;
-use App\Services\GestionRespaldos;
-use App\Services\RespaldoInventario;
+use App\Services\Administracion\Respaldos\CarpetasRespaldo;
+use App\Services\Administracion\Respaldos\GestionRespaldos;
+use App\Services\Administracion\Respaldos\RespaldoInventario;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;

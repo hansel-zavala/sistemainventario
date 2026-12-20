@@ -20,14 +20,14 @@
         /** @var string $tipoArticulo */
         /** @var string $destino */
         
-        $types = \App\Services\PrestamosTable::TYPES;
-        $columns = \App\Services\PrestamosTable::COLUMNS;
-        $orders = \App\Services\MovimientosTable::ORDERS;
+        $types = \App\Services\Movimientos\Prestamos\PrestamosTable::TYPES;
+        $columns = \App\Services\Movimientos\Prestamos\PrestamosTable::COLUMNS;
+        $orders = \App\Services\Movimientos\MovimientosTable::ORDERS;
 
-        $states = \App\Services\PrestamosTable::STATES;
+        $states = \App\Services\Movimientos\Prestamos\PrestamosTable::STATES;
         $activeFilters = array_filter([
             'filtroEstado' => isset($states[$filtroEstado]) ? 'Estado: '.$states[$filtroEstado] : null,
-            'orden' => $orden !== \App\Services\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
+            'orden' => $orden !== \App\Services\Movimientos\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
             'tipoArticulo' => isset($types[$tipoArticulo]) ? 'Tipo de activo: '.$types[$tipoArticulo] : null,
             'desde' => $desde !== '' ? 'Desde: '.$desde : null,
             'hasta' => $hasta !== '' ? 'Hasta: '.$hasta : null,

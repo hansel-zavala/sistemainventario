@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\User;
-use App\Services\CatalogoPermisos;
-use App\Services\ProtegerSuperadministrador;
+use App\Services\Administracion\Permisos\CatalogoPermisos;
+use App\Services\Administracion\Usuarios\ProtegerSuperadministrador;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;

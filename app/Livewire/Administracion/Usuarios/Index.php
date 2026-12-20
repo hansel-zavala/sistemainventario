@@ -4,9 +4,9 @@ namespace App\Livewire\Administracion\Usuarios;
 
 use App\Livewire\NotificaOperaciones;
 use App\Models\User;
-use App\Services\ProtegerSuperadministrador;
-use App\Services\RegistrarAuditoria;
-use App\Services\UsuariosTable;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
+use App\Services\Administracion\Usuarios\ProtegerSuperadministrador;
+use App\Services\Administracion\Usuarios\UsuariosTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;

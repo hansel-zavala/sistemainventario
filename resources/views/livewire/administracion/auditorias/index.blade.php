@@ -14,8 +14,8 @@
         /** @var string $filtroUsuario */
         /** @var string $orden */
 
-        $columns = \App\Services\AuditoriasTable::COLUMNS;
-        $orders = \App\Services\MovimientosTable::ORDERS;
+        $columns = \App\Services\Administracion\Auditorias\AuditoriasTable::COLUMNS;
+        $orders = \App\Services\Movimientos\MovimientosTable::ORDERS;
         $coloresAccion = static fn (string $accion): array => match ($accion) {
             'creacion', 'inicio_sesion_exitoso', 'contrasena_restablecida' => ['bg-emerald-100', 'text-emerald-800'],
             'actualizacion', 'cambio_rol', 'cambio_contrasena', 'permisos_rol', 'cambio_permisos_individuales' => ['bg-orange-100', 'text-orange-800'],
@@ -26,8 +26,8 @@
             default => ['bg-neutral-state', 'text-neutral-state-ink'],
         };
         $selects = [
-            'filtroModulo' => ['Módulo', \App\Services\AuditoriasTable::MODULOS],
-            'filtroAccion' => ['Acción', \App\Services\AuditoriasTable::ACCIONES],
+            'filtroModulo' => ['Módulo', \App\Services\Administracion\Auditorias\AuditoriasTable::MODULOS],
+            'filtroAccion' => ['Acción', \App\Services\Administracion\Auditorias\AuditoriasTable::ACCIONES],
             'filtroUsuario' => ['Responsable', $usuarios],
             'orden' => ['Orden por fecha', $orders],
         ];
@@ -35,7 +35,7 @@
             'filtroModulo' => isset($selects['filtroModulo'][1][$filtroModulo]) ? 'Módulo: '.$selects['filtroModulo'][1][$filtroModulo] : null,
             'filtroAccion' => isset($selects['filtroAccion'][1][$filtroAccion]) ? 'Acción: '.$selects['filtroAccion'][1][$filtroAccion] : null,
             'filtroUsuario' => isset($usuarios[$filtroUsuario]) ? 'Responsable: '.$usuarios[$filtroUsuario] : null,
-            'orden' => $orden !== \App\Services\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
+            'orden' => $orden !== \App\Services\Movimientos\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
             'desde' => $desde !== '' ? 'Desde: '.$desde : null,
             'hasta' => $hasta !== '' ? 'Hasta: '.$hasta : null,
         ]);
@@ -62,7 +62,7 @@
         @if (auth()->user()->can('auditoria.exportar'))
             <x-slot:export>
                 <x-table-export id="auditorias" :action="route('administracion.auditorias.exportar')" :buscar="$buscar"
-                    :visible-columns="array_keys(\App\Services\AuditoriasTable::COLUMNS)" :export-filters="$filters" :show-date-fields="false" />
+                    :visible-columns="array_keys(\App\Services\Administracion\Auditorias\AuditoriasTable::COLUMNS)" :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
         @endif
         <x-slot:summary>
@@ -86,7 +86,7 @@
                     @forelse ($auditorias as $auditoria)
                         <tr wire:key="auditoria-{{ $auditoria->id }}" class="hover:bg-table-hover">
                             @php
-                                $values = \App\Services\AuditoriasTable::values($auditoria);
+                                $values = \App\Services\Administracion\Auditorias\AuditoriasTable::values($auditoria);
                                 [$fondoAccion, $colorAccion] = $coloresAccion($auditoria->accion);
                             @endphp
                             <td class="whitespace-nowrap px-5 py-4 text-muted">{{ $values['fecha'] }}</td>

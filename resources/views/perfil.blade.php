@@ -1,5 +1,5 @@
 <x-layouts.app title="Mi perfil">
-    <div class="mx-auto flex max-w-5xl flex-col gap-6">
+    <div class="flex flex-col gap-6">
         <x-page-header title="Mi perfil" section="Cuenta" icon="user"
             description="Consulta tu información y administra la seguridad de tu cuenta." />
 

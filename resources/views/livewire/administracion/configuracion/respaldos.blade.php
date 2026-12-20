@@ -27,7 +27,7 @@
             <form wire:submit="guardar" class="divide-y divide-line rounded-2xl border border-line bg-surface text-sm">
                 @if(!app()->isProduction())
                     <p class="p-5 text-muted"><strong class="text-ink">Modo manual.</strong> Las copias automáticas solo se ejecutan en producción. Puedes generar, verificar y recuperar copias desde aquí.</p>
-                @elseif($config->automatico && !\Illuminate\Support\Facades\Cache::has(\App\Services\GestionRespaldos::ACTIVIDAD))
+                @elseif($config->automatico && !\Illuminate\Support\Facades\Cache::has(\App\Services\Administracion\Respaldos\GestionRespaldos::ACTIVIDAD))
                     <p role="alert" class="p-5 text-amber-700 dark:text-amber-300">No se detectó actividad del programador en los últimos 5 minutos. Revisa la ejecución de Laravel Scheduler en el servidor.</p>
                 @endif
                 @foreach(['automatico' => ['Respaldos automáticos', 'Puedes generar una copia manual en cualquier momento.'], 'externo' => ['Copia externa', 'Guarda otra copia cifrada en una carpeta del servidor.']] as $campo => [$titulo, $texto])

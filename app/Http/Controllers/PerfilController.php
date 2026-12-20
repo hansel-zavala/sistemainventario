@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\PasswordChanged;
 use App\Models\User;
-use App\Services\RegistrarAuditoria;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use Closure;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\RedirectResponse;

@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Services\GestionRespaldos;
-use App\Services\MantenimientoInventario;
-use App\Services\RecuperacionInventario;
-use App\Services\RespaldoInventario;
+use App\Services\Administracion\Respaldos\GestionRespaldos;
+use App\Services\Administracion\Respaldos\MantenimientoInventario;
+use App\Services\Administracion\Respaldos\RecuperacionInventario;
+use App\Services\Administracion\Respaldos\RespaldoInventario;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;

@@ -22,7 +22,7 @@
 
 @if ($confirmacion === 'dependencias')
     @php
-        $catalogo = \App\Services\CatalogoPermisos::todos();
+        $catalogo = \App\Services\Administracion\Permisos\CatalogoPermisos::todos();
         $solicitados = array_map(fn ($clave) => '«'.$catalogo[$clave]['nombre'].'» en '.$catalogo[$clave]['modulo'], $retiro['solicitados']);
     @endphp
     <x-confirmation-dialog id="dependencias" type="disablePermissions" wire:key="confirmacion-dependencias">
@@ -43,7 +43,7 @@
     @php
         $restablecer = $confirmacion === 'restablecer';
         $resumen = $restablecer ? array_fill_keys($estado['directos'], false) : $cambios;
-        $catalogo = \App\Services\CatalogoPermisos::todos();
+        $catalogo = \App\Services\Administracion\Permisos\CatalogoPermisos::todos();
     @endphp
     <x-confirmation-dialog id="permisos" :type="$restablecer ? 'reset' : 'savePermissions'" wire:key="confirmacion-{{ $confirmacion }}">
         <p>

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Reportes;
 
 use App\Livewire\NotificaOperaciones;
-use App\Services\MovimientosTable;
+use App\Services\Movimientos\MovimientosTable;
 use App\Services\Reportes\CatalogoReportes;
 use App\Services\Reportes\HistorialReportes;
 use App\Services\Reportes\OpcionesReporte;

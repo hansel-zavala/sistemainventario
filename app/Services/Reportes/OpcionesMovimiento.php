@@ -13,9 +13,9 @@ use App\Models\RecargaTinta;
 use App\Models\RecargaTintaDetalle;
 use App\Models\Tinta;
 use App\Models\User;
-use App\Services\HistorialMovimientosTable;
-use App\Services\MovimientosTable;
-use App\Services\SalidasTable;
+use App\Services\Movimientos\HistorialMovimientosTable;
+use App\Services\Movimientos\MovimientosTable;
+use App\Services\Movimientos\Salidas\SalidasTable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 

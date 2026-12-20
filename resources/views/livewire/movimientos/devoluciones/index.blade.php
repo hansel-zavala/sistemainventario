@@ -10,16 +10,16 @@
         /** @var string $destino */
         /** @var string $tipoFecha */
 
-        $types = \App\Services\PrestamosTable::TYPES;
-        $columns = \App\Services\DevolucionesTable::COLUMNS;
-        $orders = \App\Services\MovimientosTable::ORDERS;
+        $types = \App\Services\Movimientos\Prestamos\PrestamosTable::TYPES;
+        $columns = \App\Services\Movimientos\Devoluciones\DevolucionesTable::COLUMNS;
+        $orders = \App\Services\Movimientos\MovimientosTable::ORDERS;
 
-        $states = \App\Services\DevolucionesTable::STATES;
-        $dateTypes = \App\Services\DevolucionesTable::DATE_TYPES;
+        $states = \App\Services\Movimientos\Devoluciones\DevolucionesTable::STATES;
+        $dateTypes = \App\Services\Movimientos\Devoluciones\DevolucionesTable::DATE_TYPES;
         $activeFilters = array_filter([
-            'tipoFecha' => $tipoFecha !== \App\Services\DevolucionesTable::DEFAULT_DATE && isset($dateTypes[$tipoFecha]) ? $dateTypes[$tipoFecha] : null,
-            'filtroEstado' => $filtroEstado !== \App\Services\DevolucionesTable::DEFAULT_STATE && isset($states[$filtroEstado]) ? 'Estado: '.$states[$filtroEstado] : null,
-            'orden' => $orden !== \App\Services\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
+            'tipoFecha' => $tipoFecha !== \App\Services\Movimientos\Devoluciones\DevolucionesTable::DEFAULT_DATE && isset($dateTypes[$tipoFecha]) ? $dateTypes[$tipoFecha] : null,
+            'filtroEstado' => $filtroEstado !== \App\Services\Movimientos\Devoluciones\DevolucionesTable::DEFAULT_STATE && isset($states[$filtroEstado]) ? 'Estado: '.$states[$filtroEstado] : null,
+            'orden' => $orden !== \App\Services\Movimientos\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
             'tipoArticulo' => isset($types[$tipoArticulo]) ? 'Tipo de activo: '.$types[$tipoArticulo] : null,
             'desde' => $desde !== '' ? 'Desde: '.$desde : null,
             'hasta' => $hasta !== '' ? 'Hasta: '.$hasta : null,
@@ -66,7 +66,7 @@
                 <span id="devoluciones-filter-error" class="text-red-700">{{ $filterErrors->first() }}</span>
             @else
                 Mostrando {{ $prestamos->count() }} de {{ $prestamos->total() }} préstamos encontrados
-                @if ($filtroEstado === \App\Services\DevolucionesTable::DEFAULT_STATE)
+                @if ($filtroEstado === \App\Services\Movimientos\Devoluciones\DevolucionesTable::DEFAULT_STATE)
                     · Pendientes
                 @endif
             @endif

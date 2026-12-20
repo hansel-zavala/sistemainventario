@@ -25,7 +25,7 @@ use App\Models\Tinta;
 use App\Models\TipoEquipo;
 use App\Models\UnidadMedida;
 use App\Models\User;
-use App\Services\RegistrarAperturaInventario;
+use App\Services\Inventario\RegistrarAperturaInventario;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;

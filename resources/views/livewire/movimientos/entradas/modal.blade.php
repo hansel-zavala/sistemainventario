@@ -99,7 +99,7 @@
                                     Tipo <span aria-hidden="true" class="text-red-700">*</span>
                                 </label>
                                 <x-searchable-select id="{{ $fila }}-tipo" label="Tipo" model="detalles.{{ $indice }}.tipo_item"
-                                    :options="\App\Services\MovimientosTable::TYPES" placeholder="Selecciona el tipo"
+                                    :options="\App\Services\Movimientos\MovimientosTable::TYPES" placeholder="Selecciona el tipo"
                                     :catalog="true" :required="true" :input-class="$claseSelector"
                                     :error-id="$errors->has('detalles.'.$indice.'.tipo_item') ? $fila.'-tipo-error' : null" />
                                 @error("detalles.$indice.tipo_item")

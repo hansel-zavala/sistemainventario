@@ -3,7 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
-use App\Services\RegistrarAuditoria;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\JsonResponse;

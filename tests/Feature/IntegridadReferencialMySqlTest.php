@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\AccesosMySql;
+use App\Services\Administracion\Respaldos\AccesosMySql;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;

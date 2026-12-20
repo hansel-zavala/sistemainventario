@@ -6,11 +6,11 @@ namespace App\Services\Reportes;
 
 use App\Models\PrestamoDetalle;
 use App\Models\RecargaTintaDetalle;
-use App\Services\HistorialMovimientosTable;
-use App\Services\PrestamosTable;
-use App\Services\RangoFechas;
-use App\Services\RecargasTable;
-use App\Services\SalidasTable;
+use App\Services\Compartido\RangoFechas;
+use App\Services\Inventario\Tintas\RecargasTable;
+use App\Services\Movimientos\HistorialMovimientosTable;
+use App\Services\Movimientos\Prestamos\PrestamosTable;
+use App\Services\Movimientos\Salidas\SalidasTable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;

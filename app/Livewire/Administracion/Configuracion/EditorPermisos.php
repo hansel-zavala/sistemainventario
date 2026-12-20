@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Livewire\Administracion\Configuracion;
 
 use App\Livewire\NotificaOperaciones;
-use App\Services\AdministrarPermisos;
-use App\Services\CatalogoPermisos;
-use App\Services\ProtegerSuperadministrador;
+use App\Services\Administracion\Permisos\AdministrarPermisos;
+use App\Services\Administracion\Permisos\CatalogoPermisos;
+use App\Services\Administracion\Usuarios\ProtegerSuperadministrador;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

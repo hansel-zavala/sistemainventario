@@ -6,9 +6,9 @@ namespace App\Services\Dashboard;
 
 use App\Models\Insumo;
 use App\Models\Tinta;
-use App\Services\IngresosTallerTable;
-use App\Services\PrestamosTable;
+use App\Services\Movimientos\Prestamos\PrestamosTable;
 use App\Services\Reportes\ConsultaInventario;
+use App\Services\Taller\Ingresos\IngresosTallerTable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;

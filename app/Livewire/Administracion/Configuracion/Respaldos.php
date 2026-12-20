@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Livewire\Administracion\Configuracion;
 
-use App\Services\CarpetasRespaldo;
-use App\Services\GestionRespaldos;
-use App\Services\RecuperacionInventario;
+use App\Services\Administracion\Respaldos\CarpetasRespaldo;
+use App\Services\Administracion\Respaldos\GestionRespaldos;
+use App\Services\Administracion\Respaldos\RecuperacionInventario;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;

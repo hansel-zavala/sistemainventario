@@ -21,8 +21,8 @@
         /** @var string $filtroUsuario */
         /** @var string $orden */
 
-        $columns = \App\Services\RecargasTable::COLUMNS;
-        $orders = \App\Services\MovimientosTable::ORDERS;
+        $columns = \App\Services\Inventario\Tintas\RecargasTable::COLUMNS;
+        $orders = \App\Services\Movimientos\MovimientosTable::ORDERS;
         $selects = [
             'filtroEquipo' => ['Impresora', $printerOptions],
             'filtroColor' => ['Color', $colorOptions],
@@ -33,7 +33,7 @@
             'filtroEquipo' => isset($printerOptions[$filtroEquipo]) ? 'Impresora: '.$printerOptions[$filtroEquipo] : null,
             'filtroColor' => $filtroColor !== '' ? 'Color: '.$filtroColor : null,
             'filtroUsuario' => isset($userOptions[$filtroUsuario]) ? 'Técnico: '.$userOptions[$filtroUsuario] : null,
-            'orden' => $orden !== \App\Services\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
+            'orden' => $orden !== \App\Services\Movimientos\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
             'desde' => $desde !== '' ? 'Desde: '.$desde : null,
             'hasta' => $hasta !== '' ? 'Hasta: '.$hasta : null,
         ]);

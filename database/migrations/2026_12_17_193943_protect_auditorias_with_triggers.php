@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\ProteccionAuditorias;
+use App\Services\Administracion\Auditorias\ProteccionAuditorias;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 

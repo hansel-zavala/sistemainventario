@@ -2,11 +2,11 @@
     $id = 'salidas-movimiento-'.$movimiento->id;
     $titulo = 'Salida #'.$movimiento->id;
     $fecha = $movimiento->fecha_movimiento;
-    $tipos = \App\Services\MovimientosTable::TYPES;
+    $tipos = \App\Services\Movimientos\MovimientosTable::TYPES;
     $formatearCantidad = fn (string $cantidad): string => rtrim(rtrim($cantidad, '0'), '.');
     $articulos = $movimiento->detalles->map(fn (\App\Models\MovimientoInventarioDetalle $detalle): array => [
         'id' => $detalle->id,
-        'name' => \App\Services\MovimientosTable::articleName($detalle),
+        'name' => \App\Services\Movimientos\MovimientosTable::articleName($detalle),
         'subtitle' => $tipos[$detalle->tipo_item] ?? $detalle->tipo_item,
         'before' => $formatearCantidad($detalle->existencia_anterior),
         'withdrawn' => '− '.$formatearCantidad($detalle->cantidad),
@@ -24,7 +24,7 @@
         'after' => ['Posterior', 'font-semibold text-ink'],
     ];
     $datosEntrega = [
-        'Destino' => \App\Services\SalidasTable::destinationName($movimiento->departamentoDestino),
+        'Destino' => \App\Services\Movimientos\Salidas\SalidasTable::destinationName($movimiento->departamentoDestino),
         'Recibe' => $movimiento->persona_recibe,
         'Motivo' => $movimiento->motivo,
     ];

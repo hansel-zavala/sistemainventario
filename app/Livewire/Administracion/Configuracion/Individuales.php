@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Administracion\Configuracion;
 
 use App\Models\User;
-use App\Services\AdministrarPermisos;
+use App\Services\Administracion\Permisos\AdministrarPermisos;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;

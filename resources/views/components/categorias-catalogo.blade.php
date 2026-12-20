@@ -97,14 +97,14 @@
                         <span class="min-w-0 flex-1 wrap-anywhere">
                             {{ $categoria->nombre }}
                             @if ($mostrarTipo && ! $buscable)
-                                ({{ \App\Services\CategoriasTable::TYPES[$categoria->aplica_a] }})
+                                ({{ \App\Services\Catalogos\CategoriasTable::TYPES[$categoria->aplica_a] }})
                             @endif
                             @unless ($categoria->activo)
                                 <span class="text-muted">· Inactiva</span>
                             @endunless
                         </span>
                         @if ($mostrarTipo && $buscable)
-                            <span class="shrink-0 text-xs text-muted">{{ \App\Services\CategoriasTable::TYPES[$categoria->aplica_a] }}</span>
+                            <span class="shrink-0 text-xs text-muted">{{ \App\Services\Catalogos\CategoriasTable::TYPES[$categoria->aplica_a] }}</span>
                         @endif
                     </label>
                 @endforeach

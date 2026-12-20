@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\AuditoriasTable;
-use App\Services\TableExport;
+use App\Services\Administracion\Auditorias\AuditoriasTable;
+use App\Services\Compartido\TableExport;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;

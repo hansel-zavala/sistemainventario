@@ -2,7 +2,7 @@
     <x-page-header section="Seguimiento y control" title="Reportes" icon="chart-column"
         description="Genera y consulta informes de las operaciones del sistema.">
         <x-slot:actions>
-            <a class="secondary-button rounded-full" href="{{ route('perfil.apariencia') }}#preferencias-reportes">Preferencias</a>
+            <a class="secondary-button rounded-full" href="{{ route(auth()->user()->puedeAdministrarSistema() ? 'administracion.configuracion.preferencias-reportes' : 'reportes.preferencias') }}">Preferencias</a>
             @can('reportes.historial')
                 <a class="secondary-button rounded-full" href="{{ route('reportes.historial') }}"><x-icon name="history" /> Historial de reportes</a>
             @endcan

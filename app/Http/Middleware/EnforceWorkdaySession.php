@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\RegistrarAuditoria;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use Closure;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;

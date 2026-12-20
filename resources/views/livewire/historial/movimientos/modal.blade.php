@@ -1,19 +1,19 @@
 @php
     $idMovimiento = 'movimiento-'.$movimiento->fuente.'-'.$movimiento->origen_id;
     $fecha = \Illuminate\Support\Carbon::parse($movimiento->fecha);
-    $tipo = \App\Services\HistorialMovimientosTable::TYPES[$movimiento->tipo] ?? $movimiento->tipo;
-    $esTaller = \App\Services\HistorialMovimientosTable::esFuenteTaller($movimiento->fuente);
+    $tipo = \App\Services\Movimientos\HistorialMovimientosTable::TYPES[$movimiento->tipo] ?? $movimiento->tipo;
+    $esTaller = \App\Services\Movimientos\HistorialMovimientosTable::esFuenteTaller($movimiento->fuente);
     $esEdicionTaller = $esTaller && str_starts_with($movimiento->tipo, 'edicion_');
-    $referenciaTaller = $movimiento->fuente === \App\Services\HistorialMovimientosTable::FUENTE_INGRESOS
+    $referenciaTaller = $movimiento->fuente === \App\Services\Movimientos\HistorialMovimientosTable::FUENTE_INGRESOS
         ? 'Ingreso #'.$movimiento->referencia_id
         : $movimiento->articulo;
     $tituloDatosTaller = match ($movimiento->fuente) {
-        \App\Services\HistorialMovimientosTable::FUENTE_SERVICIOS => 'Datos de la hoja',
-        \App\Services\HistorialMovimientosTable::FUENTE_DIAGNOSTICOS => 'Datos del diagnóstico',
-        \App\Services\HistorialMovimientosTable::FUENTE_PASES => 'Datos del pase de salida',
+        \App\Services\Movimientos\HistorialMovimientosTable::FUENTE_SERVICIOS => 'Datos de la hoja',
+        \App\Services\Movimientos\HistorialMovimientosTable::FUENTE_DIAGNOSTICOS => 'Datos del diagnóstico',
+        \App\Services\Movimientos\HistorialMovimientosTable::FUENTE_PASES => 'Datos del pase de salida',
         default => 'Datos del ingreso',
     };
-    $tipoArticulo = \App\Services\HistorialMovimientosTable::ITEMS[$movimiento->tipo_item] ?? 'Artículo';
+    $tipoArticulo = \App\Services\Movimientos\HistorialMovimientosTable::ITEMS[$movimiento->tipo_item] ?? 'Artículo';
     $iconoArticulo = match ($movimiento->tipo_item) {
         'equipo' => 'monitor',
         'herramienta' => 'tools',

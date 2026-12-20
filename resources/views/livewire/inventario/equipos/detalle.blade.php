@@ -1,5 +1,5 @@
 @php
-    $estado = \App\Services\EquiposTable::status($equipo);
+    $estado = \App\Services\Inventario\EquiposTecnologicos\EquiposTable::status($equipo);
     $departamento = $equipo->departamento;
     $identificacion = [
         'Número de inventario' => $equipo->numero_inventario,

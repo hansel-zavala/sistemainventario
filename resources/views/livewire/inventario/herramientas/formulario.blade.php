@@ -62,7 +62,7 @@
                                 :placeholder="$inhabilitado ? 'Seleccione una categoría activa' : 'Seleccione una opción'"
                                 :error-id="$errors->has($campo) ? $idControl.'-error' : null"
                                 :input-class="$claseSelector" class="flex-1" />
-                            @if (\App\Services\CatalogoPermisos::puedeAbrirCatalogo($catalogo))
+                            @if (\App\Services\Administracion\Permisos\CatalogoPermisos::puedeAbrirCatalogo($catalogo))
                                 <button type="button" wire:click="abrirModalCatalogo('{{ $catalogo }}')" aria-label="{{ $accion }}" title="{{ $accion }}" @disabled($inhabilitado)
                                     class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-field-border text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-50">
                                     <x-icon name="plus" class="size-4" />

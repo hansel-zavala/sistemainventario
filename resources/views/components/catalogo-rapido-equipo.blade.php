@@ -16,7 +16,7 @@
 
     <form wire:submit="guardarCatalogoRapido" class="space-y-4" novalidate>
         @if ($vinculable)
-            @if (auth()->user()->can(\App\Services\CatalogoPermisos::catalogoRapido($tipo, true)))
+            @if (auth()->user()->can(\App\Services\Administracion\Permisos\CatalogoPermisos::catalogoRapido($tipo, true)))
                 <x-catalogo-rapido-vinculo :tipo="$tipo" :categoria="$categoria" :opciones="$opciones" :vincular-existente="$vincularExistente" />
             @endif
         @endif

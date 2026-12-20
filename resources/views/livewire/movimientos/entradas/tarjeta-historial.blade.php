@@ -1,13 +1,13 @@
 @php
     $formatearCantidad = fn (string $cantidad): string => rtrim(rtrim($cantidad, '0'), '.');
-    $tipos = \App\Services\MovimientosTable::TYPES;
+    $tipos = \App\Services\Movimientos\MovimientosTable::TYPES;
     $variosArticulos = $movimiento->detalles->count() > 1;
     $articulos = $movimiento->detalles->map(function (\App\Models\MovimientoInventarioDetalle $detalle) use ($tipos, $variosArticulos, $formatearCantidad): array {
         $tipo = $tipos[$detalle->tipo_item] ?? $detalle->tipo_item;
 
         return [
             'id' => $detalle->id,
-            'name' => \App\Services\MovimientosTable::articleName($detalle),
+            'name' => \App\Services\Movimientos\MovimientosTable::articleName($detalle),
             'subtitle' => $tipo,
             'inlineSubtitle' => $variosArticulos ? $tipo : null,
             'before' => $formatearCantidad($detalle->existencia_anterior),

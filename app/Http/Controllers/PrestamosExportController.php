@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\PrestamosTable;
-use App\Services\TableExport;
+use App\Services\Compartido\TableExport;
+use App\Services\Movimientos\Prestamos\PrestamosTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\LazyCollection;

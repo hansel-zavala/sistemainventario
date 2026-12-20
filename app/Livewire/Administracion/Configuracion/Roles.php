@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Livewire\Administracion\Configuracion;
 
 use App\Models\User;
-use App\Services\AdministrarPermisos;
-use App\Services\CatalogoPermisos;
+use App\Services\Administracion\Permisos\AdministrarPermisos;
+use App\Services\Administracion\Permisos\CatalogoPermisos;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;

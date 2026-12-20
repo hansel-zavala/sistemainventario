@@ -23,7 +23,7 @@
     <x-data-table
         id="marcas"
         label="Tabla de marcas"
-        :columns="\App\Services\MarcasTable::COLUMNS"
+        :columns="\App\Services\Catalogos\MarcasTable::COLUMNS"
         :visible-columns="$visibleColumns"
         :sort-column="$sortColumn"
         :sort-direction="$sortDirection"
@@ -61,7 +61,7 @@
 
         @forelse ($marcas as $marca)
             <tr wire:key="marcas-row-{{ $marca->id }}" class="hover:bg-table-hover">
-                @foreach (\App\Services\MarcasTable::values($marca) as $column => $value)
+                @foreach (\App\Services\Catalogos\MarcasTable::values($marca) as $column => $value)
                     @continue(! in_array($column, $visibleColumns, true))
                     <td wire:key="marcas-cell-{{ $marca->id }}-{{ $column }}" class="px-4 py-3 text-ink">
                         @if ($column === 'activo')

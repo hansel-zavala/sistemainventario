@@ -4,9 +4,9 @@ namespace App\Livewire\Catalogos\UnidadesMedida;
 
 use App\Livewire\NotificaOperaciones;
 use App\Models\UnidadMedida;
-use App\Services\ConfirmarCambioEstado;
-use App\Services\RegistrarAuditoria;
-use App\Services\UnidadesMedidaTable;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
+use App\Services\Catalogos\UnidadesMedidaTable;
+use App\Services\Compartido\ConfirmarCambioEstado;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;

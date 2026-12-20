@@ -8,11 +8,11 @@
         /** @var string $filtroResponsable */
         /** @var string $orden */
 
-        $columns = \App\Services\HistorialMovimientosTable::COLUMNS;
-        $orders = \App\Services\MovimientosTable::ORDERS;
+        $columns = \App\Services\Movimientos\HistorialMovimientosTable::COLUMNS;
+        $orders = \App\Services\Movimientos\MovimientosTable::ORDERS;
         $selects = [
-            'filtroTipo' => ['Movimiento', \App\Services\HistorialMovimientosTable::TYPES],
-            'filtroArticuloTipo' => ['Tipo de artículo', \App\Services\HistorialMovimientosTable::ITEMS],
+            'filtroTipo' => ['Movimiento', \App\Services\Movimientos\HistorialMovimientosTable::TYPES],
+            'filtroArticuloTipo' => ['Tipo de artículo', \App\Services\Movimientos\HistorialMovimientosTable::ITEMS],
             'filtroResponsable' => ['Responsable', $usuarios],
             'orden' => ['Orden por fecha', $orders],
         ];
@@ -20,7 +20,7 @@
             'filtroTipo' => isset($selects['filtroTipo'][1][$filtroTipo]) ? 'Movimiento: '.$selects['filtroTipo'][1][$filtroTipo] : null,
             'filtroArticuloTipo' => isset($selects['filtroArticuloTipo'][1][$filtroArticuloTipo]) ? 'Tipo de artículo: '.$selects['filtroArticuloTipo'][1][$filtroArticuloTipo] : null,
             'filtroResponsable' => isset($usuarios[$filtroResponsable]) ? 'Responsable: '.$usuarios[$filtroResponsable] : null,
-            'orden' => $orden !== \App\Services\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
+            'orden' => $orden !== \App\Services\Movimientos\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
             'desde' => $desde !== '' ? 'Desde: '.$desde : null,
             'hasta' => $hasta !== '' ? 'Hasta: '.$hasta : null,
         ]);
@@ -68,7 +68,7 @@
         @if (auth()->user()->can('historial.movimientos.exportar'))
             <x-slot:export>
                 <x-table-export id="historial-movimientos" :action="route('historial.movimientos.exportar')" :buscar="$buscar"
-                    :visible-columns="array_keys(\App\Services\HistorialMovimientosTable::EXPORT_COLUMNS)" :export-filters="$filters" :show-date-fields="false" />
+                    :visible-columns="array_keys(\App\Services\Movimientos\HistorialMovimientosTable::EXPORT_COLUMNS)" :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
         @endif
         <x-slot:summary>
@@ -91,17 +91,17 @@
 
         @forelse ($eventosHistorial as $evento)
             @php($indicador = $indicadores[$evento->tipo] ?? $indicadorGenerico)
-            @php($esTaller = \App\Services\HistorialMovimientosTable::esFuenteTaller($evento->fuente))
+            @php($esTaller = \App\Services\Movimientos\HistorialMovimientosTable::esFuenteTaller($evento->fuente))
             <tr wire:key="historial-{{ $evento->fuente }}-{{ $evento->origen_id }}" class="hover:bg-table-hover">
                 <td class="whitespace-nowrap px-5 py-4 text-muted">{{ \Illuminate\Support\Carbon::parse($evento->fecha)->format('d/m/Y H:i') }}</td>
                 <td class="px-5 py-4">
                     <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $indicador['fondo'] }} {{ $indicador['texto'] }}">
-                        {{ \App\Services\HistorialMovimientosTable::TYPES[$evento->tipo] ?? $evento->tipo }}
+                        {{ \App\Services\Movimientos\HistorialMovimientosTable::TYPES[$evento->tipo] ?? $evento->tipo }}
                     </span>
                 </td>
                 <td class="px-5 py-4">
                     <div class="font-medium text-ink">{{ $evento->articulo }}</div>
-                    <div class="mt-1 text-xs text-muted">{{ \App\Services\HistorialMovimientosTable::ITEMS[$evento->tipo_item] ?? 'Artículo' }}</div>
+                    <div class="mt-1 text-xs text-muted">{{ \App\Services\Movimientos\HistorialMovimientosTable::ITEMS[$evento->tipo_item] ?? 'Artículo' }}</div>
                 </td>
                 <td class="px-5 py-4">
                     @if ($esTaller)

@@ -17,7 +17,7 @@
     @endif
 
     @php
-        $columns = \App\Services\ServiciosTallerTable::COLUMNS;
+        $columns = \App\Services\Taller\Servicio\ServiciosTallerTable::COLUMNS;
         $filterLabels = ['departamento' => $columns['departamento'], 'tecnico' => $columns['tecnico'], 'estado' => $columns['estado'], 'desde' => 'Desde', 'hasta' => 'Hasta'];
         $activeFilters = array_filter($filters, static fn (string $value): bool => $value !== '');
     @endphp
@@ -66,7 +66,7 @@
 
         @forelse ($servicios as $servicio)
             @php
-                $values = \App\Services\ServiciosTallerTable::values($servicio);
+                $values = \App\Services\Taller\Servicio\ServiciosTallerTable::values($servicio);
                 $pendiente = $servicio->estado === 'pendiente';
                 $rowKey = $servicio->ingreso_id !== null ? 'ingreso-'.$servicio->ingreso_id : 'hoja-'.$servicio->servicio_id;
             @endphp

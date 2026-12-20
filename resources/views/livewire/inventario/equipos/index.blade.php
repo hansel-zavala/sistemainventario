@@ -30,7 +30,7 @@
     <x-data-table
         id="equipos"
         label="Tabla de equipos tecnológicos"
-        :columns="\App\Services\EquiposTable::COLUMNS"
+        :columns="\App\Services\Inventario\EquiposTecnologicos\EquiposTable::COLUMNS"
         :visible-columns="$visibleColumns"
         :sort-column="$sortColumn"
         :sort-direction="$sortDirection"
@@ -91,7 +91,7 @@
         @forelse ($equipos as $equipo)
             <tr wire:key="equipment-{{ $equipo->id }}" @can('inventario.equipos.detalle') wire:click="verEquipo({{ $equipo->id }})" @endcan
                 @class(['cursor-pointer hover:bg-table-hover focus-within:bg-table-hover' => auth()->user()->can('inventario.equipos.detalle')])>
-                @foreach (\App\Services\EquiposTable::COLUMNS as $column => $label)
+                @foreach (\App\Services\Inventario\EquiposTecnologicos\EquiposTable::COLUMNS as $column => $label)
                     @if (in_array($column, $visibleColumns, true))
                         <td wire:key="cell-{{ $equipo->id }}-{{ $column }}" class="px-4 py-3 text-ink">
                             @if ($column === 'tipo_equipo')
@@ -104,10 +104,10 @@
                                 @endif
                             @elseif ($column === 'disponibilidad')
                                 <span @class(['inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold', 'bg-neutral-state text-neutral-state-ink' => !$equipo->activo, 'bg-amber-100 text-amber-800' => $equipo->activo && $equipo->esta_prestado, 'bg-green-100 text-green-800' => $equipo->activo && !$equipo->esta_prestado])>
-                                    {{ \App\Services\EquiposTable::status($equipo) }}
+                                    {{ \App\Services\Inventario\EquiposTecnologicos\EquiposTable::status($equipo) }}
                                 </span>
                             @else
-                                {{ \App\Services\EquiposTable::row($equipo, [$column])[0] }}
+                                {{ \App\Services\Inventario\EquiposTecnologicos\EquiposTable::row($equipo, [$column])[0] }}
                             @endif
                         </td>
                     @endif
@@ -219,7 +219,7 @@
                                         input-class="{{ $claseControl }} truncate rounded-full pr-9 disabled:cursor-not-allowed"
                                         class="flex-1" />
 
-                                    @if (\App\Services\CatalogoPermisos::puedeAbrirCatalogo($catalogo))
+                                    @if (\App\Services\Administracion\Permisos\CatalogoPermisos::puedeAbrirCatalogo($catalogo))
                                         <button type="button" wire:click="abrirModalCatalogo('{{ $catalogo }}')"
                                             aria-label="{{ $accionCatalogo }}" title="{{ $accionCatalogo }}" @disabled($inhabilitado)
                                             class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-field-border text-muted hover:bg-canvas hover:text-ink disabled:cursor-not-allowed disabled:opacity-50">

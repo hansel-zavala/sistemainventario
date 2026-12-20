@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Historial\Movimientos;
 
-use App\Services\HistorialMovimientosTable;
-use App\Services\MovimientosTable;
+use App\Services\Movimientos\HistorialMovimientosTable;
+use App\Services\Movimientos\MovimientosTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;

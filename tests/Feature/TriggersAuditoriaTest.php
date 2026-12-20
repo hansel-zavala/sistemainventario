@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\ProteccionAuditorias;
+use App\Services\Administracion\Auditorias\ProteccionAuditorias;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;

@@ -25,7 +25,7 @@
     <x-data-table
         id="tintas"
         label="Tabla de tintas"
-        :columns="\App\Services\TintasTable::COLUMNS"
+        :columns="\App\Services\Inventario\Tintas\TintasTable::COLUMNS"
         :visible-columns="$visibleColumns"
         :sort-column="$sortColumn"
         :sort-direction="$sortDirection"
@@ -71,7 +71,7 @@
         @forelse ($tintas as $tinta)
             <tr wire:key="tintas-row-{{ $tinta->id }}" @can('inventario.tintas.detalle') wire:click="verTinta({{ $tinta->id }})" @endcan
                 @class(['cursor-pointer hover:bg-table-hover focus-within:bg-table-hover' => auth()->user()->can('inventario.tintas.detalle')])>
-                @foreach (\App\Services\TintasTable::COLUMNS as $column => $label)
+                @foreach (\App\Services\Inventario\Tintas\TintasTable::COLUMNS as $column => $label)
                     @if (in_array($column, $visibleColumns, true))
                         <td wire:key="tintas-cell-{{ $tinta->id }}-{{ $column }}" class="px-4 py-3 text-ink">
                             @switch($column)

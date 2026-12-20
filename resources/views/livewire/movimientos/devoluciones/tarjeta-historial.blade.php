@@ -10,7 +10,7 @@
     $puedeRegistrar = $prestamo->estado === 'activo' && $prestamo->detalles->contains('estado', 'prestado');
     $formatearCantidad = fn (float $cantidad): string => rtrim(rtrim(number_format($cantidad, 2, '.', ''), '0'), '.');
     $activos = $prestamo->detalles->map(function (\App\Models\PrestamoDetalle $detalle) use ($formatearCantidad): array {
-        $activo = \App\Services\PrestamosTable::asset($detalle);
+        $activo = \App\Services\Movimientos\Prestamos\PrestamosTable::asset($detalle);
         $pendiente = $detalle->cantidad_pendiente;
 
         return [

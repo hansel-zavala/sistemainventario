@@ -78,6 +78,31 @@ class ExportacionesReportesTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
+    public function test_preferencias_tiene_su_propia_seccion_en_configuracion(): void
+    {
+        $this->iniciarSesion();
+
+        $ruta = route('administracion.configuracion.preferencias-reportes');
+        $this->get(route('administracion.configuracion'))->assertOk()->assertSee($ruta)->assertDontSeeLivewire(Preferencias::class);
+        $this->get(route('perfil.apariencia'))->assertOk()->assertDontSeeLivewire(Preferencias::class);
+        $this->get(route('reportes.index'))->assertOk()->assertSee($ruta);
+        $this->get($ruta)->assertOk()->assertSeeLivewire(Preferencias::class);
+    }
+
+    public function test_preferencias_desde_reportes_respeta_el_permiso_de_acceso(): void
+    {
+        $usuario = $this->iniciarSesion(User::ROL_TECNICO);
+
+        $ruta = route('reportes.preferencias');
+        $this->get(route('reportes.index'))->assertOk()->assertSee($ruta);
+        $this->get($ruta)->assertOk()->assertSeeLivewire(Preferencias::class);
+        $this->get(route('administracion.configuracion.preferencias-reportes'))->assertForbidden();
+
+        Role::findByName(User::ROL_TECNICO)->revokePermissionTo('reportes.ver');
+        $this->iniciarSesion(usuario: $usuario->fresh());
+        $this->get($ruta)->assertForbidden();
+    }
+
     public function test_favoritos_y_preferencias_pertenecen_a_la_cuenta_y_respetan_permisos(): void
     {
         $usuario = $this->iniciarSesion(User::ROL_TECNICO);

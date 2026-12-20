@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\DiagnosticosTallerTable;
-use App\Services\TableExport;
+use App\Services\Compartido\TableExport;
+use App\Services\Taller\Diagnostico\DiagnosticosTallerTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\LazyCollection;

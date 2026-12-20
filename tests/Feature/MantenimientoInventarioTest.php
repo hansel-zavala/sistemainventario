@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Services\AccesosMySql;
-use App\Services\CifradoRespaldo;
-use App\Services\MantenimientoInventario;
-use App\Services\OrigenModificado;
-use App\Services\RespaldoInventario;
+use App\Services\Administracion\Respaldos\AccesosMySql;
+use App\Services\Administracion\Respaldos\CifradoRespaldo;
+use App\Services\Administracion\Respaldos\MantenimientoInventario;
+use App\Services\Administracion\Respaldos\OrigenModificado;
+use App\Services\Administracion\Respaldos\RespaldoInventario;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;

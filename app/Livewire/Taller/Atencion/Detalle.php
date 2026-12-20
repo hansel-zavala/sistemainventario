@@ -4,7 +4,7 @@ namespace App\Livewire\Taller\Atencion;
 
 use App\Livewire\NotificaOperaciones;
 use App\Models\IngresoTaller;
-use App\Services\RegistrarAuditoria;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;

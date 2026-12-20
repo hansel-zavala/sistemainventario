@@ -6,10 +6,10 @@ namespace App\Services\Reportes;
 
 use App\Models\IngresoTaller;
 use App\Models\ServicioTaller;
-use App\Services\DiagnosticosTallerTable;
-use App\Services\IngresosTallerTable;
-use App\Services\RangoFechas;
-use App\Services\ServiciosTallerTable;
+use App\Services\Compartido\RangoFechas;
+use App\Services\Taller\Diagnostico\DiagnosticosTallerTable;
+use App\Services\Taller\Ingresos\IngresosTallerTable;
+use App\Services\Taller\Servicio\ServiciosTallerTable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;

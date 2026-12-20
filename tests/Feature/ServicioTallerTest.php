@@ -12,7 +12,7 @@ use App\Models\Marca;
 use App\Models\ServicioTaller;
 use App\Models\TipoEquipo;
 use App\Models\User;
-use App\Services\HistorialMovimientosTable;
+use App\Services\Movimientos\HistorialMovimientosTable;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;

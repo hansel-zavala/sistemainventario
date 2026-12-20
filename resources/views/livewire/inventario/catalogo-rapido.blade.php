@@ -33,7 +33,7 @@
 
     <form wire:submit="guardarCatalogoRapido" class="space-y-4">
         @if ($catalogoVinculable)
-            @if (auth()->user()->can(\App\Services\CatalogoPermisos::catalogoRapido($tipoCatalogo, true)))
+            @if (auth()->user()->can(\App\Services\Administracion\Permisos\CatalogoPermisos::catalogoRapido($tipoCatalogo, true)))
                 <x-catalogo-rapido-vinculo :tipo="$tipoCatalogo" :categoria="$categoriaCatalogo" :opciones="$opcionesCatalogoExistente"
                     :vincular-existente="$vincularExistente" placeholder="Seleccione una marca existente" />
             @endif

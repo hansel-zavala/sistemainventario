@@ -6,8 +6,8 @@ namespace App\Services\Reportes;
 
 use App\Models\Auditoria;
 use App\Models\User;
-use App\Services\AuditoriasTable;
-use App\Services\UsuariosTable;
+use App\Services\Administracion\Auditorias\AuditoriasTable;
+use App\Services\Administracion\Usuarios\UsuariosTable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 

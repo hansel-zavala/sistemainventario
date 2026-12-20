@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\GestionRespaldos;
-use App\Services\RecuperacionInventario;
+use App\Services\Administracion\Respaldos\GestionRespaldos;
+use App\Services\Administracion\Respaldos\RecuperacionInventario;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;

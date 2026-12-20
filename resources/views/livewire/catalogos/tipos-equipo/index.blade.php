@@ -23,7 +23,7 @@
     <x-data-table
         id="tipos-equipo"
         label="Tabla de tipos de equipo"
-        :columns="\App\Services\TiposEquipoTable::COLUMNS"
+        :columns="\App\Services\Catalogos\TiposEquipoTable::COLUMNS"
         :visible-columns="$visibleColumns"
         :sort-column="$sortColumn"
         :sort-direction="$sortDirection"
@@ -61,7 +61,7 @@
 
         @forelse ($tiposEquipo as $tipoEquipo)
             <tr wire:key="tipos-equipo-row-{{ $tipoEquipo->id }}" class="hover:bg-table-hover">
-                @foreach (\App\Services\TiposEquipoTable::values($tipoEquipo) as $column => $value)
+                @foreach (\App\Services\Catalogos\TiposEquipoTable::values($tipoEquipo) as $column => $value)
                     @continue(! in_array($column, $visibleColumns, true))
                     <td wire:key="tipos-equipo-cell-{{ $tipoEquipo->id }}-{{ $column }}" class="px-4 py-3 text-ink">
                         @if ($column === 'activo')

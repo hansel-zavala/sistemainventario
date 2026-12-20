@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reportes;
 
 use App\Models\User;
-use App\Services\MovimientosTable;
+use App\Services\Movimientos\MovimientosTable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;

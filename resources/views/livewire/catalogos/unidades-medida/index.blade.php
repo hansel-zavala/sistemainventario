@@ -23,7 +23,7 @@
     <x-data-table
         id="unidades-medida"
         label="Tabla de unidades de medida"
-        :columns="\App\Services\UnidadesMedidaTable::COLUMNS"
+        :columns="\App\Services\Catalogos\UnidadesMedidaTable::COLUMNS"
         :visible-columns="$visibleColumns"
         :sort-column="$sortColumn"
         :sort-direction="$sortDirection"
@@ -61,7 +61,7 @@
 
         @forelse ($unidades as $unidad)
             <tr wire:key="unidades-medida-row-{{ $unidad->id }}" class="hover:bg-table-hover">
-                @foreach (\App\Services\UnidadesMedidaTable::values($unidad) as $column => $value)
+                @foreach (\App\Services\Catalogos\UnidadesMedidaTable::values($unidad) as $column => $value)
                     @continue(! in_array($column, $visibleColumns, true))
                     <td wire:key="unidades-medida-cell-{{ $unidad->id }}-{{ $column }}" class="px-4 py-3 text-ink">
                         @if ($column === 'activo')

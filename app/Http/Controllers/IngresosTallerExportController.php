@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\IngresosTallerTable;
-use App\Services\TableExport;
+use App\Services\Compartido\TableExport;
+use App\Services\Taller\Ingresos\IngresosTallerTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\LazyCollection;

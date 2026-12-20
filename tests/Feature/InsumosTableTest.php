@@ -8,7 +8,7 @@ use App\Models\Marca;
 use App\Models\MovimientoInventario;
 use App\Models\UnidadMedida;
 use App\Models\User;
-use App\Services\RegistrarAuditoria;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\TestWith;

@@ -49,7 +49,7 @@
             <tbody>
                 @foreach ($prestamo->detalles as $detalle)
                     @php
-                        $activo = \App\Services\PrestamosTable::asset($detalle);
+                        $activo = \App\Services\Movimientos\Prestamos\PrestamosTable::asset($detalle);
                         $cantidad = rtrim(rtrim($detalle->cantidad_prestada, '0'), '.');
                         $unidad = $detalle->herramienta?->unidadMedida;
                     @endphp

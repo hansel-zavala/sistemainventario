@@ -1,16 +1,16 @@
 <?php
 
 use App\Models\User;
-use App\Services\AccesosMySql;
-use App\Services\AlertasAutomaticas;
-use App\Services\CifradoRespaldo;
-use App\Services\DiagnosticoInventario;
-use App\Services\GestionRespaldos;
-use App\Services\MantenimientoInventario;
-use App\Services\ProteccionAuditorias;
-use App\Services\ProtegerSuperadministrador;
-use App\Services\RegistrarAuditoria;
-use App\Services\RespaldoInventario;
+use App\Services\Administracion\Auditorias\ProteccionAuditorias;
+use App\Services\Administracion\Auditorias\RegistrarAuditoria;
+use App\Services\Administracion\Respaldos\AccesosMySql;
+use App\Services\Administracion\Respaldos\CifradoRespaldo;
+use App\Services\Administracion\Respaldos\DiagnosticoInventario;
+use App\Services\Administracion\Respaldos\GestionRespaldos;
+use App\Services\Administracion\Respaldos\MantenimientoInventario;
+use App\Services\Administracion\Respaldos\RespaldoInventario;
+use App\Services\Administracion\Usuarios\ProtegerSuperadministrador;
+use App\Services\Notificaciones\AlertasAutomaticas;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;

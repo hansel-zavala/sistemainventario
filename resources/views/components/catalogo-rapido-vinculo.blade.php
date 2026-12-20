@@ -9,7 +9,7 @@
         @endif
     </p>
 
-    @can(\App\Services\CatalogoPermisos::catalogoRapido($tipo))
+    @can(\App\Services\Administracion\Permisos\CatalogoPermisos::catalogoRapido($tipo))
     <div role="group" aria-label="Acción de catálogo" class="flex flex-wrap gap-2">
         <button
             type="button"

@@ -95,7 +95,7 @@
                                     'inline-flex rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap',
                                     'bg-green-100 text-green-800' => $hoja->diagnostico_exists,
                                     'bg-canvas text-muted' => ! $hoja->diagnostico_exists,
-                                ])>{{ \App\Services\DiagnosticosTallerTable::stateLabel($hoja) }}</span>
+                                ])>{{ \App\Services\Taller\Diagnostico\DiagnosticosTallerTable::stateLabel($hoja) }}</span>
                                 @break
                             @default
                                 {{ $hoja->{$column} }}

@@ -17,7 +17,7 @@
 
     @php
         $filterFields = [
-            'filtroTipo' => ['label' => 'Aplica a', 'options' => \App\Services\CategoriasTable::TYPES, 'value' => $filtroTipo],
+            'filtroTipo' => ['label' => 'Aplica a', 'options' => \App\Services\Catalogos\CategoriasTable::TYPES, 'value' => $filtroTipo],
             'filtroEstado' => ['label' => 'Estado', 'options' => ['activo' => 'Activas', 'inactivo' => 'Inactivas'], 'value' => $filtroEstado],
         ];
         $activeFilters = array_filter($filterFields, fn ($field) => isset($field['options'][$field['value']]));
@@ -26,7 +26,7 @@
     <x-data-table
         id="categorias"
         label="Tabla de categorías"
-        :columns="\App\Services\CategoriasTable::COLUMNS"
+        :columns="\App\Services\Catalogos\CategoriasTable::COLUMNS"
         :visible-columns="$visibleColumns"
         :sort-column="$sortColumn"
         :sort-direction="$sortDirection"
@@ -69,7 +69,7 @@
 
         @forelse ($categorias as $categoria)
             <tr wire:key="categorias-row-{{ $categoria->id }}" class="hover:bg-table-hover">
-                @foreach (\App\Services\CategoriasTable::values($categoria) as $column => $value)
+                @foreach (\App\Services\Catalogos\CategoriasTable::values($categoria) as $column => $value)
                     @continue(! in_array($column, $visibleColumns, true))
                     <td wire:key="categorias-cell-{{ $categoria->id }}-{{ $column }}" class="px-4 py-3 text-ink">
                         @if ($column === 'activo')

@@ -99,7 +99,7 @@
                                     'inline-flex rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap',
                                     'bg-green-100 text-green-800' => $hoja->pase_salida_exists,
                                     'bg-canvas text-muted' => ! $hoja->pase_salida_exists,
-                                ])>{{ \App\Services\PasesSalidaTable::stateLabel($hoja) }}</span>
+                                ])>{{ \App\Services\Taller\Salidas\PasesSalidaTable::stateLabel($hoja) }}</span>
                                 @break
                             @default
                                 {{ $hoja->{$column} }}

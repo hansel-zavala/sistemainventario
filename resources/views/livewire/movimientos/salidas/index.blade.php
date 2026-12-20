@@ -23,12 +23,12 @@
         /** @var string $tipoArticulo */
         /** @var string $destino */
 
-        $types = \App\Services\MovimientosTable::TYPES;
-        $columns = \App\Services\SalidasTable::COLUMNS;
-        $orders = \App\Services\MovimientosTable::ORDERS;
+        $types = \App\Services\Movimientos\MovimientosTable::TYPES;
+        $columns = \App\Services\Movimientos\Salidas\SalidasTable::COLUMNS;
+        $orders = \App\Services\Movimientos\MovimientosTable::ORDERS;
 
         $activeFilters = array_filter([
-            'orden' => $orden !== \App\Services\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
+            'orden' => $orden !== \App\Services\Movimientos\MovimientosTable::DEFAULT_ORDER && isset($orders[$orden]) ? 'Orden: '.$orders[$orden] : null,
             'tipoArticulo' => isset($types[$tipoArticulo]) ? 'Tipo de artículo: '.$types[$tipoArticulo] : null,
             'desde' => $desde !== '' ? 'Desde: '.$desde : null,
             'hasta' => $hasta !== '' ? 'Hasta: '.$hasta : null,

@@ -33,7 +33,7 @@
     @endif
 
     @php
-        $columns = \App\Services\IngresosTallerTable::columns($enAtencion);
+        $columns = \App\Services\Taller\Ingresos\IngresosTallerTable::columns($enAtencion);
         $tablaId = $enAtencion ? 'atencion-taller' : 'ingresos-taller';
         $columnSelects = [
             'tipoEquipo' => [$columns['tipo_equipo'], $typeOptions],
@@ -41,8 +41,8 @@
             'filtroEstado' => [$enAtencion ? 'Estado de ingreso' : 'Estado', \App\Models\IngresoTaller::ESTADOS_INGRESO],
         ];
         if ($enAtencion) {
-            $columnSelects['estadoAtencion'] = ['Estado de atención', \App\Services\IngresosTallerTable::ESTADOS_ATENCION];
-            $columnSelects['etapaAtencion'] = ['Etapa de atención', \App\Services\IngresosTallerTable::ETAPAS_ATENCION];
+            $columnSelects['estadoAtencion'] = ['Estado de atención', \App\Services\Taller\Ingresos\IngresosTallerTable::ESTADOS_ATENCION];
+            $columnSelects['etapaAtencion'] = ['Etapa de atención', \App\Services\Taller\Ingresos\IngresosTallerTable::ETAPAS_ATENCION];
         }
         $activeFilters = [];
         foreach ($columnSelects as $field => [$label, $options]) {
@@ -121,9 +121,9 @@
                                 @if ($enAtencion)
                                     <span @class([
                                         'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold',
-                                        'bg-emerald-50 text-emerald-800' => \App\Services\IngresosTallerTable::atencionCompletada($ingreso),
-                                        'bg-accent-soft text-accent-ink' => ! \App\Services\IngresosTallerTable::atencionCompletada($ingreso),
-                                    ])>{{ \App\Services\IngresosTallerTable::etapaAtencion($ingreso) }}</span>
+                                        'bg-emerald-50 text-emerald-800' => \App\Services\Taller\Ingresos\IngresosTallerTable::atencionCompletada($ingreso),
+                                        'bg-accent-soft text-accent-ink' => ! \App\Services\Taller\Ingresos\IngresosTallerTable::atencionCompletada($ingreso),
+                                    ])>{{ \App\Services\Taller\Ingresos\IngresosTallerTable::etapaAtencion($ingreso) }}</span>
                                 @else
                                     <span @class([
                                         'inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold',

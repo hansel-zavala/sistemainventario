@@ -11,7 +11,7 @@ use App\Models\Prestamo;
 use App\Models\Tinta;
 use App\Models\UnidadMedida;
 use App\Models\User;
-use App\Services\SalidasTable;
+use App\Services\Movimientos\Salidas\SalidasTable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use OpenSpout\Reader\XLSX\Reader;

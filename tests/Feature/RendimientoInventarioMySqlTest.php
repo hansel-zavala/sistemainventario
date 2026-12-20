@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Services\AccesosMySql;
-use App\Services\RangoFechas;
+use App\Services\Administracion\Respaldos\AccesosMySql;
+use App\Services\Compartido\RangoFechas;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;

@@ -9,7 +9,7 @@ use App\Models\Herramienta;
 use App\Models\Insumo;
 use App\Models\Prestamo;
 use App\Models\User;
-use App\Services\RegistrarMovimiento;
+use App\Services\Movimientos\RegistrarMovimiento;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;

@@ -4,7 +4,7 @@ namespace App\Livewire\Taller\Ingresos;
 
 use App\Models\Departamento;
 use App\Models\IngresoTaller;
-use App\Services\IngresosTallerTable;
+use App\Services\Taller\Ingresos\IngresosTallerTable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;

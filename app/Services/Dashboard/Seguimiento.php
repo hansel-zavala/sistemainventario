@@ -6,9 +6,9 @@ namespace App\Services\Dashboard;
 
 use App\Models\Tinta;
 use App\Models\User;
-use App\Services\AuditoriasTable;
-use App\Services\IngresosTallerTable;
-use App\Services\UsuariosTable;
+use App\Services\Administracion\Auditorias\AuditoriasTable;
+use App\Services\Administracion\Usuarios\UsuariosTable;
+use App\Services\Taller\Ingresos\IngresosTallerTable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Spatie\Permission\Models\Role;

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\HistorialMovimientosTable;
-use App\Services\TableExport;
+use App\Services\Compartido\TableExport;
+use App\Services\Movimientos\HistorialMovimientosTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\LazyCollection;

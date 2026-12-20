@@ -1,6 +1,6 @@
 @php
     $porCantidad = $herramienta->tipo_control === 'cantidad';
-    $disponible = $herramienta->activo ? \App\Services\HerramientasTable::available($herramienta) : 0;
+    $disponible = $herramienta->activo ? \App\Services\Inventario\Herramientas\HerramientasTable::available($herramienta) : 0;
     $formatearCantidad = fn ($cantidad) => rtrim(rtrim(number_format((float) $cantidad, 2, '.', ''), '0'), '.');
     $formatearExistencia = fn ($cantidad) => $formatearCantidad($cantidad).' '.((float) $cantidad === 1.0
         ? $herramienta->unidadMedida->nombre_singular : $herramienta->unidadMedida->nombre_plural);

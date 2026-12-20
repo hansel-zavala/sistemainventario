@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Reportes;
 
 use App\Models\User;
-use App\Services\RangoFechas;
+use App\Services\Compartido\RangoFechas;
 use App\Services\Reportes\CatalogoReportes;
 use App\Services\Reportes\HistorialReportes;
 use Illuminate\Contracts\View\View;

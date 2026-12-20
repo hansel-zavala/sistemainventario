@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Services\AdministrarPermisos;
-use App\Services\CatalogoPermisos;
+use App\Services\Administracion\Permisos\AdministrarPermisos;
+use App\Services\Administracion\Permisos\CatalogoPermisos;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;

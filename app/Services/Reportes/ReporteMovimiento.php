@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Reportes;
 
 use App\Models\User;
-use App\Services\EntradasTable;
-use App\Services\HistorialMovimientosTable;
-use App\Services\MovimientosTable;
-use App\Services\PrestamosTable;
-use App\Services\SalidasTable;
+use App\Services\Movimientos\Entradas\EntradasTable;
+use App\Services\Movimientos\HistorialMovimientosTable;
+use App\Services\Movimientos\MovimientosTable;
+use App\Services\Movimientos\Prestamos\PrestamosTable;
+use App\Services\Movimientos\Salidas\SalidasTable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final readonly class ReporteMovimiento extends Reporte implements ReporteExportable

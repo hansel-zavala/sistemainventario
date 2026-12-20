@@ -10,7 +10,7 @@ use App\Models\MovimientoInventario;
 use App\Models\Tinta;
 use App\Models\UnidadMedida;
 use App\Models\User;
-use App\Services\EntradasTable;
+use App\Services\Movimientos\Entradas\EntradasTable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
 use OpenSpout\Reader\XLSX\Reader;
