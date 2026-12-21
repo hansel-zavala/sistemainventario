@@ -1,0 +1,110 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Administracion\Configuracion\Taller;
+use App\Models\User;
+use App\Services\Compartido\EncabezadoExportacion;
+use App\Services\Taller\ConfiguracionTaller;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class ConfiguracionTallerTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    /** @return array<string, mixed> */
+    protected function migrateFreshUsing(): array
+    {
+        return ['--realpath' => true, '--path' => array_values(array_filter(
+            glob(database_path('migrations/*.php')),
+            fn (string $path): bool => ! str_contains($path, '082647_upgrade_prestamos'),
+        ))];
+    }
+
+    public function test_workshop_editor_requires_its_own_permission(): void
+    {
+        $usuario = User::factory()->conRol()->create(['activo' => true]);
+        $this->login($usuario);
+        $ruta = route('administracion.configuracion.taller');
+
+        $this->get($ruta)->assertForbidden();
+        Livewire::test(Taller::class)->assertForbidden();
+
+        $rol = Role::findByName(User::ROL_TECNICO);
+        $rol->givePermissionTo(ConfiguracionTaller::PERMISO);
+        $this->actingAs($usuario->fresh());
+        $this->get($ruta)->assertOk()->assertSeeLivewire(Taller::class)
+            ->assertSee('Nombre del jefe del departamento')
+            ->assertDontSee('Encabezado de exportación');
+        $this->get(route('administracion.configuracion.encabezado-exportacion'))->assertForbidden();
+
+        $editor = Livewire::test(Taller::class)->set('texto', 'Taller');
+        $rol->revokePermissionTo(ConfiguracionTaller::PERMISO);
+        $this->actingAs($usuario->fresh());
+        $editor->call('guardar')->assertForbidden();
+        $this->assertDatabaseEmpty(ConfiguracionTaller::TABLA);
+    }
+
+    public function test_workshop_editor_inherits_then_saves_an_independent_header_and_department_head(): void
+    {
+        $usuario = User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]);
+        $this->login($usuario);
+        $general = app(EncabezadoExportacion::class);
+        $general->guardar(['Encabezado general'], UploadedFile::fake()->image('general.png', 80, 100));
+        $encabezadoGeneral = $general->leer();
+        $editor = Livewire::test(Taller::class)
+            ->assertSet('texto', 'Encabezado general')
+            ->assertSee(EncabezadoExportacion::imagen($encabezadoGeneral), false)
+            ->set('texto', "Taller de Informática\nSoporte técnico")
+            ->set('nombreJefe', '  María López  ')
+            ->call('guardar')->assertHasNoErrors();
+
+        $this->assertSame($encabezadoGeneral, $general->leer());
+        $general->guardar(['Encabezado general actualizado'], UploadedFile::fake()->image('nuevo.png', 40, 40));
+
+        Livewire::test(Taller::class)
+            ->assertSet('texto', "Taller de Informática\nSoporte técnico")
+            ->assertSet('nombreJefe', 'María López')
+            ->assertSee(EncabezadoExportacion::imagen($encabezadoGeneral), false);
+
+        $logo = UploadedFile::fake()->image('taller.png', 60, 40);
+        $editor->set('logo', $logo)->call('guardar')->assertHasNoErrors()->assertSet('logo', null);
+        $editor->set('texto', 'Taller actualizado')->call('guardar')->assertHasNoErrors();
+
+        $this->assertDatabaseHas(ConfiguracionTaller::TABLA, [
+            'id' => 1,
+            'nombre_jefe' => 'María López',
+            'logo' => base64_encode($logo->get()),
+        ]);
+        $this->assertDatabaseCount(ConfiguracionTaller::TABLA, 1);
+        $this->assertSame(['Encabezado general actualizado'], $general->leer()['lineas']);
+    }
+
+    public function test_workshop_editor_rejects_invalid_header_inputs_before_saving(): void
+    {
+        $usuario = User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]);
+        $this->login($usuario);
+
+        Livewire::test(Taller::class)
+            ->set('texto', '')
+            ->call('guardar')->assertHasErrors('lineas')
+            ->set('texto', 'Taller')
+            ->set('nombreJefe', "Nombre\nApellido")
+            ->call('guardar')->assertHasErrors(['nombreJefe' => 'not_regex'])
+            ->set('nombreJefe', 'María López')
+            ->set('logo', UploadedFile::fake()->createWithContent('escudo.png', 'No es una imagen'))
+            ->call('guardar')->assertHasErrors('logo');
+
+        $this->assertDatabaseEmpty(ConfiguracionTaller::TABLA);
+    }
+
+    private function login(User $usuario): void
+    {
+        $this->post(route('login.store'), ['email' => $usuario->email, 'password' => 'password'])
+            ->assertRedirect(route('dashboard'));
+    }
+}

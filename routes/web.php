@@ -29,6 +29,7 @@ use App\Livewire\Administracion\Configuracion\EncabezadoExportacion;
 use App\Livewire\Administracion\Configuracion\Individuales;
 use App\Livewire\Administracion\Configuracion\Respaldos;
 use App\Livewire\Administracion\Configuracion\Roles;
+use App\Livewire\Administracion\Configuracion\Taller as ConfiguracionTaller;
 use App\Livewire\Administracion\Usuarios\Index as UsuariosIndex;
 use App\Livewire\Catalogos\Categorias\Index as CategoriasIndex;
 use App\Livewire\Catalogos\Departamentos\Index as DepartamentosIndex;
@@ -133,6 +134,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/administracion/configuracion/encabezado-de-exportacion', EncabezadoExportacion::class)
         ->can(App\Services\Compartido\EncabezadoExportacion::PERMISO)->name('administracion.configuracion.encabezado-exportacion');
+
+    Route::get('/administracion/configuracion/taller', ConfiguracionTaller::class)
+        ->can(App\Services\Taller\ConfiguracionTaller::PERMISO)->name('administracion.configuracion.taller');
 
     Route::middleware('role:Administrador|super_admin,web')->group(function () {
 

@@ -9,6 +9,9 @@
     if (! $personal && auth()->user()->can(\App\Services\Compartido\EncabezadoExportacion::PERMISO)) {
         $opciones['encabezado-exportacion'] = ['Encabezado de exportación', 'settings', route('administracion.configuracion.encabezado-exportacion')];
     }
+    if (! $personal && auth()->user()->can(\App\Services\Taller\ConfiguracionTaller::PERMISO)) {
+        $opciones['taller'] = ['Taller', 'tools', route('administracion.configuracion.taller')];
+    }
     if (! $personal && $administracion && auth()->user()->can('reportes.ver')) {
         $opciones['preferencias-reportes'] = ['Preferencias de reportes', 'chart-column', route('administracion.configuracion.preferencias-reportes')];
     }

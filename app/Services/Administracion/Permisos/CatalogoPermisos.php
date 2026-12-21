@@ -6,6 +6,7 @@ namespace App\Services\Administracion\Permisos;
 
 use App\Models\User;
 use App\Services\Compartido\EncabezadoExportacion;
+use App\Services\Taller\ConfiguracionTaller;
 
 final class CatalogoPermisos
 {
@@ -50,6 +51,7 @@ final class CatalogoPermisos
         ]],
         'auditoria' => ['Auditoría del sistema', ['ver', 'detalle', 'exportar']],
         'configuracion.encabezado-exportacion' => ['Encabezado de exportación', ['editar']],
+        'configuracion.taller' => ['Configuración del taller', ['editar']],
         'roles' => ['Roles y permisos', ['gestionar']],
         'permisos.individuales' => ['Permisos individuales', ['gestionar']],
     ];
@@ -88,6 +90,7 @@ final class CatalogoPermisos
         'gestionar-roles' => ['Gestionar roles de usuarios', 'Asignar, cambiar o retirar el rol de una cuenta.'],
         'roles.gestionar' => ['Gestionar permisos de roles', 'Consultar y modificar los permisos generales de los roles configurables.'],
         EncabezadoExportacion::PERMISO => ['Editar encabezado de exportación', 'Actualizar el logo y el texto institucional de las exportaciones.'],
+        ConfiguracionTaller::PERMISO => ['Editar configuración del taller', 'Actualizar el encabezado del taller y el nombre del jefe del departamento.'],
         self::DELEGACION => ['Gestionar permisos individuales', 'Consultar, asignar, retirar o restablecer permisos directos dentro del ámbito autorizado.'],
         'movimientos.devoluciones.registrar' => ['Registrar devolución', 'Registrar devoluciones totales o parciales.'],
         'taller.ingresos.crear' => ['Crear ingreso', 'Registrar un ingreso de Taller o guardar un borrador nuevo.'],

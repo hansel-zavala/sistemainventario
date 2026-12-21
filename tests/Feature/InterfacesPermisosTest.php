@@ -50,11 +50,15 @@ class InterfacesPermisosTest extends TestCase
         $this->post(route('login.store'), ['email' => $actor->email, 'password' => 'password'])->assertRedirect(route('dashboard'));
     }
 
-    public function test_configuracion_general_expone_las_dos_pantallas_y_apariencia_personal_no(): void
+    public function test_configuracion_general_expone_las_pantallas_administrativas_y_apariencia_personal_no(): void
     {
         $this->entrar($this->superadmin);
-        $this->get(route('administracion.configuracion'))->assertOk()->assertSeeInOrder(['Apariencia', 'Roles y permisos', 'Permisos individuales']);
-        $this->get(route('perfil.apariencia'))->assertOk()->assertDontSee('Roles y permisos')->assertDontSee('Permisos individuales');
+        $taller = route('administracion.configuracion.taller');
+        $this->get(route('administracion.configuracion'))->assertOk()
+            ->assertSeeInOrder(['Apariencia', 'Encabezado de exportación', 'Permisos individuales', 'Roles y permisos'])
+            ->assertSee('href="'.$taller.'"', false);
+        $this->get(route('perfil.apariencia'))->assertOk()->assertDontSee('Roles y permisos')->assertDontSee('Permisos individuales')
+            ->assertDontSee('href="'.$taller.'"', false);
         $this->get(route('administracion.configuracion.roles'))->assertOk()->assertSeeLivewire(Roles::class)->assertSee('Rol protegido');
         $this->get(route('administracion.configuracion.individuales'))->assertOk()->assertSeeLivewire(Individuales::class)->assertSee('No hay cuentas disponibles');
     }

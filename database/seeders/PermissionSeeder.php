@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Administracion\Permisos\CatalogoPermisos;
 use App\Services\Administracion\Usuarios\ProtegerSuperadministrador;
 use App\Services\Compartido\EncabezadoExportacion;
+use App\Services\Taller\ConfiguracionTaller;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
@@ -43,7 +44,8 @@ class PermissionSeeder extends Seeder
                 $permisos = Permission::query()->where('guard_name', 'web')->whereIn('name', $claves)->get()->toBase()->keyBy('name');
                 foreach ([User::ROL_ADMINISTRADOR, User::ROL_TECNICO] as $nombre) {
                     $rol = Role::findByName($nombre, 'web');
-                    $rol->givePermissionTo($permisos->only(CatalogoPermisos::asignables($nombre))->except(EncabezadoExportacion::PERMISO)->values());
+                    $rol->givePermissionTo($permisos->only(CatalogoPermisos::asignables($nombre))
+                        ->except([EncabezadoExportacion::PERMISO, ConfiguracionTaller::PERMISO])->values());
                 }
             }
 

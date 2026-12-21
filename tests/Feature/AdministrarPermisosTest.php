@@ -49,10 +49,10 @@ class AdministrarPermisosTest extends TestCase
     public function test_catalogo_inicial_conserva_personalizaciones_incluso_si_se_vacia_un_rol(): void
     {
         $servicio = $this->preparar();
-        $this->assertDatabaseCount('permissions', 137);
+        $this->assertDatabaseCount('permissions', 138);
         $this->assertCount(120, $servicio->consultarRol(User::ROL_TECNICO)['habilitados']);
         $this->assertCount(133, $servicio->consultarRol(User::ROL_ADMINISTRADOR)['habilitados']);
-        $this->assertCount(137, $servicio->consultarRol(User::ROL_SUPERADMINISTRADOR)['habilitados']);
+        $this->assertCount(138, $servicio->consultarRol(User::ROL_SUPERADMINISTRADOR)['habilitados']);
         $this->assertSame([], $servicio->consultarRol(User::ROL_SUPERADMINISTRADOR)['editables']);
 
         $tecnico = $this->cuenta(User::ROL_TECNICO);
@@ -61,7 +61,7 @@ class AdministrarPermisosTest extends TestCase
         $servicio->actualizarRol(User::ROL_ADMINISTRADOR, [], ['auditoria.exportar']);
         $this->seed(PermissionSeeder::class);
 
-        $this->assertDatabaseCount('permissions', 137);
+        $this->assertDatabaseCount('permissions', 138);
         $this->assertSame([], $servicio->consultarRol(User::ROL_TECNICO)['habilitados']);
         $this->assertSame([self::CONSULTAR], $servicio->consultarUsuario($tecnico->id)['directos']);
         $this->assertNotContains('auditoria.exportar', $servicio->consultarRol(User::ROL_ADMINISTRADOR)['habilitados']);

@@ -45,9 +45,12 @@
             ['administracion.auditorias', 'Auditoría del sistema', 'audit', 'permiso' => 'auditoria.ver'],
             ['administracion.configuracion', 'Configuración', 'settings', 'administracion.configuracion*'],
         ]];
-    } elseif (auth()->user()->can(\App\Services\Compartido\EncabezadoExportacion::PERMISO)) {
+    } elseif (auth()->user()->canAny([\App\Services\Compartido\EncabezadoExportacion::PERMISO, \App\Services\Taller\ConfiguracionTaller::PERMISO])) {
+        $rutaConfiguracion = auth()->user()->can(\App\Services\Compartido\EncabezadoExportacion::PERMISO)
+            ? 'administracion.configuracion.encabezado-exportacion'
+            : 'administracion.configuracion.taller';
         $navigation[] = ['label' => 'Administración', 'icon' => 'shield', 'items' => [
-            ['administracion.configuracion.encabezado-exportacion', 'Configuración', 'settings'],
+            [$rutaConfiguracion, 'Configuración', 'settings', 'administracion.configuracion*'],
         ]];
     }
 
