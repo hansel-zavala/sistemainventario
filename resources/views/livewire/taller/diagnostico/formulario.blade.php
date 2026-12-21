@@ -41,12 +41,10 @@
             </div>
             <div>
                 <label for="diagnostico-tecnico" class="block text-sm font-medium">Técnico asignado <span aria-hidden="true" class="text-red-600">*</span></label>
-                <select id="diagnostico-tecnico" wire:model="tecnicoId" required class="profile-input mt-1 rounded-full"
-                    @error('tecnicoId') aria-invalid="true" aria-describedby="diagnostico-error-tecnico" @enderror>
-                    @foreach ($tecnicos as $id => $nombre)
-                        <option wire:key="diagnostico-tecnico-{{ $id }}" value="{{ $id }}">{{ $nombre }}{{ $id === 'hoja' ? ' (hoja de servicio)' : '' }}</option>
-                    @endforeach
-                </select>
+                <x-searchable-select id="diagnostico-tecnico" label="Técnico asignado" model="tecnicoId"
+                    :options="collect($tecnicos)->map(fn (string $nombre, int|string $id) => $id === 'hoja' ? $nombre.' (hoja de servicio)' : $nombre)"
+                    :required="true" :live="false" external-label placeholder="Selecciona un técnico"
+                    :error-id="$errors->has('tecnicoId') ? 'diagnostico-error-tecnico' : null" class="mt-1" />
                 @error('tecnicoId') <p id="diagnostico-error-tecnico" class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
             </div>
             <div class="sm:col-span-2">

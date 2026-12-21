@@ -43,13 +43,9 @@
             @endforeach
             <div>
                 <label for="pase-tecnico" class="mb-1 block text-sm font-medium text-muted">Técnico asignado <span aria-hidden="true" class="text-red-600">*</span></label>
-                <select id="pase-tecnico" wire:model="tecnicoId" required @error('tecnicoId') aria-invalid="true" aria-describedby="pase-tecnico-error" @enderror
-                    class="min-h-11 w-full rounded-full border border-line bg-surface px-4 py-2 text-sm">
-                    <option value="">Selecciona un técnico</option>
-                    @foreach ($tecnicos as $id => $nombre)
-                        <option value="{{ $id }}">{{ $nombre }}</option>
-                    @endforeach
-                </select>
+                <x-searchable-select id="pase-tecnico" label="Técnico asignado" model="tecnicoId" :options="$tecnicos"
+                    :required="true" :live="false" external-label placeholder="Selecciona un técnico"
+                    :error-id="$errors->has('tecnicoId') ? 'pase-tecnico-error' : null" />
                 @error('tecnicoId') <p id="pase-tecnico-error" class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
             </div>
             <div class="sm:col-span-2">

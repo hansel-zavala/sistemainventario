@@ -68,6 +68,52 @@ class IngresosTallerTest extends TestCase
         $this->get(route('taller.ingresos.ver', $ingreso))->assertRedirect(route('taller.ingresos.index', ['ingreso' => $ingreso->id]));
     }
 
+    public function test_inventory_search_combines_identifier_type_and_brand_filters(): void
+    {
+        $usuario = $this->usuario('Técnico');
+        $porInventario = Equipo::factory()->create(['numero_inventario' => 'AB-INV', 'numero_serie' => 'SER-001']);
+        $porSerie = Equipo::factory()->create([
+            'numero_inventario' => 'EQ-002',
+            'numero_serie' => 'AB-SER',
+            'marca_id' => $porInventario->marca_id,
+        ]);
+        $otraMarca = Equipo::factory()->create([
+            'numero_inventario' => 'EQ-003',
+            'numero_serie' => 'AB-OTRA',
+            'tipo_equipo_id' => $porSerie->tipo_equipo_id,
+        ]);
+        $otroTipo = Equipo::factory()->create([
+            'numero_inventario' => 'EQ-004',
+            'numero_serie' => 'AB-TIPO',
+            'marca_id' => $porSerie->marca_id,
+        ]);
+
+        Livewire::actingAs($usuario)->test(Formulario::class, ['enModal' => true])
+            ->set('buscarEquipo', 'ab-')
+            ->assertSee($porInventario->numero_inventario)->assertSee($porSerie->numero_inventario)
+            ->set('campoBusquedaEquipo', 'inventario')
+            ->assertSee($porInventario->numero_inventario)->assertDontSee($porSerie->numero_inventario)
+            ->set('campoBusquedaEquipo', 'serie')
+            ->assertDontSee($porInventario->numero_inventario)->assertSee($porSerie->numero_inventario)
+            ->set('tipoBusquedaEquipo', $porSerie->tipo_equipo_id)
+            ->assertSee($otraMarca->numero_inventario)->assertDontSee($otroTipo->numero_inventario)
+            ->set('marcaBusquedaEquipo', $porSerie->marca_id)
+            ->assertSee($porSerie->numero_inventario)->assertDontSee($otraMarca->numero_inventario)
+            ->set('buscarEquipo', 'sin-coincidencias')
+            ->assertSee('No se encontraron equipos que coincidan con la búsqueda.')
+            ->set('buscarEquipo', 'ab-')
+            ->call('limpiarFiltrosEquipo')
+            ->assertSet('buscarEquipo', 'ab-')
+            ->assertSee($porInventario->numero_inventario)->assertSee($otraMarca->numero_inventario)
+            ->call('seleccionarEquipo', $porSerie->id)
+            ->assertSet('datos.numero_serie', $porSerie->numero_serie)
+            ->assertSee('Elegir otro equipo')
+            ->call('capturarOtroEquipo')
+            ->set('buscarEquipo', $porInventario->numero_inventario)
+            ->call('seleccionarEquipo', $porInventario->id)
+            ->assertSet('datos.numero_inventario', $porInventario->numero_inventario);
+    }
+
     public function test_new_intake_modal_saves_a_draft_without_resetting_the_table(): void
     {
         $usuario = $this->usuario('Técnico');
@@ -282,8 +328,8 @@ class IngresosTallerTest extends TestCase
             ->assertSet('datos.entregado_por', 'Ana Flores')
             ->assertSet('modoIdentificacion', 'buscar')
             ->set('modoIdentificacion', 'registrar')
-            ->assertSee('select id="ingreso-tipo_equipo"', false)
-            ->assertSee('select id="ingreso-marca"', false)
+            ->assertSeeHtml('id="ingreso-tipo_equipo" x-ref="input" type="text" role="combobox"')
+            ->assertSeeHtml('id="ingreso-marca" x-ref="input" type="text" role="combobox"')
             ->assertSee('Número de serie')
             ->call('emitir')->assertHasErrors(['datos.departamento_id', 'datos.categoria_alta_id', 'datos.tipo_equipo', 'datos.marca', 'datos.autoriza_respaldo'])
             ->set('datos.categoria_alta_id', $categoria->id)

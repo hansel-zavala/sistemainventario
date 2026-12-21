@@ -14,14 +14,12 @@
             <div>
                 <label for="alta-{{ $campo }}" class="block text-sm font-medium text-ink">{{ $etiqueta }}</label>
                 <div class="mt-1 flex items-center gap-2">
-                    <x-catalogos.catalogo-select id="alta-{{ $campo }}" wire:model="datosAlta.{{ $campo }}" :required="true"
-                        wire:key="alta-{{ $campo }}-{{ $categoriaId ?? 'sin-categoria' }}" :disabled="$sinCategoriaActiva"
-                        aria-describedby="alta-error-{{ $campo }}" :aria-invalid="$errors->has('datosAlta.'.$campo) ? 'true' : null">
-                        <option value="">{{ $sinCategoriaActiva ? 'Selecciona una categoría activa' : 'Selecciona una opción' }}</option>
-                        @foreach ($opcionesAlta[$campo] as $nombre)
-                            <option wire:key="alta-{{ $campo }}-{{ $nombre }}" value="{{ $nombre }}">{{ $nombre }}</option>
-                        @endforeach
-                    </x-catalogos.catalogo-select>
+                    <x-searchable-select id="alta-{{ $campo }}" :label="$etiqueta" model="datosAlta.{{ $campo }}"
+                        wire:key="alta-{{ $campo }}-{{ $categoriaId ?? 'sin-categoria' }}"
+                        :options="collect($opcionesAlta[$campo])->mapWithKeys(fn (string $nombre) => [$nombre => $nombre])"
+                        :required="true" :disabled="$sinCategoriaActiva" :live="false" external-label
+                        :placeholder="$sinCategoriaActiva ? 'Selecciona una categoría activa' : 'Selecciona una opción'"
+                        :error-id="$errors->has('datosAlta.'.$campo) ? 'alta-error-'.$campo : null" class="flex-1" />
                     <x-catalogos.catalogo-rapido-boton :tipo="$campo" grupo="datosAlta"
                         :titulo="$campo === 'tipo_equipo' ? 'Nuevo tipo de equipo' : 'Nueva marca'" :deshabilitado="$sinCategoriaActiva" />
                 </div>
@@ -34,13 +32,9 @@
         <div>
             <label for="alta-departamento" class="block text-sm font-medium text-ink">Departamento de procedencia</label>
             <div class="mt-1 flex items-center gap-2">
-                <x-catalogos.catalogo-select id="alta-departamento" wire:model="datosAlta.departamento_id" :required="true"
-                    aria-describedby="alta-error-departamento" :aria-invalid="$errors->has('datosAlta.departamento_id') ? 'true' : null">
-                    <option value="">Selecciona un departamento</option>
-                    @foreach ($departamentos as $departamento)
-                        <option wire:key="alta-departamento-{{ $departamento->id }}" value="{{ $departamento->id }}">{{ $departamento->nombre }}</option>
-                    @endforeach
-                </x-catalogos.catalogo-select>
+                <x-searchable-select id="alta-departamento" label="Departamento de procedencia" model="datosAlta.departamento_id"
+                    :options="$departamentos->pluck('nombre', 'id')" :required="true" :live="false" external-label
+                    placeholder="Selecciona un departamento" :error-id="$errors->has('datosAlta.departamento_id') ? 'alta-error-departamento' : null" class="flex-1" />
                 <x-catalogos.catalogo-rapido-boton tipo="departamento" titulo="Nuevo departamento" grupo="datosAlta" />
             </div>
             <p id="alta-error-departamento" class="mt-1 text-sm text-red-700">@error('datosAlta.departamento_id') {{ $message }} @enderror</p>

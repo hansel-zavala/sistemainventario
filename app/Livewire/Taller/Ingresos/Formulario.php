@@ -104,6 +104,12 @@ class Formulario extends Component
 
     public string $buscarEquipo = '';
 
+    public string $campoBusquedaEquipo = 'ambos';
+
+    public int $tipoBusquedaEquipo = 0;
+
+    public int $marcaBusquedaEquipo = 0;
+
     public string $modoIdentificacion = 'buscar';
 
     public string $buscarVinculo = '';
@@ -163,6 +169,19 @@ class Formulario extends Component
             $this->datos['alta_inventario'] ??= Gate::allows('taller.ingresos.dar-alta-equipo') ? '1' : '0';
             $this->resetValidation('buscarEquipo');
         }
+    }
+
+    public function updated(string $propiedad): void
+    {
+        if (in_array($propiedad, ['buscarEquipo', 'campoBusquedaEquipo', 'tipoBusquedaEquipo', 'marcaBusquedaEquipo'], true)) {
+            $this->resetPage('equiposIngreso');
+        }
+    }
+
+    public function limpiarFiltrosEquipo(): void
+    {
+        $this->reset('campoBusquedaEquipo', 'tipoBusquedaEquipo', 'marcaBusquedaEquipo');
+        $this->resetPage('equiposIngreso');
     }
 
     public function updatedDatos(mixed $value, ?string $campo): void
@@ -275,6 +294,7 @@ class Formulario extends Component
             'alta_inventario' => '0',
         ]);
         $this->buscarEquipo = '';
+        $this->limpiarFiltrosEquipo();
         $this->modoIdentificacion = 'buscar';
         $this->resetValidation([
             'buscarEquipo', 'datos.departamento_id', ...array_map(fn (string $campo): string => 'datos.'.$campo, IngresoTaller::DATOS_EQUIPO),
@@ -429,8 +449,15 @@ class Formulario extends Component
         $categoriaCatalogo = $catalogoVinculable ? $this->catalogos->categoriaActiva($this->{$this->grupoCatalogo}['categoria_alta_id'] ?? null) : null;
         $opcionesCatalogoExistente = $categoriaCatalogo !== null && $this->vincularExistente
             ? $this->catalogos->disponiblesParaVincular($this->tipoCatalogo) : collect();
-        $resultadosEquipo = $busquedaPendiente && trim($this->buscarEquipo) !== '' ? $registro->buscarInventario($this->buscarEquipo)
-            ->with(['tipoEquipo:id,nombre', 'marca:id,nombre'])->limit(8)->get() : collect();
+        $tiposBusquedaEquipo = $busquedaPendiente ? TipoEquipo::query()
+            ->whereIn('id', Equipo::query()->select('tipo_equipo_id'))->orderBy('nombre')->get(['id', 'nombre']) : collect();
+        $marcasBusquedaEquipo = $busquedaPendiente ? Marca::query()
+            ->whereIn('id', Equipo::query()->select('marca_id'))->orderBy('nombre')->get(['id', 'nombre']) : collect();
+        $consultandoEquipos = $busquedaPendiente && (filled(trim($this->buscarEquipo)) || $this->tipoBusquedaEquipo || $this->marcaBusquedaEquipo);
+        $resultadosEquipo = $consultandoEquipos ? $registro->buscarInventario($this->buscarEquipo, $this->campoBusquedaEquipo)
+            ->when($this->tipoBusquedaEquipo, fn (Builder $query) => $query->where('tipo_equipo_id', $this->tipoBusquedaEquipo))
+            ->when($this->marcaBusquedaEquipo, fn (Builder $query) => $query->where('marca_id', $this->marcaBusquedaEquipo))
+            ->with(['tipoEquipo:id,nombre', 'marca:id,nombre'])->paginate(25, pageName: 'equiposIngreso') : null;
         $resultadosVinculo = Gate::allows('taller.ingresos.vincular-equipo') && $puedeVincular && trim($this->buscarVinculo) !== '' ? $registro->buscarInventario($this->buscarVinculo)
             ->with(['tipoEquipo:id,nombre', 'marca:id,nombre'])->limit(8)->get() : collect();
         $equipoVinculo = $puedeVincular && $this->equipoVinculoId !== null ? Equipo::query()->find($this->equipoVinculoId) : null;
@@ -455,7 +482,8 @@ class Formulario extends Component
         };
 
         return view('livewire.taller.ingresos.'.$vista, compact(
-            'ingreso', 'editable', 'busquedaPendiente', 'departamentos', 'opcionesCatalogo', 'resultadosEquipo', 'puedeVincular', 'resultadosVinculo',
+            'ingreso', 'editable', 'busquedaPendiente', 'departamentos', 'opcionesCatalogo', 'resultadosEquipo', 'tiposBusquedaEquipo',
+            'marcasBusquedaEquipo', 'puedeVincular', 'resultadosVinculo',
             'equipoVinculo', 'equipoVinculado', 'historial', 'altaEnIngreso', 'altaAnterior', 'categoriasAlta', 'opcionesAlta',
             'catalogoVinculable', 'categoriaCatalogo', 'opcionesCatalogoExistente', 'servicioDelIngreso',
         ));
@@ -642,6 +670,7 @@ class Formulario extends Component
         $this->modoIdentificacion = $capturaManual ? 'registrar' : 'buscar';
         $this->datos['alta_inventario'] = $capturaManual || $this->equipoId !== null ? (string) (int) $ingreso->alta_inventario : null;
         $this->reset('buscarEquipo', 'archivo', 'confirmarFirma', 'mostrarAlta', 'datosAlta');
+        $this->limpiarFiltrosEquipo();
         $this->cerrarModalCatalogo();
     }
 }

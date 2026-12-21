@@ -1,4 +1,4 @@
-@props(['tipo', 'categoria', 'opciones', 'vincularExistente', 'placeholder' => 'Seleccione una opción de equipos existente'])
+@props(['tipo', 'categoria', 'opciones', 'vincularExistente', 'placeholder' => 'Seleccione una opción de equipos existente', 'searchable' => false])
 
 <div class="space-y-3">
     <p class="text-sm text-ink">
@@ -35,24 +35,25 @@
             <label for="catalogo-existente" class="mb-1 block text-sm font-medium text-ink">
                 Opción del catálogo
             </label>
-            <select
-                id="catalogo-existente"
-                wire:model="catalogoExistenteId"
-                @disabled($opciones->isEmpty())
-                class="cursor-pointer w-full rounded-full border border-field-border px-4 py-2 disabled:bg-field-disabled"
-            >
-                <option value="">{{ $placeholder }}</option>
-                @foreach ($opciones as $opcion)
-                    <option wire:key="catalogo-existente-{{ $opcion->id }}" value="{{ $opcion->id }}">
-                        {{ $opcion->nombre }}
-                    </option>
-                @endforeach
-            </select>
+            @if ($searchable)
+                <x-searchable-select id="catalogo-existente" label="Opción del catálogo" model="catalogoExistenteId"
+                    :options="$opciones->pluck('nombre', 'id')" :placeholder="$placeholder" :disabled="$opciones->isEmpty()"
+                    :required="true" :live="false" external-label
+                    :error-id="$errors->has('catalogoExistenteId') ? 'error-catalogo-existente' : null" />
+            @else
+                <select id="catalogo-existente" wire:model="catalogoExistenteId" @disabled($opciones->isEmpty())
+                    class="cursor-pointer w-full rounded-full border border-field-border px-4 py-2 disabled:bg-field-disabled">
+                    <option value="">{{ $placeholder }}</option>
+                    @foreach ($opciones as $opcion)
+                        <option wire:key="catalogo-existente-{{ $opcion->id }}" value="{{ $opcion->id }}">{{ $opcion->nombre }}</option>
+                    @endforeach
+                </select>
+            @endif
             @if ($categoria && $opciones->isEmpty())
                 <p class="mt-1 text-sm text-muted">No hay opciones activas. Puede crear una nueva.</p>
             @endif
             @error('catalogoExistenteId')
-                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                <p id="error-catalogo-existente" class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
         </div>
     @endif

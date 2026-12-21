@@ -1,4 +1,4 @@
-@props(['id', 'tipo', 'categoria', 'opciones', 'vinculable', 'vincularExistente', 'inputClass' => ''])
+@props(['id', 'tipo', 'categoria', 'opciones', 'vinculable', 'vincularExistente', 'inputClass' => '', 'searchable' => false])
 
 <dialog wire:key="{{ $id }}" wire:ignore.self x-data x-init="$el.showModal()" x-on:cancel.prevent="$wire.cerrarModalCatalogo()"
     aria-labelledby="{{ $id }}-titulo"
@@ -17,7 +17,8 @@
     <form wire:submit="guardarCatalogoRapido" class="space-y-4" novalidate>
         @if ($vinculable)
             @if (auth()->user()->can(\App\Services\Administracion\Permisos\CatalogoPermisos::catalogoRapido($tipo, true)))
-                <x-catalogos.catalogo-rapido-vinculo :tipo="$tipo" :categoria="$categoria" :opciones="$opciones" :vincular-existente="$vincularExistente" />
+                <x-catalogos.catalogo-rapido-vinculo :tipo="$tipo" :categoria="$categoria" :opciones="$opciones"
+                    :vincular-existente="$vincularExistente" :searchable="$searchable" />
             @endif
         @endif
         @unless ($vinculable && $vincularExistente)

@@ -41,7 +41,7 @@
     </section>
 
     @if ($tipoCatalogo !== '')
-        <x-catalogos.catalogo-rapido-equipo id="catalogo-taller" :tipo="$tipoCatalogo" :categoria="$categoriaCatalogo"
+        <x-catalogos.catalogo-rapido-equipo id="catalogo-taller" :tipo="$tipoCatalogo" :categoria="$categoriaCatalogo" searchable
             :opciones="$opcionesCatalogoExistente" :vinculable="$catalogoVinculable" :vincular-existente="$vincularExistente" />
     @endif
 </div>

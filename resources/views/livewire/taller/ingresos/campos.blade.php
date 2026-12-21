@@ -15,13 +15,9 @@
         <div>
             <label for="departamento-ingreso" class="block text-sm font-medium text-ink">Departamento de procedencia <span aria-hidden="true" class="text-red-700">*</span></label>
             <div class="mt-1 flex items-center gap-2">
-                <x-catalogos.catalogo-select id="departamento-ingreso" wire:model="datos.departamento_id" :required="true"
-                    aria-describedby="error-departamento-ingreso" :aria-invalid="$errors->has('datos.departamento_id') ? 'true' : null">
-                    <option value="">Selecciona un departamento</option>
-                    @foreach ($departamentos as $departamento)
-                        <option wire:key="departamento-{{ $departamento->id }}" value="{{ $departamento->id }}">{{ $departamento->nombre }}</option>
-                    @endforeach
-                </x-catalogos.catalogo-select>
+                <x-searchable-select id="departamento-ingreso" label="Departamento de procedencia" model="datos.departamento_id"
+                    :options="$departamentos->pluck('nombre', 'id')" :required="true" :live="false" external-label
+                    placeholder="Selecciona un departamento" :error-id="$errors->has('datos.departamento_id') ? 'error-departamento-ingreso' : null" class="flex-1" />
                 <x-catalogos.catalogo-rapido-boton tipo="departamento" titulo="Nuevo departamento" />
             </div>
             <p id="error-departamento-ingreso" class="mt-1 text-sm text-red-700">@error('datos.departamento_id') {{ $message }} @enderror</p>
@@ -73,19 +69,7 @@
     @endif
 
     @if ($busquedaPendiente)
-        <div wire:key="busqueda-equipo-ingreso" class="mt-4 rounded-lg border border-line bg-canvas p-3 sm:p-4">
-            <label for="buscar-equipo-ingreso" class="block text-sm font-medium text-ink">Buscar por número de inventario</label>
-            <div class="relative mt-1">
-                <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-                <input id="buscar-equipo-ingreso" type="search" wire:model.live.debounce.300ms="buscarEquipo" maxlength="100"
-                    placeholder="Escribe el número de inventario" aria-describedby="ayuda-buscar-equipo error-buscar-equipo"
-                    @if ($errors->has('buscarEquipo')) aria-invalid="true" @endif class="profile-input rounded-full pl-9">
-            </div>
-            <p id="ayuda-buscar-equipo" class="mt-2 text-sm text-muted">Al seleccionar un equipo, se completarán sus datos automáticamente.</p>
-            <p id="error-buscar-equipo" class="mt-1 text-sm text-red-700">@error('buscarEquipo') <span role="alert">{{ $message }}</span> @enderror</p>
-            <p wire:loading.delay wire:target="buscarEquipo" role="status" class="mt-2 text-sm text-muted">Buscando equipos…</p>
-            @include('livewire.taller.ingresos.resultados-equipo', ['resultados' => $resultadosEquipo, 'consulta' => $buscarEquipo, 'accion' => 'seleccionarEquipo'])
-        </div>
+        @include('livewire.taller.ingresos.buscar-equipo')
     @else
         <div wire:key="datos-equipo-ingreso">
             @if ($equipoId === null && ! $corrigiendo)
@@ -146,21 +130,19 @@
                             @php
                                 $nombreGuardado = $catalogoGuardado[$campo] ?? null;
                                 $bloqueado = $sinCategoriaActiva && (! $corrigiendo || blank($nombreGuardado));
+                                $obligatorio = ! $corrigiendo || filled($categoriaId) || $campo === 'tipo_equipo';
+                                $opcionesCampo = collect($opcionesCatalogo[$campo])->mapWithKeys(fn (string $nombre) => [$nombre => $nombre]);
+                                if (filled($nombreGuardado) && $nombreGuardado === ($datos[$campo] ?? null) && ! $opcionesCampo->has($nombreGuardado)) {
+                                    $opcionesCampo->prepend($nombreGuardado.' (valor guardado)', $nombreGuardado);
+                                }
                             @endphp
                             <div class="mt-1 flex items-center gap-2">
-                                <x-catalogos.catalogo-select id="ingreso-{{ $campo }}" wire:model="datos.{{ $campo }}"
+                                <x-searchable-select id="ingreso-{{ $campo }}" :label="$etiqueta" model="datos.{{ $campo }}"
                                     wire:key="catalogo-ingreso-{{ $campo }}-{{ $categoriaId ?? 'sin-categoria' }}"
-                                    :required="! $corrigiendo || filled($categoriaId) || $campo === 'tipo_equipo'"
-                                    :disabled="$bloqueado" aria-describedby="error-{{ $campo }}"
-                                    :aria-invalid="$errors->has('datos.'.$campo) ? 'true' : null">
-                                    <option value="">{{ $sinCategoriaActiva ? 'Selecciona una categoría activa' : 'Selecciona una opción' }}</option>
-                                    @if (filled($nombreGuardado) && $nombreGuardado === ($datos[$campo] ?? null) && ! in_array($nombreGuardado, $opcionesCatalogo[$campo], true))
-                                        <option wire:key="{{ $campo }}-guardado" value="{{ $nombreGuardado }}">{{ $nombreGuardado }} (valor guardado)</option>
-                                    @endif
-                                    @foreach ($opcionesCatalogo[$campo] as $nombre)
-                                        <option wire:key="{{ $campo }}-catalogo-{{ $nombre }}" value="{{ $nombre }}">{{ $nombre }}</option>
-                                    @endforeach
-                                </x-catalogos.catalogo-select>
+                                    :options="$opcionesCampo" :required="$obligatorio" :disabled="$bloqueado" :live="false" external-label
+                                    :all-label="$obligatorio ? null : 'Sin seleccionar'"
+                                    :placeholder="$sinCategoriaActiva ? 'Selecciona una categoría activa' : 'Selecciona una opción'"
+                                    :error-id="$errors->has('datos.'.$campo) ? 'error-'.$campo : null" class="flex-1" />
                                 <x-catalogos.catalogo-rapido-boton :tipo="$campo" :titulo="$campo === 'tipo_equipo' ? 'Nuevo tipo de equipo' : 'Nueva marca'" :deshabilitado="$sinCategoriaActiva" />
                             </div>
                         @else

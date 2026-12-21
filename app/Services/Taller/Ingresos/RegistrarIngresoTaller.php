@@ -30,10 +30,23 @@ class RegistrarIngresoTaller
         private readonly ConsecutivosTaller $consecutivos,
     ) {}
 
-    public function buscarInventario(string $buscar): Builder
+    public function buscarInventario(string $buscar, string $campo = 'inventario'): Builder
     {
-        return Equipo::query()->whereLike('numero_inventario', '%'.mb_substr(trim($buscar), 0, 100).'%')
-            ->orderBy('numero_inventario')->orderBy('id');
+        $consulta = mb_substr(trim($buscar), 0, 100);
+        $equipos = Equipo::query();
+
+        if ($consulta !== '') {
+            $patron = '%'.$consulta.'%';
+            $equipos->where(fn (Builder $query) => match ($campo) {
+                'serie' => $query->whereLike('numero_serie', $patron),
+                'ambos' => $query->whereLike('numero_inventario', $patron)->orWhereLike('numero_serie', $patron),
+                default => $query->whereLike('numero_inventario', $patron),
+            });
+        }
+
+        $equipos->orderBy('numero_inventario')->orderBy('id');
+
+        return $equipos;
     }
 
     /** @return array{categoria_alta_id: int, categoria_nombre: string, tipo_equipo: string, numero_inventario: string, numero_serie: ?string, marca: string, modelo: ?string, color: ?string} */

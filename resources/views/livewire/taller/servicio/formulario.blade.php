@@ -135,15 +135,11 @@
                                     @endif
                                 </div>
                             @elseif ($tipo === 'select')
-                                @php($seleccionado = $campo === 'tecnico_asignado' ? $tecnicoId : ($datos[$campo] ?? ''))
                                 <div class="mt-1 flex items-center gap-2">
-                                    <x-catalogos.catalogo-select id="servicio-{{ $campo }}" wire:model="{{ $propiedad }}" :required="$obligatorio"
-                                        aria-describedby="error-servicio-{{ $campo }}" :aria-invalid="$errors->has($propiedad) ? 'true' : null" class="min-h-12">
-                                        <option value="">Selecciona {{ mb_strtolower($etiqueta) }}</option>
-                                        @foreach ($opcionesFormulario[$campo] as $valor => $nombre)
-                                            <option value="{{ $valor }}" @selected((string) $valor === $seleccionado)>{{ $nombre }}</option>
-                                        @endforeach
-                                    </x-catalogos.catalogo-select>
+                                    <x-searchable-select id="servicio-{{ $campo }}" :label="$etiqueta" :model="$propiedad"
+                                        :options="$opcionesFormulario[$campo]" :required="$obligatorio" :live="false" external-label
+                                        :all-label="$obligatorio ? null : 'Sin seleccionar'" :placeholder="'Selecciona '.mb_strtolower($etiqueta)"
+                                        :error-id="$errors->has($propiedad) ? 'error-servicio-'.$campo : null" class="flex-1" />
                                     @if (isset($catalogosRapidos[$campo]))
                                         <x-catalogos.catalogo-rapido-boton :sin-categoria="true" :tipo="$catalogosRapidos[$campo]" :titulo="'Agregar '.mb_strtolower($etiqueta)" />
                                     @endif
