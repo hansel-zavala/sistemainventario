@@ -47,6 +47,11 @@ class PaseSalida extends Model
 
     public function folio(): string
     {
-        return 'PS-'.str_pad((string) ($this->consecutivo ?? $this->id), 6, '0', STR_PAD_LEFT);
+        return self::formatearFolio($this->consecutivo ?? $this->id);
+    }
+
+    public static function formatearFolio(int $numero): string
+    {
+        return 'PS-'.str_pad((string) $numero, 6, '0', STR_PAD_LEFT);
     }
 }

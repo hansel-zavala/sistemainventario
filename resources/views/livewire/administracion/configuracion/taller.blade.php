@@ -60,6 +60,39 @@
                     </button>
                 </div>
             </form>
+
+            <form wire:submit="guardarConsecutivos" aria-labelledby="taller-numeracion" class="mt-6 grid gap-4 border-t border-line pt-5">
+                <div>
+                    <h2 id="taller-numeracion" class="text-lg font-semibold">Numeración de documentos</h2>
+                    <p class="mt-1 text-sm text-muted">Escribe el próximo número de las series que quieras cambiar. Cada número debe superar el folio más alto ya emitido en su serie.</p>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-3">
+                    @foreach (\App\Services\Taller\ConsecutivosTaller::SERIES as $serie => $etiqueta)
+                        <div wire:key="taller-consecutivo-{{ $serie }}" class="min-w-0">
+                            <label for="taller-consecutivo-{{ $serie }}" class="text-sm font-semibold">{{ $etiqueta }}</label>
+                            <input id="taller-consecutivo-{{ $serie }}" type="text" inputmode="numeric" maxlength="18"
+                                wire:model="consecutivos.{{ $serie }}"
+                                class="mt-1 block min-h-11 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"
+                                aria-describedby="taller-proximo-{{ $serie }} @error('consecutivos.'.$serie) taller-error-{{ $serie }} @enderror"
+                                @error('consecutivos.'.$serie) aria-invalid="true" @enderror>
+                            <p id="taller-proximo-{{ $serie }}" class="mt-1 text-sm text-muted">
+                                Próximo folio {{ \App\Services\Taller\ConsecutivosTaller::formatear($serie, $proximosConsecutivos[$serie]) }}
+                            </p>
+                            @error('consecutivos.'.$serie)
+                                <p id="taller-error-{{ $serie }}" role="alert" class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="primary-button rounded-full" wire:loading.attr="disabled" wire:target="guardarConsecutivos">
+                        <x-icon name="save" class="size-4" />
+                        Guardar consecutivos
+                    </button>
+                </div>
+            </form>
         </section>
     </div>
 </div>

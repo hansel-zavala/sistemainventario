@@ -26,7 +26,7 @@ final readonly class ReporteTaller extends Reporte implements ReporteExportable
                 'servicio' => 'Servicio', 'folio' => 'Ingreso', 'departamento' => 'Departamento', 'usuario' => 'Solicitante', ...$equipo,
                 'falla' => 'Falla reportada', 'trabajo' => 'Trabajo realizado', 'tecnico' => 'Técnico asignado', 'fecha' => 'Entrega', 'recepcion' => 'Recepción', 'estado' => 'Estado']],
             'taller.diagnosticos' => ['Diagnósticos técnicos', 'Revisa los diagnósticos registrados por equipo y técnico.', ['taller.diagnostico'], [
-                'diagnostico' => 'Diagnóstico', 'fecha' => 'Fecha', 'departamento' => 'Departamento', ...$equipo, 'resultado' => 'Diagnóstico realizado', 'tecnico' => 'Técnico responsable', 'estado' => 'Estado']],
+                'diagnostico' => 'Diagnóstico', 'servicio' => 'N.º de hoja', 'fecha' => 'Fecha', 'departamento' => 'Departamento', ...$equipo, 'resultado' => 'Diagnóstico realizado', 'tecnico' => 'Técnico responsable', 'estado' => 'Estado']],
             'taller.pendientes' => ['Atenciones pendientes', 'Identifica ingresos sin iniciar o incompletos según su etapa actual.', ['taller.ingresos'], $ingreso],
             'taller.historial' => ['Historial técnico por equipo', 'Selecciona un equipo para consultar sus ingresos emitidos y documentos vinculados por fecha de ingreso.', $todos, $detalle],
             'taller.tecnicos' => ['Atenciones por técnico', 'Una atención por caso iniciado en el período. Se agrupa por nombre del técnico asignado o, en su ausencia, del receptor.', $todos, [

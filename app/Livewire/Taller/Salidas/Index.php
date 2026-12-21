@@ -8,6 +8,7 @@ use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use App\Services\Inventario\EquiposTecnologicos\RegistrarEquipo;
+use App\Services\Taller\ConsecutivosTaller;
 use App\Services\Taller\EncabezadosEmitidos;
 use App\Services\Taller\Salidas\PasesSalidaTable;
 use Illuminate\Database\Eloquent\Builder;
@@ -173,7 +174,7 @@ class Index extends Component
         abort_if($this->historial, 409);
         $this->cerrarPase();
 
-        $servicio = ServicioTaller::query()->with('paseSalida:id,servicio_id')->findOrFail($servicioId);
+        $servicio = ServicioTaller::query()->with('paseSalida:id,servicio_id,consecutivo')->findOrFail($servicioId);
         $this->autorizarPaseAtencion($servicio);
         if ($servicio->paseSalida !== null) {
             $this->mostrarPase($servicio->paseSalida, $servicio);
@@ -217,7 +218,7 @@ class Index extends Component
         $this->justificacion = $this->datosOriginales['justificacion'];
     }
 
-    public function guardar(EncabezadosEmitidos $encabezados): void
+    public function guardar(EncabezadosEmitidos $encabezados, ConsecutivosTaller $consecutivos): void
     {
         Gate::authorize($this->paseEditando === null ? 'taller.pases.crear' : 'taller.pases.editar');
         abort_if($this->servicio === null && $this->paseEditando === null, 409);
@@ -249,7 +250,7 @@ class Index extends Component
         ];
 
         if ($this->paseEditando === null) {
-            $pase = $this->crearPase($this->servicio, $campos, $encabezados);
+            $pase = $this->crearPase($this->servicio, $campos, $encabezados, $consecutivos);
             $this->mostrarPase($pase, $this->servicio);
 
             return;
@@ -260,9 +261,9 @@ class Index extends Component
     }
 
     /** @param array{fecha_salida: string, destino: string, responsable: string, tecnico_asignado: string, justificacion: string} $campos */
-    private function crearPase(ServicioTaller $servicio, array $campos, EncabezadosEmitidos $encabezados): PaseSalida
+    private function crearPase(ServicioTaller $servicio, array $campos, EncabezadosEmitidos $encabezados, ConsecutivosTaller $consecutivos): PaseSalida
     {
-        return DB::transaction(function () use ($servicio, $campos, $encabezados): PaseSalida {
+        return DB::transaction(function () use ($servicio, $campos, $encabezados, $consecutivos): PaseSalida {
             if ($this->servicioAtencionId !== null) {
                 $servicio = ServicioTaller::query()->lockForUpdate()->findOrFail($servicio->id);
                 $this->autorizarPaseAtencion($servicio);
@@ -277,6 +278,7 @@ class Index extends Component
                 'registrado_por' => Auth::id(),
             ]);
             if ($pase->wasRecentlyCreated) {
+                $pase->consecutivo = $consecutivos->asignar(ConsecutivosTaller::PASE_SALIDA, $pase->id);
                 $pase->encabezado_emitido_id = $encabezados->fijar();
                 $pase->save();
                 RegistrarAuditoria::creacion($pase->refresh(), array_keys(PaseSalida::CAMPOS_HISTORIAL));
@@ -353,7 +355,7 @@ class Index extends Component
         }
 
         return view('livewire.taller.salidas.index', [
-            'servicios' => $query->with('paseSalida:id,servicio_id')->paginate(12),
+            'servicios' => $query->with('paseSalida:id,servicio_id,consecutivo')->paginate(12),
             'columnas' => PasesSalidaTable::COLUMNS,
             'filters' => $filters,
             'filterErrors' => $filterErrors,
@@ -373,7 +375,7 @@ class Index extends Component
                         ->orWhereLike('numero_serie', '%'.$buscar.'%')
                         ->orWhereLike('destino', '%'.$buscar.'%');
                     if (preg_match('/^(?:PS-)?([0-9]{1,18})$/i', $buscar, $folio)) {
-                        $campos->orWhere('id', (int) $folio[1]);
+                        $campos->orWhereRaw('COALESCE(consecutivo, id) = ?', [(int) $folio[1]]);
                     }
                 });
             })
@@ -392,7 +394,7 @@ class Index extends Component
         }
 
         abort_unless($servicio->id === $this->servicioAtencionId, 403);
-        $servicio->loadMissing(['ingreso', 'diagnostico:id,servicio_id', 'paseSalida:id,servicio_id']);
+        $servicio->loadMissing(['ingreso', 'diagnostico:id,servicio_id', 'paseSalida:id,servicio_id,consecutivo']);
         $ingreso = $servicio->ingreso;
         abort_unless($ingreso?->emitido() && $ingreso->firmado() && $servicio->puedeAvanzarAPase(), 403);
     }

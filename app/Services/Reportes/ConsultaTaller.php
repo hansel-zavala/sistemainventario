@@ -74,8 +74,10 @@ final readonly class ConsultaTaller
         $origen = match ($this->clave) {
             'taller.ingresos','taller.pendientes' => $this->ingresos($filtros),
             'taller.servicios' => $this->servicios($filtros),
-            'taller.diagnosticos' => DB::table('diagnosticos_taller')->select('id', 'id as diagnostico', 'fecha', 'departamento',
-                'tipo_aparato as tipo', 'marca', 'modelo', 'numero_inventario as inventario', 'tecnico_asignado as tecnico', 'descripcion_fallo as resultado'),
+            'taller.diagnosticos' => DB::table('diagnosticos_taller as d')->join('servicios_taller as s', 's.id', '=', 'd.servicio_id')
+                ->select('d.id', 'd.id as diagnostico', 'd.fecha', 'd.departamento', 'd.tipo_aparato as tipo', 'd.marca', 'd.modelo',
+                    'd.numero_inventario as inventario', 'd.tecnico_asignado as tecnico', 'd.descripcion_fallo as resultado')
+                ->selectRaw('COALESCE(s.consecutivo, s.id) as servicio'),
             default => $this->atenciones($filtros),
         };
 
@@ -100,9 +102,10 @@ final readonly class ConsultaTaller
     private function servicios(array $filtros): Builder
     {
         $consulta = DB::table('servicios_taller as s')->leftJoin('ingresos_taller as i', 'i.id', '=', 's.ingreso_id')
-            ->select('s.id', 's.id as servicio', 'i.folio', 's.departamento', 's.usuario', 's.tipo_aparato as tipo', 's.marca', 's.modelo',
+            ->select('s.id', 'i.folio', 's.departamento', 's.usuario', 's.tipo_aparato as tipo', 's.marca', 's.modelo',
                 's.numero_inventario as inventario', 's.falla_reportada as falla', 's.trabajo_realizado as trabajo',
-                's.tecnico_asignado as tecnico', 's.entrega_en as fecha', 's.recepcion_en as recepcion');
+                's.tecnico_asignado as tecnico', 's.entrega_en as fecha', 's.recepcion_en as recepcion')
+            ->selectRaw('COALESCE(s.consecutivo, s.id) as servicio');
         if (isset($filtros['vinculo'])) {
             $consulta->whereNull('s.ingreso_id', 'and', $filtros['vinculo'] === 'con');
         }
@@ -122,8 +125,9 @@ final readonly class ConsultaTaller
                 COALESCE(i.departamento_nombre,s.departamento) as departamento, COALESCE(s.tecnico_asignado,i.tecnico_nombre) as tecnico,
                 COALESCE(i.tipo_equipo,s.tipo_aparato) as tipo, COALESCE(i.marca,s.marca) as marca, COALESCE(i.modelo,s.modelo) as modelo,
                 COALESCE(i.numero_inventario,s.numero_inventario) as inventario, COALESCE(s.falla_reportada,i.motivo) as falla')
-            ->addSelect('i.folio', 's.id as servicio', 's.entrega_en as entrega', 's.trabajo_realizado as trabajo',
-                'd.id as diagnostico', 'd.fecha as fecha_diagnostico', 'd.descripcion_fallo as resultado');
+            ->addSelect('i.folio', 's.entrega_en as entrega', 's.trabajo_realizado as trabajo',
+                'd.id as diagnostico', 'd.fecha as fecha_diagnostico', 'd.descripcion_fallo as resultado')
+            ->selectRaw('COALESCE(s.consecutivo, s.id) as servicio');
         if ($this->clave === 'taller.historial') {
             [$tipo,$id] = explode(':', $filtros['equipo']);
             $consulta->whereNotNull('i.folio')->leftJoin('equipos_taller as et', 'et.id', '=', 'i.equipo_taller_id');

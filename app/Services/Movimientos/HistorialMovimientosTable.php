@@ -297,22 +297,25 @@ class HistorialMovimientosTable
             $tipo = 'ingreso';
             $nombre = 'ingreso';
         } elseif ($fuente === self::FUENTE_SERVICIOS) {
-            $folio = $this->folioNumerico('a.registro_id');
+            $eventos->leftJoin('servicios_taller as s', 's.id', '=', 'a.registro_id');
+            $folio = $this->folioNumerico('COALESCE(s.consecutivo, a.registro_id)');
             $articulo = $this->concat("'Hoja '", $folio);
             $identificadores = $this->concat("'Servicio #'", 'a.registro_id', "' '", $folio);
             $tipo = 'servicio';
             $nombre = 'servicio';
         } elseif ($fuente === self::FUENTE_DIAGNOSTICOS) {
             $eventos->leftJoin('diagnosticos_taller as d', 'd.id', '=', 'a.registro_id');
-            $folio = $this->folioNumerico('d.servicio_id');
+            $eventos->leftJoin('servicios_taller as s', 's.id', '=', 'd.servicio_id');
+            $folio = $this->folioNumerico('COALESCE(s.consecutivo, d.servicio_id)');
             $articulo = $this->concat("'Diagnóstico #'", 'a.registro_id');
             $identificadores = $this->concat($articulo, "' '", "COALESCE({$folio}, '')");
             $tipo = 'diagnostico';
             $nombre = 'diagnóstico';
         } else {
             $eventos->leftJoin('pases_salida as ps', 'ps.id', '=', 'a.registro_id');
-            $folio = $this->folioNumerico('ps.servicio_id');
-            $articulo = $this->concat("'PS-'", $this->folioNumerico('a.registro_id'));
+            $eventos->leftJoin('servicios_taller as s', 's.id', '=', 'ps.servicio_id');
+            $folio = $this->folioNumerico('COALESCE(s.consecutivo, ps.servicio_id)');
+            $articulo = $this->concat("'PS-'", $this->folioNumerico('COALESCE(ps.consecutivo, a.registro_id)'));
             $identificadores = $this->concat($articulo, "' '", "COALESCE({$folio}, '')");
             $tipo = 'pase_salida';
             $nombre = 'pase de salida';

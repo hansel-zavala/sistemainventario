@@ -10,7 +10,9 @@ class PasesSalidaTable extends HojasServicioTable
 
     protected const STATUS_COLUMN = 'pase_salida_exists';
 
-    public const COLUMNS = [...parent::COLUMNS, self::STATUS_COLUMN => 'Estado del pase'];
+    protected const INCLUIR_FOLIO_PASE = true;
+
+    public const COLUMNS = [...parent::COLUMNS, 'numero_pase' => 'Folio del pase', self::STATUS_COLUMN => 'Estado del pase'];
 
     public const STATES = [
         self::PENDING_STATE => 'Pendiente',

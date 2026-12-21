@@ -79,6 +79,7 @@ class AccesosMySql
                 continue;
             }
             $acciones = match ($tabla) {
+                'taller_consecutivos' => 'SELECT, UPDATE',
                 'auditorias', 'taller_encabezados_emitidos', 'movimiento_inventario_detalles', 'movimientos_inventario', 'prestamo_devoluciones',
                 'recargas_tinta', 'recarga_tinta_detalles' => 'SELECT, INSERT',
                 'roles', 'permissions' => 'SELECT',

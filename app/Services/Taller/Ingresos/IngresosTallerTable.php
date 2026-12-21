@@ -126,6 +126,8 @@ class IngresosTallerTable
             } elseif ($column === 'estado') {
                 $query->selectRaw('CASE WHEN firmado_en IS NOT NULL THEN 1 WHEN folio IS NOT NULL THEN 2 ELSE 0 END as estado_orden')
                     ->orderBy('estado_orden', $direction);
+            } elseif ($column === 'folio') {
+                $query->orderByRaw('CAST(SUBSTR(ingresos_taller.folio, 3) AS DECIMAL(19, 0)) '.$direction);
             } else {
                 $query->orderBy('ingresos_taller.'.$column, $direction);
             }

@@ -449,6 +449,54 @@ class AtencionTallerTest extends TestCase
         $this->assertDatabaseCount(EncabezadosEmitidos::TABLA, 2);
     }
 
+    public function test_workshop_configuration_sets_the_next_folio_for_each_document_series(): void
+    {
+        Storage::fake(RegistrarIngresoTaller::DISCO_FIRMAS);
+        $superadmin = User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]);
+        $tecnico = User::factory()->conRol(User::ROL_TECNICO)->create(['activo' => true]);
+        $anterior = ServicioTaller::factory()->create();
+        $this->iniciarSesion($superadmin);
+
+        Livewire::test(EditorTaller::class)
+            ->set('consecutivos.servicio', '000500')
+            ->set('consecutivos.ingreso', '120')
+            ->set('consecutivos.pase_salida', '250')
+            ->call('guardarConsecutivos')->assertHasNoErrors()
+            ->assertSee('Próximo folio 000500')
+            ->assertSee('Próximo folio T-0120')
+            ->assertSee('Próximo folio PS-000250');
+
+        $this->iniciarSesion($tecnico);
+        $primera = $this->emitirDocumentosDeAtencion();
+        $segunda = $this->emitirDocumentosDeAtencion();
+
+        $this->iniciarSesion($superadmin);
+        Livewire::test(EditorTaller::class)
+            ->set('consecutivos.servicio', '800')
+            ->set('consecutivos.ingreso', '300')
+            ->set('consecutivos.pase_salida', '400')
+            ->call('guardarConsecutivos')->assertHasNoErrors();
+        $this->iniciarSesion($tecnico);
+        $posterior = $this->emitirDocumentosDeAtencion();
+
+        foreach ([
+            'taller.ingresos.imprimir' => ['T-0120', 'T-0121', 'T-0300'],
+            'taller.servicio.imprimir' => ['000500', '000501', '000800'],
+            'taller.diagnostico.imprimir' => ['000500', '000501', '000800'],
+            'taller.salidas.imprimir' => ['PS-000250', 'PS-000251', 'PS-000400'],
+        ] as $ruta => [$primero, $segundo, $nuevo]) {
+            $this->get(route($ruta, $primera[$ruta]))->assertOk()->assertSee($primero)->assertDontSee($nuevo);
+            $this->get(route($ruta, $segunda[$ruta]))->assertOk()->assertSee($segundo)->assertDontSee($primero);
+            $this->get(route($ruta, $posterior[$ruta]))->assertOk()->assertSee($nuevo)->assertDontSee($primero);
+        }
+        $this->get(route('taller.servicio.imprimir', $anterior))->assertOk()->assertSee('000001');
+        $this->get(route('taller.servicio.exportar', ['format' => 'print', 'buscar' => '000500', 'columns' => ['folio']]))
+            ->assertOk()->assertSee('000500')->assertDontSee('000501');
+        $this->get(route('taller.salidas.exportar', ['format' => 'print', 'buscar' => 'PS-000250', 'columns' => ['id', 'numero_pase']]))
+            ->assertOk()->assertSee('PS-000250')->assertDontSee('PS-000251');
+        $this->get(route('reportes.exportar', ['taller.servicios', 'pdf']))->assertOk()->assertSee('000500')->assertSee('000501');
+    }
+
     /** @return array<string, int> */
     private function emitirDocumentosDeAtencion(): array
     {

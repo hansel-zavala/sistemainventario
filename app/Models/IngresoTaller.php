@@ -104,6 +104,11 @@ class IngresoTaller extends Model
         return $this->folio !== null;
     }
 
+    public static function formatearFolio(int $numero): string
+    {
+        return 'T-'.str_pad((string) $numero, 4, '0', STR_PAD_LEFT);
+    }
+
     public function firmado(): bool
     {
         return $this->firmado_en !== null;

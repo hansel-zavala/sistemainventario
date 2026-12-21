@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use App\Services\Inventario\EquiposTecnologicos\RegistrarCatalogoEquipo;
 use App\Services\Inventario\EquiposTecnologicos\RegistrarEquipo;
+use App\Services\Taller\ConsecutivosTaller;
 use App\Services\Taller\EncabezadosEmitidos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
@@ -26,6 +27,7 @@ class RegistrarIngresoTaller
         private readonly RegistrarEquipo $equipos,
         private readonly RegistrarCatalogoEquipo $catalogos,
         private readonly EncabezadosEmitidos $encabezados,
+        private readonly ConsecutivosTaller $consecutivos,
     ) {}
 
     public function buscarInventario(string $buscar): Builder
@@ -143,7 +145,7 @@ class RegistrarIngresoTaller
 
                 if (! $ingreso->emitido()) {
                     $ingreso->encabezado_emitido_id = $this->encabezados->fijar();
-                    $ingreso->folio = 'T-'.str_pad((string) $ingreso->id, 4, '0', STR_PAD_LEFT);
+                    $ingreso->folio = IngresoTaller::formatearFolio($this->consecutivos->asignar(ConsecutivosTaller::INGRESO));
                 }
                 $ingreso->revision++;
             }

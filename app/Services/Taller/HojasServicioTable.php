@@ -2,9 +2,11 @@
 
 namespace App\Services\Taller;
 
+use App\Models\PaseSalida;
 use App\Models\ServicioTaller;
 use App\Services\Compartido\RangoFechas;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +23,8 @@ abstract class HojasServicioTable
     protected const DOCUMENT_RELATION = '';
 
     protected const STATUS_COLUMN = '';
+
+    protected const INCLUIR_FOLIO_PASE = false;
 
     protected const PENDING_STATE = 'pendiente';
 
@@ -63,9 +67,15 @@ abstract class HojasServicioTable
     public function query(array $filters): Builder
     {
         $query = ServicioTaller::query()->select([
-            'id', 'tipo_aparato', 'marca', 'modelo', 'numero_inventario', 'numero_serie', 'departamento',
+            'id', 'consecutivo', 'tipo_aparato', 'marca', 'modelo', 'numero_inventario', 'numero_serie', 'departamento',
             'entrega_en', 'tecnico_asignado',
-        ])->withExists([static::DOCUMENT_RELATION.' as '.static::STATUS_COLUMN]);
+        ])->selectRaw('COALESCE(consecutivo, id) as orden_hoja')->withExists([static::DOCUMENT_RELATION.' as '.static::STATUS_COLUMN]);
+        if (static::INCLUIR_FOLIO_PASE) {
+            $pases = DB::table('pases_salida')->select('servicio_id as pase_servicio_id')
+                ->selectRaw('COALESCE(consecutivo, id) as numero_pase');
+            $query->leftJoinSub($pases, 'folios_pase', 'folios_pase.pase_servicio_id', '=', 'servicios_taller.id')
+                ->addSelect('folios_pase.numero_pase');
+        }
 
         $search = mb_substr(trim($filters['buscar'] ?? ''), 0, 200);
         $words = preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [];
@@ -78,8 +88,11 @@ abstract class HojasServicioTable
                     ->orWhereLike('tecnico_asignado', $term)
                     ->orWhereRelation('ingreso', fn (Builder $intakes) => $intakes->whereLike('folio', $term));
 
-                if (ctype_digit($word) && filter_var(ltrim($word, '0'), FILTER_VALIDATE_INT) !== false) {
-                    $services->orWhereKey((int) $word);
+                if (preg_match('/^[0-9]{1,18}$/D', $word) === 1) {
+                    $services->orWhereRaw('COALESCE(consecutivo, id) = ?', [(int) $word]);
+                }
+                if (static::INCLUIR_FOLIO_PASE && preg_match('/^PS-([0-9]{1,18})$/iD', $word, $folio) === 1) {
+                    $services->orWhere('folios_pase.numero_pase', (int) $folio[1]);
                 }
             });
         }
@@ -101,7 +114,7 @@ abstract class HojasServicioTable
         $column = $filters['sortColumn'] ?? '';
         $direction = $filters['sortDirection'] ?? '';
         if (isset(static::COLUMNS[$column]) && in_array($direction, ['asc', 'desc'], true)) {
-            $query->orderBy($column, $direction);
+            $query->orderBy($column === 'id' ? 'orden_hoja' : $column, $direction);
         }
         $query->orderByDesc('id');
 
@@ -150,6 +163,9 @@ abstract class HojasServicioTable
                 'tecnico_asignado' => $service->tecnico_asignado,
                 static::STATUS_COLUMN => static::stateLabel($service),
             ];
+            if (static::INCLUIR_FOLIO_PASE) {
+                $values['numero_pase'] = $service->numero_pase === null ? '' : PaseSalida::formatearFolio((int) $service->numero_pase);
+            }
 
             return array_map(fn (string $column): string => $values[$column], $columns);
         });

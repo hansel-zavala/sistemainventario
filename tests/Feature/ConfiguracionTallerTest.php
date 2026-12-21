@@ -47,9 +47,11 @@ class ConfiguracionTallerTest extends TestCase
         $this->get(route('administracion.configuracion.encabezado-exportacion'))->assertForbidden();
 
         $editor = Livewire::test(Taller::class)->set('texto', 'Taller');
+        $numeracion = Livewire::test(Taller::class)->set('consecutivos.servicio', '500');
         $rol->revokePermissionTo(ConfiguracionTaller::PERMISO);
         $this->actingAs($usuario->fresh());
         $editor->call('guardar')->assertForbidden();
+        $numeracion->call('guardarConsecutivos')->assertForbidden();
         $this->assertDatabaseEmpty(ConfiguracionTaller::TABLA);
     }
 
@@ -162,6 +164,23 @@ class ConfiguracionTallerTest extends TestCase
             'taller.diagnostico.imprimir' => $servicio->id,
             'taller.salidas.imprimir' => $pase->id,
         ];
+    }
+
+    public function test_workshop_editor_rejects_a_number_already_reached_and_keeps_other_series(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        ServicioTaller::factory()->create(['id' => 70]);
+
+        $editor = Livewire::test(Taller::class)
+            ->assertSee('Próximo folio 000071')
+            ->set('consecutivos.ingreso', '120')->set('consecutivos.servicio', '000070')
+            ->call('guardarConsecutivos')->assertHasErrors('consecutivos.servicio');
+        $this->assertDatabaseHas('taller_consecutivos', ['serie' => 'ingreso', 'siguiente_numero' => 1]);
+
+        $editor->set('consecutivos.servicio', '000071')->call('guardarConsecutivos')->assertHasNoErrors();
+        $this->assertDatabaseHas('taller_consecutivos', ['serie' => 'ingreso', 'siguiente_numero' => 120]);
+        $this->assertDatabaseHas('taller_consecutivos', ['serie' => 'servicio', 'siguiente_numero' => 71]);
+        $this->assertDatabaseHas('taller_consecutivos', ['serie' => 'pase_salida', 'siguiente_numero' => 1]);
     }
 
     private function login(User $usuario): void

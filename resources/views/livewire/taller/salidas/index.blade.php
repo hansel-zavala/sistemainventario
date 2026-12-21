@@ -31,7 +31,7 @@
     <x-tablas.data-table id="pases-salida" label="Equipos con hoja de servicio" :columns="$columnas"
         :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)" :export-disabled="$filterErrors->isNotEmpty()"
-        default-order-label="hojas más recientes" search-label="Buscar por número de hoja, folio de ingreso, inventario, serie o equipo"
+        default-order-label="hojas más recientes" search-label="Buscar por número de hoja, folio de pase o ingreso, inventario, serie o equipo"
         search-placeholder="N.º de hoja, folio, inventario, serie o equipo…">
         <x-slot:filters>
             @foreach ($filterLabels as $field => $label)
@@ -93,6 +93,9 @@
                                 @break
                             @case('entrega_en')
                                 <span class="whitespace-nowrap text-muted">{{ $hoja->entrega_en->format('d/m/Y H:i') }}</span>
+                                @break
+                            @case('numero_pase')
+                                {{ $hoja->paseSalida?->folio() ?? 'Sin emitir' }}
                                 @break
                             @case('pase_salida_exists')
                                 <span @class([

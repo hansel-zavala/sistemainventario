@@ -4,9 +4,11 @@ namespace App\Livewire\Administracion\Configuracion;
 
 use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Taller\ConfiguracionTaller;
+use App\Services\Taller\ConsecutivosTaller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -23,17 +25,25 @@ class Taller extends Component
 
     public string $cargoFirmante = '';
 
+    /** @var array<string, string|null> */
+    public array $consecutivos = [];
+
+    /** @var array<string, int> */
+    #[Locked]
+    public array $proximosConsecutivos = [];
+
     public function boot(): void
     {
         Gate::authorize(ConfiguracionTaller::PERMISO);
     }
 
-    public function mount(ConfiguracionTaller $configuracion): void
+    public function mount(ConfiguracionTaller $configuracion, ConsecutivosTaller $consecutivos): void
     {
         $datos = $configuracion->leer();
         $this->texto = implode("\n", $datos['encabezado']['lineas']);
         $this->nombreJefe = $datos['nombreJefe'];
         $this->cargoFirmante = $datos['cargoFirmante'] ?? '';
+        $this->proximosConsecutivos = $consecutivos->siguientes();
     }
 
     public function guardar(ConfiguracionTaller $configuracion): void
@@ -58,6 +68,24 @@ class Taller extends Component
             'lineas' => array_slice($this->lineas(), 0, EncabezadoExportacion::MAX_LINEAS),
             'heredado' => $datos['heredado'],
         ]);
+    }
+
+    public function guardarConsecutivos(ConsecutivosTaller $consecutivos): void
+    {
+        $validados = $this->validate([
+            'consecutivos' => ['array:'.implode(',', array_keys(ConsecutivosTaller::SERIES))],
+            'consecutivos.*' => ['nullable', 'digits_between:1,18'],
+        ], [
+            'consecutivos.*.digits_between' => 'Escribe un consecutivo de hasta 18 dígitos.',
+        ]);
+
+        $valores = array_map(static fn (string|int $valor): int => (int) $valor, array_filter($validados['consecutivos'], filled(...)));
+        if ($valores !== []) {
+            $consecutivos->guardar($valores);
+            $this->reset('consecutivos');
+            $this->dispatch('toast', type: 'success', title: 'Consecutivos del taller guardados');
+        }
+        $this->proximosConsecutivos = $consecutivos->siguientes();
     }
 
     /** @return array<string, array<int, string>> */

@@ -54,7 +54,7 @@ class ServiciosTallerTable
             $query->where(fn (Builder $hojas) => $hojas->whereLike('departamento', $term)
                 ->orWhereLike('usuario', $term)->orWhereLike('numero_inventario', $term)
                 ->orWhereLike('folio_ingreso', $term)
-                ->when(ctype_digit($search), fn (Builder $hojas) => $hojas->orWhere('servicio_id', ltrim($search, '0') ?: '0')));
+                ->when(preg_match('/^[0-9]{1,18}$/D', $search) === 1, fn (Builder $hojas) => $hojas->orWhere('consecutivo_servicio', (int) $search)));
         }
 
         foreach (['departamento' => 'departamento', 'tecnico' => 'tecnico_asignado', 'estado' => 'estado'] as $filter => $column) {
@@ -65,7 +65,7 @@ class ServiciosTallerTable
         RangoFechas::aplicar($query, 'entrega_en', $filters);
 
         $column = match ($filters['sortColumn'] ?? '') {
-            'folio' => 'servicio_id',
+            'folio' => 'consecutivo_servicio',
             'departamento' => 'departamento',
             'usuario' => 'usuario',
             'entrega' => 'entrega_en',
@@ -99,7 +99,7 @@ class ServiciosTallerTable
     public static function values(stdClass $servicio): array
     {
         return [
-            'folio' => $servicio->servicio_id === null ? 'Ingreso '.$servicio->folio_ingreso : ServicioTaller::formatearFolio((int) $servicio->servicio_id),
+            'folio' => $servicio->servicio_id === null ? 'Ingreso '.$servicio->folio_ingreso : ServicioTaller::formatearFolio((int) $servicio->consecutivo_servicio),
             'departamento' => $servicio->departamento ?? '',
             'usuario' => $servicio->usuario ?? '',
             'entrega' => $servicio->entrega_en === null ? '' : Carbon::parse($servicio->entrega_en)->format('d/m/Y H:i'),
@@ -129,7 +129,7 @@ class ServiciosTallerTable
                 'hoja.id as servicio_id', 'hoja.ingreso_id', 'ingreso.folio as folio_ingreso',
                 'hoja.departamento', 'hoja.usuario', 'hoja.entrega_en', 'hoja.tecnico_asignado',
                 'hoja.numero_inventario', 'hoja.created_at as fecha_registro',
-            )->selectRaw('? as estado', ['completado']);
+            )->selectRaw('COALESCE(hoja.consecutivo, hoja.id) as consecutivo_servicio, ? as estado', ['completado']);
 
         $pendientes = DB::table('ingresos_taller as ingreso')
             ->whereNotNull('ingreso.folio')
@@ -138,7 +138,7 @@ class ServiciosTallerTable
             ->addSelect('ingreso.id as ingreso_id', 'ingreso.folio as folio_ingreso', 'ingreso.departamento_nombre as departamento', 'ingreso.entregado_por as usuario')
             ->selectRaw('null as entrega_en')
             ->addSelect('ingreso.tecnico_nombre as tecnico_asignado', 'ingreso.numero_inventario', 'ingreso.fecha_ingreso as fecha_registro')
-            ->selectRaw('? as estado', ['pendiente']);
+            ->selectRaw('null as consecutivo_servicio, ? as estado', ['pendiente']);
 
         return DB::query()->fromSub($hojas->unionAll($pendientes), 'seguimiento');
     }
