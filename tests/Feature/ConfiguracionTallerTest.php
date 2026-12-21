@@ -3,9 +3,13 @@
 namespace Tests\Feature;
 
 use App\Livewire\Administracion\Configuracion\Taller;
+use App\Models\DiagnosticoTaller;
+use App\Models\PaseSalida;
+use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Taller\ConfiguracionTaller;
+use App\Services\Taller\EncabezadosEmitidos;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
@@ -100,6 +104,64 @@ class ConfiguracionTallerTest extends TestCase
             ->call('guardar')->assertHasErrors('logo');
 
         $this->assertDatabaseEmpty(ConfiguracionTaller::TABLA);
+    }
+
+    public function test_workshop_editor_previews_validates_and_clears_the_signer_title(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $editor = Livewire::test(Taller::class)
+            ->assertSet('cargoFirmante', '')
+            ->set('cargoFirmante', str_repeat('A', 151))->call('guardar')->assertHasErrors(['cargoFirmante' => 'max'])
+            ->set('cargoFirmante', "Coordinación\nTécnica")->call('guardar')->assertHasErrors(['cargoFirmante' => 'not_regex'])
+            ->set('cargoFirmante', '  Coordinación de Soporte  ')
+            ->assertSeeHtml('<p class="text-muted">Coordinación de Soporte</p>')
+            ->call('guardar')->assertHasNoErrors()->assertSet('cargoFirmante', 'Coordinación de Soporte');
+
+        Livewire::test(Taller::class)->assertSet('cargoFirmante', 'Coordinación de Soporte');
+        $editor->set('cargoFirmante', '')->call('guardar')->assertHasNoErrors();
+        $this->assertDatabaseHas(ConfiguracionTaller::TABLA, ['id' => 1, 'cargo_firmante' => null]);
+    }
+
+    public function test_workshop_reprints_keep_the_signer_title_from_each_issued_version(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $configuracion = app(ConfiguracionTaller::class);
+        $encabezados = app(EncabezadosEmitidos::class);
+        $lineas = ['Encabezado del taller'];
+        $nombre = 'María López';
+        $configuracion->guardar($lineas, null, $nombre);
+        $sinCargo = $this->documentosConEncabezado($encabezados->fijar());
+        $configuracion->guardar($lineas, null, $nombre, 'Coordinación de Soporte');
+        $conCargo = $this->documentosConEncabezado($encabezados->fijar());
+        $configuracion->guardar($lineas, null, $nombre, 'Dirección de Tecnología');
+
+        $cargosPrevios = [
+            'taller.servicio.imprimir' => 'Firma del jefe de Informática',
+            'taller.diagnostico.imprimir' => 'Jefatura del Departamento de Informática',
+            'taller.salidas.imprimir' => 'Jefatura de Informática',
+        ];
+        foreach ($cargosPrevios as $ruta => $cargoPrevio) {
+            $this->get(route($ruta, $sinCargo[$ruta]))->assertOk()->assertSee($nombre)->assertSee($cargoPrevio)
+                ->assertDontSee('Coordinación de Soporte')->assertDontSee('Dirección de Tecnología');
+            $this->get(route($ruta, $conCargo[$ruta]))->assertOk()->assertSee($nombre)->assertSee('Coordinación de Soporte')
+                ->assertDontSee($cargoPrevio)->assertDontSee('Dirección de Tecnología');
+        }
+        $this->assertDatabaseCount(EncabezadosEmitidos::TABLA, 2);
+    }
+
+    /** @return array<string, int> */
+    private function documentosConEncabezado(string $encabezadoId): array
+    {
+        $atributos = ['encabezado_emitido_id' => $encabezadoId];
+        $servicio = ServicioTaller::factory()->create($atributos);
+        DiagnosticoTaller::factory()->create($atributos + ['servicio_id' => $servicio->id]);
+        $pase = PaseSalida::factory()->create($atributos + ['servicio_id' => $servicio->id]);
+
+        return [
+            'taller.servicio.imprimir' => $servicio->id,
+            'taller.diagnostico.imprimir' => $servicio->id,
+            'taller.salidas.imprimir' => $pase->id,
+        ];
     }
 
     private function login(User $usuario): void

@@ -26,6 +26,19 @@
                                 <p id="taller-nombre-jefe-error" role="alert" class="mt-1 text-sm text-red-700">{{ $message }}</p>
                             @enderror
                         </div>
+
+                        <div>
+                            <label for="taller-cargo-firmante" class="text-sm font-semibold">Cargo del firmante</label>
+                            <input id="taller-cargo-firmante" type="text" maxlength="{{ \App\Services\Taller\ConfiguracionTaller::MAX_CARGO_FIRMANTE }}"
+                                wire:model.live.debounce.350ms="cargoFirmante"
+                                class="mt-1 block min-h-11 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm"
+                                aria-describedby="taller-cargo-firmante-ayuda @error('cargoFirmante') taller-cargo-firmante-error @enderror"
+                                @error('cargoFirmante') aria-invalid="true" @enderror>
+                            <p id="taller-cargo-firmante-ayuda" class="mt-1 text-sm text-muted">Si lo dejas vacío, cada documento usará su rótulo habitual de Jefatura.</p>
+                            @error('cargoFirmante')
+                                <p id="taller-cargo-firmante-error" role="alert" class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
 
                     <figure class="min-w-0 self-start rounded-xl border border-line bg-canvas p-4">
@@ -35,7 +48,7 @@
                             @if (filled(trim($nombreJefe)))
                                 <p class="font-semibold">{{ trim($nombreJefe) }}</p>
                             @endif
-                            <p class="text-muted">Jefatura de Informática</p>
+                            <p class="text-muted">{{ filled(trim($cargoFirmante)) ? trim($cargoFirmante) : 'Jefatura de Informática' }}</p>
                         </div>
                     </figure>
                 </div>

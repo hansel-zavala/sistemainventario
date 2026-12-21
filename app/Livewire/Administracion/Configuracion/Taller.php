@@ -21,6 +21,8 @@ class Taller extends Component
 
     public string $nombreJefe = '';
 
+    public string $cargoFirmante = '';
+
     public function boot(): void
     {
         Gate::authorize(ConfiguracionTaller::PERMISO);
@@ -31,15 +33,17 @@ class Taller extends Component
         $datos = $configuracion->leer();
         $this->texto = implode("\n", $datos['encabezado']['lineas']);
         $this->nombreJefe = $datos['nombreJefe'];
+        $this->cargoFirmante = $datos['cargoFirmante'] ?? '';
     }
 
     public function guardar(ConfiguracionTaller $configuracion): void
     {
         $this->nombreJefe = trim($this->nombreJefe);
+        $this->cargoFirmante = trim($this->cargoFirmante);
         $this->validate();
         $lineas = $this->validarLineas();
 
-        $configuracion->guardar($lineas, $this->logo, $this->nombreJefe);
+        $configuracion->guardar($lineas, $this->logo, $this->nombreJefe, $this->cargoFirmante);
         $this->texto = implode("\n", $lineas);
         $this->reset('logo');
         $this->dispatch('toast', type: 'success', title: 'Configuración del taller guardada');
@@ -62,6 +66,7 @@ class Taller extends Component
         return [
             ...$this->reglasEncabezado(),
             'nombreJefe' => ['nullable', 'string', 'max:'.ConfiguracionTaller::MAX_NOMBRE_JEFE, 'not_regex:/[\p{Cc}\p{Zl}\p{Zp}]/u'],
+            'cargoFirmante' => ['nullable', 'string', 'max:'.ConfiguracionTaller::MAX_CARGO_FIRMANTE, 'not_regex:/[\p{Cc}\p{Zl}\p{Zp}]/u'],
         ];
     }
 
@@ -72,6 +77,8 @@ class Taller extends Component
             ...$this->mensajesEncabezado(),
             'nombreJefe.max' => 'El nombre admite hasta :max caracteres.',
             'nombreJefe.not_regex' => 'Escribe el nombre en una sola línea y sin caracteres de control.',
+            'cargoFirmante.max' => 'El cargo admite hasta :max caracteres.',
+            'cargoFirmante.not_regex' => 'Escribe el cargo en una sola línea y sin caracteres de control.',
         ];
     }
 }

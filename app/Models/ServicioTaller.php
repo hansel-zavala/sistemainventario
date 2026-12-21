@@ -50,6 +50,7 @@ class ServicioTaller extends Model
             'entrega_en' => 'immutable_datetime',
             'recepcion_en' => 'immutable_datetime',
             'diagnostico_requerido' => 'boolean',
+            'consecutivo' => 'integer',
         ];
     }
 
@@ -77,7 +78,7 @@ class ServicioTaller extends Model
 
     public function folio(): string
     {
-        return self::formatearFolio($this->id);
+        return self::formatearFolio($this->consecutivo ?? $this->id);
     }
 
     public static function formatearFolio(int $id): string

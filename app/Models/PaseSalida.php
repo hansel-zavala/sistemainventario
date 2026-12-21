@@ -42,11 +42,11 @@ class PaseSalida extends Model
 
     protected function casts(): array
     {
-        return ['fecha_salida' => 'immutable_date'];
+        return ['fecha_salida' => 'immutable_date', 'consecutivo' => 'integer'];
     }
 
     public function folio(): string
     {
-        return 'PS-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+        return 'PS-'.str_pad((string) ($this->consecutivo ?? $this->id), 6, '0', STR_PAD_LEFT);
     }
 }

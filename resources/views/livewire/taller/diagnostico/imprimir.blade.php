@@ -60,7 +60,7 @@
             @if ($nombreJefe !== '')
                 <strong>{{ $nombreJefe }}</strong><br>
             @endif
-            Jefatura del Departamento de Informática
+            {{ $cargoFirmante ?? 'Jefatura del Departamento de Informática' }}
         </div>
     </main>
 </body>

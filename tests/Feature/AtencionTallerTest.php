@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Administracion\Configuracion\Taller as EditorTaller;
 use App\Livewire\Historial\Movimientos\Index as HistorialMovimientosIndex;
 use App\Livewire\Taller\Atencion\Detalle;
 use App\Livewire\Taller\Diagnostico\Index as DiagnosticoIndex;
@@ -16,6 +17,7 @@ use App\Models\PaseSalida;
 use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\Movimientos\HistorialMovimientosTable;
+use App\Services\Taller\EncabezadosEmitidos;
 use App\Services\Taller\Ingresos\RegistrarIngresoTaller;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -408,6 +410,80 @@ class AtencionTallerTest extends TestCase
         $this->getJson(route('taller.atencion.exportar', [...$exportacion, 'estadoAtencion' => 'inventado']))
             ->assertUnprocessable()->assertJsonValidationErrors('estadoAtencion');
         $this->get(route('taller.ingresos.index'))->assertOk()->assertDontSee('Etapa actual')->assertDontSee('Estado de atención');
+    }
+
+    public function test_new_workshop_documents_use_the_current_configuration_and_reprints_keep_the_original(): void
+    {
+        Storage::fake(RegistrarIngresoTaller::DISCO_FIRMAS);
+        $superadmin = User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]);
+        $tecnico = User::factory()->conRol(User::ROL_TECNICO)->create(['activo' => true]);
+        $configuraciones = [
+            ['Primer encabezado institucional', 'María López', UploadedFile::fake()->image('original.png', 80, 60)],
+            ['Segundo encabezado institucional', 'Carlos Ruiz', UploadedFile::fake()->image('actualizado.png', 60, 40)],
+        ];
+        $documentos = [];
+
+        foreach ($configuraciones as [$encabezado, $jefe, $logo]) {
+            $this->iniciarSesion($superadmin);
+            Livewire::test(EditorTaller::class)
+                ->set('texto', $encabezado)->set('nombreJefe', $jefe)->set('logo', $logo)
+                ->call('guardar')->assertHasNoErrors();
+
+            $this->iniciarSesion($tecnico);
+            $documentos[] = $this->emitirDocumentosDeAtencion();
+        }
+
+        foreach ($configuraciones as $version => [$encabezado, $jefe, $logo]) {
+            [$otroEncabezado, $otroJefe, $otroLogo] = $configuraciones[1 - $version];
+            foreach ($documentos[$version] as $ruta => $id) {
+                $impresion = $this->get(route($ruta, $id))->assertOk()
+                    ->assertSee($encabezado)->assertDontSee($otroEncabezado)
+                    ->assertSee('data:image/png;base64,'.base64_encode($logo->get()), false)
+                    ->assertDontSee('data:image/png;base64,'.base64_encode($otroLogo->get()), false);
+                if ($ruta !== 'taller.ingresos.imprimir') {
+                    $impresion->assertSee($jefe)->assertDontSee($otroJefe);
+                }
+            }
+        }
+
+        $this->assertDatabaseCount(EncabezadosEmitidos::TABLA, 2);
+    }
+
+    /** @return array<string, int> */
+    private function emitirDocumentosDeAtencion(): array
+    {
+        $equipo = Equipo::factory()->create();
+        Livewire::test(Formulario::class, ['enAtencion' => true])
+            ->call('seleccionarEquipo', $equipo->id)->set('datos.entregado_por', 'Ana Flores')
+            ->set('datos.condicion_equipo', 'Usado')->set('datos.estado_fisico', 'Bueno')
+            ->set('datos.motivo', 'Revisión técnica')->set('datos.autoriza_respaldo', '0')
+            ->call('emitir')->assertHasNoErrors();
+        $ingreso = IngresoTaller::query()->where('equipo_id', $equipo->id)->sole();
+
+        $pdf = UploadedFile::fake()->createWithContent('hoja.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF");
+        Livewire::test(Formulario::class, ['ingreso' => $ingreso, 'enAtencion' => true])
+            ->set('archivo', $pdf)->set('confirmarFirma', true)
+            ->call('adjuntarFirma')->assertHasNoErrors();
+
+        Livewire::test(ServicioIndex::class, ['ingresoAtencion' => $ingreso->refresh()])
+            ->set('datos.entrega_en', now()->format('Y-m-d\TH:i'))->set('datos.trabajo_realizado', 'Revisión inicial')
+            ->call('guardar')->assertHasNoErrors();
+        $servicio = $ingreso->servicio()->sole();
+        Livewire::test(Detalle::class, ['ingreso' => $ingreso, 'etapa' => 'servicio'])
+            ->call('decidirDiagnostico', 'si')->assertHasNoErrors();
+        $servicio->refresh();
+
+        Livewire::test(DiagnosticoIndex::class, ['servicioAtencion' => $servicio])
+            ->set('descripcionFallo', 'Falla reparada')->call('guardar')->assertHasNoErrors();
+        Livewire::test(SalidasIndex::class, ['servicioAtencion' => $servicio])
+            ->set('justificacion', 'Devolución del equipo')->call('guardar')->assertHasNoErrors();
+
+        return [
+            'taller.ingresos.imprimir' => $ingreso->id,
+            'taller.servicio.imprimir' => $servicio->id,
+            'taller.diagnostico.imprimir' => $servicio->id,
+            'taller.salidas.imprimir' => $servicio->paseSalida()->sole()->id,
+        ];
     }
 
     private function iniciarSesionTecnico(): void

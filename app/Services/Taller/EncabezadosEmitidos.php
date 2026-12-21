@@ -12,13 +12,16 @@ final class EncabezadosEmitidos
 
     public function fijar(): string
     {
-        ['encabezado' => $encabezado, 'nombreJefe' => $nombreJefe] = $this->configuracion->leer();
+        ['encabezado' => $encabezado, 'nombreJefe' => $nombreJefe, 'cargoFirmante' => $cargoFirmante] = $this->configuracion->leer();
         $datos = [
             'lineas' => json_encode($encabezado['lineas'], JSON_THROW_ON_ERROR),
             'logo' => $encabezado['logo'],
             'logo_mime' => $encabezado['mime'],
             'nombre_jefe' => $nombreJefe,
         ];
+        if ($cargoFirmante !== null) {
+            $datos['cargo_firmante'] = $cargoFirmante;
+        }
         $id = hash('sha256', json_encode($datos, JSON_THROW_ON_ERROR));
         $tabla = DB::table(self::TABLA);
         if (! $tabla->where('id', $id)->exists()) {
@@ -28,11 +31,11 @@ final class EncabezadosEmitidos
         return $id;
     }
 
-    /** @return array{encabezado: array{lineas: list<string>, logo: string, mime: string}, nombreJefe: string} */
+    /** @return array{encabezado: array{lineas: list<string>, logo: string, mime: string}, nombreJefe: string, cargoFirmante: ?string} */
     public function paraImpresion(?string $id): array
     {
         if ($id === null) {
-            return ['encabezado' => $this->configuracion->encabezado(), 'nombreJefe' => ''];
+            return ['encabezado' => $this->configuracion->encabezado(), 'nombreJefe' => '', 'cargoFirmante' => null];
         }
 
         $version = DB::table(self::TABLA)->where('id', $id)->firstOrFail();
@@ -44,6 +47,7 @@ final class EncabezadosEmitidos
                 'mime' => $version->logo_mime,
             ],
             'nombreJefe' => $version->nombre_jefe,
+            'cargoFirmante' => $version->cargo_firmante,
         ];
     }
 }

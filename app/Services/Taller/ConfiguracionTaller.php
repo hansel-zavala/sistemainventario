@@ -14,6 +14,8 @@ final class ConfiguracionTaller
 
     public const MAX_NOMBRE_JEFE = 150;
 
+    public const MAX_CARGO_FIRMANTE = 150;
+
     public function __construct(private EncabezadoExportacion $encabezadoGeneral) {}
 
     /** @return array{lineas: list<string>, logo: string, mime: string} */
@@ -22,7 +24,7 @@ final class ConfiguracionTaller
         return $this->leer()['encabezado'];
     }
 
-    /** @return array{encabezado: array{lineas: list<string>, logo: string, mime: string}, nombreJefe: string, heredado: bool} */
+    /** @return array{encabezado: array{lineas: list<string>, logo: string, mime: string}, nombreJefe: string, cargoFirmante: ?string, heredado: bool} */
     public function leer(): array
     {
         $configuracion = DB::table(self::TABLA)->find(1);
@@ -31,6 +33,7 @@ final class ConfiguracionTaller
             return [
                 'encabezado' => $this->encabezadoGeneral->leer(),
                 'nombreJefe' => '',
+                'cargoFirmante' => null,
                 'heredado' => true,
             ];
         }
@@ -42,22 +45,24 @@ final class ConfiguracionTaller
                 'mime' => $configuracion->logo_mime,
             ],
             'nombreJefe' => $configuracion->nombre_jefe ?? '',
+            'cargoFirmante' => $configuracion->cargo_firmante,
             'heredado' => false,
         ];
     }
 
     /** @param list<string> $lineas */
-    public function guardar(array $lineas, ?UploadedFile $logo, string $nombreJefe): void
+    public function guardar(array $lineas, ?UploadedFile $logo, string $nombreJefe, ?string $cargoFirmante = null): void
     {
         $ahora = now();
         $datos = [
             'id' => 1,
             'lineas' => json_encode($lineas, JSON_THROW_ON_ERROR),
             'nombre_jefe' => $nombreJefe !== '' ? $nombreJefe : null,
+            'cargo_firmante' => $cargoFirmante !== '' ? $cargoFirmante : null,
             'created_at' => $ahora,
             'updated_at' => $ahora,
         ];
-        $columnas = ['lineas', 'nombre_jefe', 'updated_at'];
+        $columnas = ['lineas', 'nombre_jefe', 'cargo_firmante', 'updated_at'];
 
         if ($logo !== null) {
             $datos['logo'] = base64_encode($logo->get());
