@@ -24,7 +24,7 @@
         }
     @endphp
 
-    <x-data-table id="diagnosticos-taller" label="Equipos con hoja de servicio" :columns="$columnas"
+    <x-tablas.data-table id="diagnosticos-taller" label="Equipos con hoja de servicio" :columns="$columnas"
         :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)" :export-disabled="$filterErrors->isNotEmpty()"
         default-order-label="hojas más recientes" search-label="Buscar por número de hoja, folio de ingreso, inventario, serie o equipo"
@@ -34,12 +34,12 @@
                 <x-searchable-select wire:key="diagnosticos-taller-filter-{{ $field }}" id="diagnosticos-taller-filter-{{ $field }}"
                     :label="$label" :options="$filterOptions[$field]" :model="$field" all-label="Todos" />
             @endforeach
-            <x-table-date-filters id="diagnosticos-taller" :errors="$filterErrors" date-label="fecha de entrega" />
+            <x-tablas.table-date-filters id="diagnosticos-taller" :errors="$filterErrors" date-label="fecha de entrega" />
         </x-slot:filters>
 
         @if (auth()->user()->can('taller.diagnostico.exportar'))
             <x-slot:export>
-                <x-table-export id="diagnosticos-taller" :action="route('taller.diagnostico.exportar')" :buscar="$buscar"
+                <x-tablas.table-export id="diagnosticos-taller" :action="route('taller.diagnostico.exportar')" :buscar="$buscar"
                     :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
@@ -144,9 +144,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$servicios" label="Paginación de diagnósticos técnicos" />
+            <x-tablas.table-pagination :paginator="$servicios" label="Paginación de diagnósticos técnicos" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($servicio !== null)
         @include('livewire.taller.diagnostico.modal')

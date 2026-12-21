@@ -23,7 +23,7 @@
         $activeFilters = array_filter($filterFields, fn ($field) => isset($field['options'][$field['value']]));
     @endphp
 
-    <x-data-table
+    <x-tablas.data-table
         id="categorias"
         label="Tabla de categorías"
         :columns="\App\Services\Catalogos\CategoriasTable::COLUMNS"
@@ -38,7 +38,7 @@
     >
         @if (auth()->user()->can('catalogos.categorias.exportar'))
             <x-slot:export>
-                <x-table-export id="categorias" :action="route('catalogos.categorias.exportar')"
+                <x-tablas.table-export id="categorias" :action="route('catalogos.categorias.exportar')"
                     :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado, 'filtroTipo' => $filtroTipo]" />
             </x-slot:export>
@@ -98,9 +98,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$categorias" label="Paginación de categorías" />
+            <x-tablas.table-pagination :paginator="$categorias" label="Paginación de categorías" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($mostrarModal)
         @include('livewire.catalogos.categorias.modal')

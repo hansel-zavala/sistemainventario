@@ -22,7 +22,7 @@
         $activeFilters = array_filter($filters, static fn (string $value): bool => $value !== '');
     @endphp
 
-    <x-data-table id="servicios-taller" label="Seguimiento de servicios" :columns="$columns"
+    <x-tablas.data-table id="servicios-taller" label="Seguimiento de servicios" :columns="$columns"
         :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)" :export-disabled="$filterErrors->isNotEmpty()"
         default-order-label="registros más recientes" search-label="Buscar servicios" search-placeholder="Folio, departamento, usuario o inventario...">
@@ -31,12 +31,12 @@
                 <x-searchable-select wire:key="servicios-taller-filter-{{ $field }}" id="servicios-taller-filter-{{ $field }}"
                     :label="$filterLabels[$field]" :options="$options" :model="$field" all-label="Todos" />
             @endforeach
-            <x-table-date-filters id="servicios-taller" :errors="$filterErrors" date-label="fecha de entrega" />
+            <x-tablas.table-date-filters id="servicios-taller" :errors="$filterErrors" date-label="fecha de entrega" />
         </x-slot:filters>
 
         @if (auth()->user()->can('taller.servicio.exportar'))
             <x-slot:export>
-                <x-table-export id="servicios-taller" :action="route('taller.servicio.exportar')" :buscar="$buscar"
+                <x-tablas.table-export id="servicios-taller" :action="route('taller.servicio.exportar')" :buscar="$buscar"
                     :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
@@ -134,9 +134,9 @@
             </tr>
         @endforelse
         <x-slot:pagination>
-            <x-table-pagination :paginator="$servicios" label="Paginación de servicios" />
+            <x-tablas.table-pagination :paginator="$servicios" label="Paginación de servicios" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($token !== null)
         @include('livewire.taller.servicio.modal')

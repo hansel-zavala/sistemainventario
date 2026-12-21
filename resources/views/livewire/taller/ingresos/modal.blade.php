@@ -55,7 +55,7 @@
     </dialog>
 
     @if ($tipoCatalogo !== '')
-        <x-catalogo-rapido-equipo id="catalogo-taller" :tipo="$tipoCatalogo" :categoria="$categoriaCatalogo"
+        <x-catalogos.catalogo-rapido-equipo id="catalogo-taller" :tipo="$tipoCatalogo" :categoria="$categoriaCatalogo"
             :opciones="$opcionesCatalogoExistente" :vinculable="$catalogoVinculable" :vincular-existente="$vincularExistente" />
     @endif
 </div>

@@ -25,7 +25,7 @@
     $descripcion = 'Inventario #'.$equipo->numero_inventario.(filled($equipo->modelo) ? ' · '.$equipo->modelo : '');
 @endphp
 
-<x-inventory-detail-dialog modulo="inventario.equipos" id="equipo-detalle" wire:key="detalle-equipo-{{ $equipo->id }}"
+<x-inventario.inventory-detail-dialog modulo="inventario.equipos" id="equipo-detalle" wire:key="detalle-equipo-{{ $equipo->id }}"
     trigger="ver-equipo-{{ $equipo->id }}" label="Ficha del equipo" icon="devices"
     :title="$equipo->tipoEquipo->nombre.' '.$equipo->marca->nombre" :description="$descripcion" :badge="$estado"
     :badge-tone="match ($estado) { 'Prestado' => 'warning', 'Disponible' => 'positive', default => 'neutral' }"
@@ -80,9 +80,9 @@
             @endif
             @if ($movimientos->hasPages())
                 <div class="mt-4">
-                    <x-table-pagination :paginator="$movimientos" label="Paginación de movimientos del equipo" />
+                    <x-tablas.table-pagination :paginator="$movimientos" label="Paginación de movimientos del equipo" />
                 </div>
             @endif
         </x-slot:movimientos>
     @endif
-</x-inventory-detail-dialog>
+</x-inventario.inventory-detail-dialog>

@@ -22,7 +22,7 @@
     ];
 @endphp
 
-<x-inventory-detail-dialog modulo="inventario.tintas" id="tinta-detalle" wire:key="detalle-tinta-{{ $tinta->id }}"
+<x-inventario.inventory-detail-dialog modulo="inventario.tintas" id="tinta-detalle" wire:key="detalle-tinta-{{ $tinta->id }}"
     trigger="ver-tinta-{{ $tinta->id }}" label="Ficha de la tinta" icon="drop" :show-technical-history="false"
     :title="$tinta->nombre" :description="implode(' · ', array_filter([$tinta->marca?->nombre, $tinta->color]))"
     :badge="$tinta->activo ? 'Activa' : 'Inactiva'" :badge-tone="$tinta->activo ? 'positive' : 'neutral'"
@@ -54,8 +54,8 @@
 
     @if ($movimientos !== null)
         <x-slot:movimientos>
-            <x-inventory-stock-movements :movimientos="$movimientos" id="tinta-movimiento" :show-unit="true"
+            <x-inventario.inventory-stock-movements :movimientos="$movimientos" id="tinta-movimiento" :show-unit="true"
                 empty-message="Esta tinta aún no tiene movimientos registrados." pagination-label="Paginación de movimientos de la tinta" />
         </x-slot:movimientos>
     @endif
-</x-inventory-detail-dialog>
+</x-inventario.inventory-detail-dialog>

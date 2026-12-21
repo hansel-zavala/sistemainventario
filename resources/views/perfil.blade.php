@@ -3,7 +3,7 @@
         <x-page-header title="Mi perfil" section="Cuenta" icon="user"
             description="Consulta tu información y administra la seguridad de tu cuenta." />
 
-        <x-auth-feedback title="Mi perfil" :profile="true" />
+        <x-auth.auth-feedback title="Mi perfil" :profile="true" />
 
         <section aria-labelledby="profile-information-title" class="overflow-hidden rounded-xl border border-line bg-surface">
             <div class="flex flex-wrap items-center gap-4 border-b border-line px-5 py-6 sm:px-7">

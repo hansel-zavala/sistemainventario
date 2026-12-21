@@ -47,7 +47,7 @@
         <p role="status" class="mb-4 rounded-lg border border-line bg-surface p-3 text-sm text-muted">Este movimiento ya no está disponible.</p>
     @endif
 
-    <x-data-table id="historial-movimientos" label="Registro de movimientos" :columns="$columns"
+    <x-tablas.data-table id="historial-movimientos" label="Registro de movimientos" :columns="$columns"
         :show-columns="false" :sortable="false" actions-label="Acción"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)"
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar movimientos"
@@ -67,7 +67,7 @@
         </x-slot:filters>
         @if (auth()->user()->can('historial.movimientos.exportar'))
             <x-slot:export>
-                <x-table-export id="historial-movimientos" :action="route('historial.movimientos.exportar')" :buscar="$buscar"
+                <x-tablas.table-export id="historial-movimientos" :action="route('historial.movimientos.exportar')" :buscar="$buscar"
                     :visible-columns="array_keys(\App\Services\Movimientos\HistorialMovimientosTable::EXPORT_COLUMNS)" :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
         @endif
@@ -144,9 +144,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$eventosHistorial" label="Paginación del historial de movimientos" />
+            <x-tablas.table-pagination :paginator="$eventosHistorial" label="Paginación del historial de movimientos" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($detalleMovimiento)
         @include('livewire.historial.movimientos.modal', [

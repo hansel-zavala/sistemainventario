@@ -43,7 +43,7 @@
 
             <div class="px-4 py-4 sm:px-6">
                 @if (auth()->user()->can('catalogos.marcas.vincular-categoria'))
-                    <x-categorias-catalogo :categorias="$categorias" :buscable="true" :mostrar-tipo="true"
+                    <x-catalogos.categorias-catalogo :categorias="$categorias" :buscable="true" :mostrar-tipo="true"
                         descripcion="Elige las categorías donde estará disponible la marca." />
                 @endif
             </div>

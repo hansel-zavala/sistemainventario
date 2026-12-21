@@ -9,7 +9,7 @@
         </x-slot:actions>
     </x-page-header>
     <div class="grid items-start gap-4 @3xl:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside><x-configuracion-nav actual="respaldos" /></aside>
+        <aside><x-administracion.configuracion-nav actual="respaldos" /></aside>
         @if(!$habilitado)
             <p role="alert" class="rounded-2xl border border-line bg-surface p-5">Falta habilitar las tablas de respaldos. Aplica la migración y ejecuta <code>php artisan inventario:permisos-respaldos</code> en el servidor.</p>
         @else

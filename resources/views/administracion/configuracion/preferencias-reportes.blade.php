@@ -7,7 +7,7 @@
 
         <div @class(['appearance-columns' => ! $personal])>
             @unless ($personal)
-                <x-configuracion-nav actual="preferencias-reportes" />
+                <x-administracion.configuracion-nav actual="preferencias-reportes" />
             @endunless
 
             <livewire:reportes.preferencias />

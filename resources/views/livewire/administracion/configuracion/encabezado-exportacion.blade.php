@@ -2,7 +2,7 @@
     <x-page-header section="Configuración" title="Encabezado de exportación" icon="settings" />
 
     <div class="appearance-columns">
-        <x-configuracion-nav actual="encabezado-exportacion" />
+        <x-administracion.configuracion-nav actual="encabezado-exportacion" />
 
         <section aria-label="Editar encabezado de exportación" class="min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <form wire:submit="guardar" aria-describedby="encabezado-alcance" class="grid gap-5">
@@ -54,6 +54,7 @@
                         Movimientos (Entradas, Salidas, Préstamos y Devoluciones), Catálogos (Categorías, Tipos de equipo, Marcas, Departamentos y Unidades de medida)
                         e Historial de movimientos. En Taller, también se aplicará a las exportaciones de Atención, Ingresos, Servicio, Diagnóstico y Pases de salida, y a las hojas individuales que se generen.
                         En Reportes, se aplicará a Excel, PDF y la vista de impresión.
+                        En Administración, se aplicará a las exportaciones de Usuarios y Auditoría del sistema.
                     </p>
                     <button type="submit" class="primary-button rounded-full" wire:loading.attr="disabled" wire:target="logo,guardar">
                         <x-icon name="save" class="size-4" />

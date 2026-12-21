@@ -50,7 +50,7 @@
             <p class="text-xs text-muted">Registrado por</p>
             <p class="text-xs font-medium wrap-anywhere">{{ $movimiento->usuario?->name ?? 'Usuario no disponible' }}</p>
             @if ($mostrarDetalle)
-                <x-inventory-history-detail-toggle :controls="$id.'-detail'" :title="$titulo" class="mt-2" />
+                <x-inventario.inventory-history-detail-toggle :controls="$id.'-detail'" :title="$titulo" class="mt-2" />
             @endif
         </div>
     </header>
@@ -68,7 +68,7 @@
 
     @if ($cantidadArticulos)
         <div @if ($mostrarTablaCompleta) x-show="!expanded" @endif class="mt-5">
-            <x-inventory-history-detail-table :id="$id.'-preview'" :title="$titulo" :details="$vistaPrevia"
+            <x-inventario.inventory-history-detail-table :id="$id.'-preview'" :title="$titulo" :details="$vistaPrevia"
                 item-label="Artículo" :columns="$columnasDetalle" class="[&_thead]:uppercase" />
             @if ($mostrarTablaCompleta)
                 <p class="mt-2 text-xs text-muted">
@@ -83,7 +83,7 @@
     <div id="{{ $id }}-detail" @if ($mostrarDetalle) x-show="expanded" style="display: none" @endif>
         @if ($mostrarTablaCompleta)
             <h3 class="mt-5 border-t border-line pt-4 text-sm font-semibold">Artículos registrados</h3>
-            <x-inventory-history-detail-table :id="$id" :title="$titulo" :details="$articulos" item-label="Artículo"
+            <x-inventario.inventory-history-detail-table :id="$id" :title="$titulo" :details="$articulos" item-label="Artículo"
                 :columns="$columnasDetalle" class="mt-3 [&_thead]:uppercase" />
         @endif
         @if ($tieneObservaciones)

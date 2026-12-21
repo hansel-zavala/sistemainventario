@@ -17,7 +17,7 @@
     });
 @endphp
 
-<x-inventory-history-card :id="'entradas-movimiento-'.$movimiento->id" :title="'Entrada #'.$movimiento->id"
+<x-inventario.inventory-history-card :id="'entradas-movimiento-'.$movimiento->id" :title="'Entrada #'.$movimiento->id"
     :date="$movimiento->fecha_movimiento" :user="$movimiento->usuario?->name ?? 'Usuario no disponible'"
     :details="$articulos" :notes="$movimiento->observaciones" :single-badge="$articulos->first()['subtitle'] ?? null"
     item-label="Artículo" plural-item-label="artículos" added-label="Entrada" registered-items-label="Artículos registrados"

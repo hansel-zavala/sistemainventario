@@ -165,7 +165,7 @@
             passwordEyeSlash.style.display = showPassword ? '' : 'none';
         });
     </script>
-    <x-auth-feedback title="Acceso al sistema" />
+    <x-auth.auth-feedback title="Acceso al sistema" />
 </body>
 
 </html>

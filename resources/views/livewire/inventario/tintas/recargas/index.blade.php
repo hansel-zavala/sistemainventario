@@ -39,7 +39,7 @@
         ]);
     @endphp
 
-    <x-data-table id="recargas-tinta" label="Historial de recargas" :columns="$columns"
+    <x-tablas.data-table id="recargas-tinta" label="Historial de recargas" :columns="$columns"
         :show-columns="false" :sortable="false" :show-actions="false"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)"
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar recargas"
@@ -59,7 +59,7 @@
         </x-slot:filters>
         @if (auth()->user()->can('inventario.recargas.exportar'))
             <x-slot:export>
-                <x-table-export id="recargas-tinta" :action="route('inventario.tintas.recargas.exportar')" :buscar="$buscar"
+                <x-tablas.table-export id="recargas-tinta" :action="route('inventario.tintas.recargas.exportar')" :buscar="$buscar"
                     :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
         @endif
@@ -92,9 +92,9 @@
             </div>
         </x-slot:content>
         <x-slot:pagination>
-            <x-table-pagination :paginator="$recargas" label="Paginación de recargas de tinta" />
+            <x-tablas.table-pagination :paginator="$recargas" label="Paginación de recargas de tinta" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($mostrarModal)
         @include('livewire.inventario.tintas.recargas.modal')

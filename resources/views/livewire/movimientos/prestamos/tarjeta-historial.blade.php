@@ -62,7 +62,7 @@
                     {{ $fechaPrevista->format('d/m/Y h:i A') }}
                 </time>
                 @if ($cantidadArticulos)
-                    <x-inventory-history-detail-toggle :controls="$id.'-detail'" :title="$titulo"
+                    <x-inventario.inventory-history-detail-toggle :controls="$id.'-detail'" :title="$titulo"
                         open-label="Ver artículos" close-label="Ocultar detalle" context-prefix="del" class="mt-2" />
                 @endif
             </div>
@@ -108,7 +108,7 @@
 
         <div id="{{ $id }}-detail" @if ($cantidadArticulos) x-show="expanded" style="display: none" @endif>
             @if ($cantidadArticulos)
-                <x-inventory-history-detail-table :id="$id" :title="$titulo" :details="$articulos"
+                <x-inventario.inventory-history-detail-table :id="$id" :title="$titulo" :details="$articulos"
                     item-label="Activo / Código" :columns="$columnasDetalle" context-prefix="del"
                     class="mt-4 [&_thead]:text-[10px] [&_thead]:uppercase [&_thead_th]:wrap-anywhere" />
 

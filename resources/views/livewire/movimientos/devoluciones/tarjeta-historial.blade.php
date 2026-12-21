@@ -70,7 +70,7 @@
                         </button>
                     @endif
                 @endif
-                <x-inventory-history-detail-toggle :controls="$id.'-detail'" :title="$titulo"
+                <x-inventario.inventory-history-detail-toggle :controls="$id.'-detail'" :title="$titulo"
                     open-label="Ver artículos e historial" close-label="Ocultar detalle" context-prefix="del" />
             </div>
         </div>
@@ -91,7 +91,7 @@
 
         <div id="{{ $id }}-detail" x-show="expanded" style="display: none">
             @if ($cantidadActivos)
-                <x-inventory-history-detail-table :id="$id" :title="$titulo" :details="$activos"
+                <x-inventario.inventory-history-detail-table :id="$id" :title="$titulo" :details="$activos"
                     item-label="Activo" :columns="$columnasDetalle" context-prefix="del"
                     class="mt-4 [&_thead]:text-[10px] [&_thead]:uppercase [&_thead_th]:wrap-anywhere" />
             @endif

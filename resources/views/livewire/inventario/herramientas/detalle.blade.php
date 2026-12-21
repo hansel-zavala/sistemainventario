@@ -36,7 +36,7 @@
     ];
 @endphp
 
-<x-inventory-detail-dialog modulo="inventario.herramientas" id="herramienta-detalle" wire:key="detalle-herramienta-{{ $herramienta->id }}"
+<x-inventario.inventory-detail-dialog modulo="inventario.herramientas" id="herramienta-detalle" wire:key="detalle-herramienta-{{ $herramienta->id }}"
     trigger="ver-herramienta-{{ $herramienta->id }}" label="Ficha de la herramienta" icon="tools" :show-technical-history="false"
     :title="$herramienta->nombre" :description="filled($herramienta->codigo_interno) ? 'Código '.$herramienta->codigo_interno : $herramienta->categoria->nombre"
     :badge="$estado" :badge-tone="$tono" edit-action="editarHerramienta({{ $herramienta->id }})" edit-label="Editar herramienta">
@@ -64,8 +64,8 @@
 
     @if ($movimientos !== null)
         <x-slot:movimientos>
-            <x-inventory-stock-movements :movimientos="$movimientos" id="herramienta-movimiento"
+            <x-inventario.inventory-stock-movements :movimientos="$movimientos" id="herramienta-movimiento"
                 empty-message="Esta herramienta aún no tiene movimientos registrados." pagination-label="Paginación de movimientos de la herramienta" />
         </x-slot:movimientos>
     @endif
-</x-inventory-detail-dialog>
+</x-inventario.inventory-detail-dialog>

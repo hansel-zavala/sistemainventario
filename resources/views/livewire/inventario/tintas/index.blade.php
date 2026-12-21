@@ -22,7 +22,7 @@
         ]);
     @endphp
 
-    <x-data-table
+    <x-tablas.data-table
         id="tintas"
         label="Tabla de tintas"
         :columns="\App\Services\Inventario\Tintas\TintasTable::COLUMNS"
@@ -38,7 +38,7 @@
     >
         @if (auth()->user()->can('inventario.tintas.exportar'))
             <x-slot:export>
-                <x-table-export id="tintas" :action="route('inventario.tintas.exportar')"
+                <x-tablas.table-export id="tintas" :action="route('inventario.tintas.exportar')"
                     :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="['filtroColor' => $filtroColor, 'filtroEstado' => $filtroEstado, 'desde' => $desde, 'hasta' => $hasta]" />
             </x-slot:export>
@@ -49,7 +49,7 @@
                 model="filtroColor" all-label="Todos" class="sm:col-span-2" />
             <x-searchable-select id="tintas-filter-estado" label="Estado" :options="$statusOptions"
                 model="filtroEstado" all-label="Todas" class="sm:col-span-2" />
-            <x-table-date-filters id="tintas" :errors="$dateErrors" />
+            <x-tablas.table-date-filters id="tintas" :errors="$dateErrors" />
         </x-slot:filters>
 
         <x-slot:summary>
@@ -57,7 +57,7 @@
         </x-slot:summary>
 
         <x-slot:filterChips>
-            <x-table-date-chips id="tintas" :desde="$desde" :hasta="$hasta" />
+            <x-tablas.table-date-chips id="tintas" :desde="$desde" :hasta="$hasta" />
             @foreach ($activeFilters as $filter => $label)
                 <button type="button" wire:key="tintas-filter-chip-{{ $filter }}" wire:click="removeFilter('{{ $filter }}')"
                     wire:loading.attr="disabled" aria-label="Quitar filtro {{ $label }}"
@@ -136,9 +136,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$tintas" label="Paginación de tintas" />
+            <x-tablas.table-pagination :paginator="$tintas" label="Paginación de tintas" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($mostrarModal)
         @include('livewire.inventario.tintas.formulario')

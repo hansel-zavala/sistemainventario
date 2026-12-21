@@ -48,6 +48,6 @@
 @endif
 @if ($movimientos->hasPages())
     <div class="mt-4">
-        <x-table-pagination :paginator="$movimientos" :label="$paginationLabel" />
+        <x-tablas.table-pagination :paginator="$movimientos" :label="$paginationLabel" />
     </div>
 @endif

@@ -39,7 +39,7 @@ class InventoryExportController extends Controller
         return $export->response(
             $table->query($filters), $table::COLUMNS, $filters, $table::row(...),
             $title, $module,
-            encabezado: $module === 'usuarios' ? null : $encabezado->leer(),
+            encabezado: $encabezado->leer(),
         );
     }
 }

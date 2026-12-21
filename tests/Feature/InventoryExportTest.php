@@ -92,12 +92,21 @@ class InventoryExportTest extends TestCase
         ]))->assertOk();
 
         if ($format === 'print') {
-            $response->assertSee('Operator')->assertSee('Técnico')->assertDontSee('Outside')->assertDontSee('Wrong role')
+            $response->assertSeeInOrder(['Municipalidad de La Ceiba', 'Usuarios', 'Operator'])->assertSee('Técnico')->assertDontSee('Outside')->assertDontSee('Wrong role')
                 ->assertDontSee('Inactive')->assertDontSee('match@example.test')->assertDontSee($tech->password);
         } elseif ($format === 'xlsx') {
-            $this->assertSame([['Usuario', 'Rol'], ['Operator', 'Técnico']], $this->readXlsx($response->streamedContent()));
+            $this->assertSame([
+                ['', 'Departamento de Informática'],
+                ['', 'Municipalidad de La Ceiba'],
+                ['', 'informatica@alcaldialaceiba.hn'],
+                ['Usuario', 'Rol'],
+                ['Operator', 'Técnico'],
+            ], $this->readXlsx($response->streamedContent()));
         } else {
-            $this->assertSame("\xEF\xBB\xBFUsuario,Rol\nOperator,Técnico\n", str_replace("\r\n", "\n", $response->streamedContent()));
+            $this->assertSame(
+                "\xEF\xBB\xBF\"Departamento de Informática\",\n\"Municipalidad de La Ceiba\",\ninformatica@alcaldialaceiba.hn,\nUsuario,Rol\nOperator,Técnico\n",
+                str_replace("\r\n", "\n", $response->streamedContent()),
+            );
         }
     }
 

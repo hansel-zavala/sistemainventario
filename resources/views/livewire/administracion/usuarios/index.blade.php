@@ -26,7 +26,7 @@
         $activeFilters = array_filter($filterFields, fn ($field) => isset($field['options'][$field['value']]));
     @endphp
 
-    <x-data-table
+    <x-tablas.data-table
         id="usuarios"
         label="Tabla de usuarios"
         :columns="\App\Services\Administracion\Usuarios\UsuariosTable::COLUMNS"
@@ -41,7 +41,7 @@
     >
         @if (auth()->user()->can('usuarios.exportar'))
             <x-slot:export>
-                <x-table-export id="usuarios" :action="route('administracion.usuarios.exportar')"
+                <x-tablas.table-export id="usuarios" :action="route('administracion.usuarios.exportar')"
                     :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :visible-columns="$visibleColumns" :export-filters="['estado' => $estado, 'rol' => $rol]" />
             </x-slot:export>
@@ -102,9 +102,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$usuarios" label="Paginación de usuarios" />
+            <x-tablas.table-pagination :paginator="$usuarios" label="Paginación de usuarios" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($mostrarModal)
         @include('livewire.administracion.usuarios.modal')

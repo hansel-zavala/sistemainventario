@@ -29,7 +29,7 @@
         $activeFilters = array_filter($filterFields, fn ($field) => isset($field['options'][$field['value']]));
     @endphp
 
-    <x-data-table
+    <x-tablas.data-table
         id="herramientas"
         label="Tabla de herramientas"
         :columns="\App\Livewire\Inventario\Herramientas\Index::COLUMNS"
@@ -45,7 +45,7 @@
     >
         @if (auth()->user()->can('inventario.herramientas.exportar'))
             <x-slot:export>
-                <x-table-export id="herramientas" :action="route('inventario.herramientas.exportar')"
+                <x-tablas.table-export id="herramientas" :action="route('inventario.herramientas.exportar')"
                     :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="['filtroEstado' => $filtroEstado, 'filtroTipo' => $filtroTipo, 'desde' => $desde, 'hasta' => $hasta]" />
             </x-slot:export>
@@ -56,14 +56,14 @@
                     :label="$field['label']" :options="$field['options']" :model="$name"
                     :all-label="$name === 'filtroEstado' ? 'Todas' : 'Todos'" />
             @endforeach
-            <x-table-date-filters id="herramientas" :errors="$dateErrors" />
+            <x-tablas.table-date-filters id="herramientas" :errors="$dateErrors" />
         </x-slot:filters>
         <x-slot:summary>
             Mostrando {{ $herramientas->count() }} de {{ $herramientas->total() }} herramientas encontradas
         </x-slot:summary>
 
         <x-slot:filterChips>
-            <x-table-date-chips id="herramientas" :desde="$desde" :hasta="$hasta" />
+            <x-tablas.table-date-chips id="herramientas" :desde="$desde" :hasta="$hasta" />
             @foreach ($activeFilters as $name => $field)
                 @php
                     $chipLabel = $field['label'].': '.$field['options'][$field['value']];
@@ -296,9 +296,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$herramientas" label="Paginación de herramientas" />
+            <x-tablas.table-pagination :paginator="$herramientas" label="Paginación de herramientas" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
 
     @if ($herramientaDetalle)

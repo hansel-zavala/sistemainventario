@@ -41,7 +41,7 @@
             </ul>
             @if ($pases->hasPages())
                 <div class="border-t border-line p-4">
-                    <x-table-pagination :paginator="$pases" label="Paginación de pases de salida" />
+                    <x-tablas.table-pagination :paginator="$pases" label="Paginación de pases de salida" />
                 </div>
             @endif
         @endif

@@ -41,7 +41,7 @@
         ]);
     @endphp
 
-    <x-data-table id="auditorias" label="Historial de auditoría" :columns="$columns"
+    <x-tablas.data-table id="auditorias" label="Historial de auditoría" :columns="$columns"
         :show-columns="false" :sortable="false" actions-label="Detalle"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)"
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar en la auditoría"
@@ -61,7 +61,7 @@
         </x-slot:filters>
         @if (auth()->user()->can('auditoria.exportar'))
             <x-slot:export>
-                <x-table-export id="auditorias" :action="route('administracion.auditorias.exportar')" :buscar="$buscar"
+                <x-tablas.table-export id="auditorias" :action="route('administracion.auditorias.exportar')" :buscar="$buscar"
                     :visible-columns="array_keys(\App\Services\Administracion\Auditorias\AuditoriasTable::COLUMNS)" :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
         @endif
@@ -116,9 +116,9 @@
                         </tr>
                     @endforelse
         <x-slot:pagination>
-            <x-table-pagination :paginator="$auditorias" label="Paginación de auditoría" />
+            <x-tablas.table-pagination :paginator="$auditorias" label="Paginación de auditoría" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
     @if ($mostrarDetalle && $auditoriaSeleccionada)
         @include('livewire.administracion.auditorias.modal', ['coloresActividad' => $coloresAccion($auditoriaSeleccionada->accion)])
     @endif

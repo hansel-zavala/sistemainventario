@@ -20,7 +20,7 @@
         $activeStatus = $statusOptions[$filtroEstado] ?? null;
     @endphp
 
-    <x-data-table
+    <x-tablas.data-table
         id="unidades-medida"
         label="Tabla de unidades de medida"
         :columns="\App\Services\Catalogos\UnidadesMedidaTable::COLUMNS"
@@ -35,7 +35,7 @@
     >
         @if (auth()->user()->can('catalogos.unidades-medida.exportar'))
             <x-slot:export>
-                <x-table-export id="unidades-medida" :action="route('catalogos.unidades-medida.exportar')"
+                <x-tablas.table-export id="unidades-medida" :action="route('catalogos.unidades-medida.exportar')"
                     :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado]" />
             </x-slot:export>
@@ -90,9 +90,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$unidades" label="Paginación de unidades de medida" />
+            <x-tablas.table-pagination :paginator="$unidades" label="Paginación de unidades de medida" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($mostrarModal)
         @include('livewire.catalogos.unidades-medida.modal')

@@ -17,5 +17,5 @@
     </ol>
 @endif
 @if ($historial->hasPages())
-    <div class="mt-4"><x-table-pagination :paginator="$historial" label="Paginación del historial técnico" /></div>
+    <div class="mt-4"><x-tablas.table-pagination :paginator="$historial" label="Paginación del historial técnico" /></div>
 @endif

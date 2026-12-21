@@ -145,7 +145,7 @@
         </section>
         <p class="text-center text-xs text-[#526871]">Sistema de Inventario y Servicios Técnicos</p>
     </main>
-    <x-auth-feedback title="Recuperación de contraseña" :informational="$step === 'code'" />
+    <x-auth.auth-feedback title="Recuperación de contraseña" :informational="$step === 'code'" />
 </body>
 
 </html>

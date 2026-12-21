@@ -34,7 +34,7 @@
         ]);
     @endphp
 
-    <x-data-table id="entradas" label="Listado de entradas" :columns="$columns"
+    <x-tablas.data-table id="entradas" label="Listado de entradas" :columns="$columns"
         :show-columns="false" :sortable="false" :show-actions="false"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)"
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar entradas"
@@ -55,7 +55,7 @@
         </x-slot:filters>
         @if (auth()->user()->can('movimientos.entradas.exportar'))
             <x-slot:export>
-                <x-table-export id="entradas" :action="route('movimientos.entradas.exportar')" :buscar="$buscar"
+                <x-tablas.table-export id="entradas" :action="route('movimientos.entradas.exportar')" :buscar="$buscar"
                     :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
         @endif
@@ -88,9 +88,9 @@
             </div>
         </x-slot:content>
         <x-slot:pagination>
-            <x-table-pagination :paginator="$movimientos" label="Paginación de entradas" />
+            <x-tablas.table-pagination :paginator="$movimientos" label="Paginación de entradas" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
 
     @if ($mostrarModal)

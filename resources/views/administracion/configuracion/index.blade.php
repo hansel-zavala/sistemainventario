@@ -12,7 +12,7 @@
             :icon="$personal ? 'palette' : 'settings'" description="Administra las preferencias visuales de tu cuenta." />
 
         <div class="appearance-columns">
-            <x-configuracion-nav :personal="$personal" />
+            <x-administracion.configuracion-nav :personal="$personal" />
 
             <section id="apariencia" aria-labelledby="appearance-title" class="min-w-0 scroll-mt-20 rounded-2xl border border-line bg-surface px-3 py-4 sm:p-5">
                 <div class="flex items-center gap-3 border-b border-line pb-4">

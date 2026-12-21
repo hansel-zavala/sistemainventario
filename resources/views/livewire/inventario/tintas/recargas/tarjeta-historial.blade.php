@@ -15,7 +15,7 @@
     ]);
 @endphp
 
-<x-inventory-history-card :id="'recarga-'.$recarga->id" :title="'Recarga #'.$recarga->id"
+<x-inventario.inventory-history-card :id="'recarga-'.$recarga->id" :title="'Recarga #'.$recarga->id"
     :date="$recarga->created_at" :user="$recarga->usuario?->name ?? 'Usuario no disponible'"
     :details="$articulos" :notes="$recarga->observaciones" item-label="Tinta" plural-item-label="tintas"
     user-label="Técnico" added-label="Agregado" registered-items-label="Tintas registradas"
@@ -30,4 +30,4 @@
             @endif
         </p>
     </x-slot:metadata>
-</x-inventory-history-card>
+</x-inventario.inventory-history-card>

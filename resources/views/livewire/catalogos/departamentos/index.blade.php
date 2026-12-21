@@ -20,7 +20,7 @@
         $activeStatus = $statusOptions[$filtroEstado] ?? null;
     @endphp
 
-    <x-data-table
+    <x-tablas.data-table
         id="departamentos"
         label="Tabla de departamentos"
         :columns="\App\Services\Catalogos\DepartamentosTable::COLUMNS"
@@ -35,7 +35,7 @@
     >
         @if (auth()->user()->can('catalogos.departamentos.exportar'))
             <x-slot:export>
-                <x-table-export id="departamentos" :action="route('catalogos.departamentos.exportar')"
+                <x-tablas.table-export id="departamentos" :action="route('catalogos.departamentos.exportar')"
                     :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :visible-columns="$visibleColumns" :export-filters="['filtroEstado' => $filtroEstado]" />
             </x-slot:export>
@@ -90,9 +90,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$departamentos" label="Paginación de departamentos" />
+            <x-tablas.table-pagination :paginator="$departamentos" label="Paginación de departamentos" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($mostrarModal)
         @include('livewire.catalogos.departamentos.modal')

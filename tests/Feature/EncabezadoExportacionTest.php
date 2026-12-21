@@ -44,6 +44,7 @@ class EncabezadoExportacionTest extends TestCase
             ->assertSee('Catálogos (Categorías, Tipos de equipo, Marcas, Departamentos y Unidades de medida)')
             ->assertSee('e Historial de movimientos.')
             ->assertSee('y a las hojas individuales que se generen.')
+            ->assertSee('las exportaciones de Usuarios y Auditoría del sistema.')
             ->assertDontSee('Preferencias de reportes');
         $this->get(route('administracion.configuracion'))->assertForbidden();
     }
@@ -98,6 +99,12 @@ class EncabezadoExportacionTest extends TestCase
             ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
         $this->get(route('historial.movimientos.exportar', ['columns' => ['detalle'], 'format' => 'print']))
             ->assertOk()->assertSeeInOrder(['Departamento actualizado', 'Historial de movimientos'])
+            ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
+        $this->get(route('administracion.usuarios.exportar', ['columns' => ['name'], 'format' => 'print']))
+            ->assertOk()->assertSeeInOrder(['Departamento actualizado', 'Usuarios'])
+            ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
+        $this->get(route('administracion.auditorias.exportar', ['columns' => ['fecha'], 'format' => 'print']))
+            ->assertOk()->assertSeeInOrder(['Departamento actualizado', 'Auditoría del sistema'])
             ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
 
         $ingreso = IngresoTaller::factory()->emitido()->create();

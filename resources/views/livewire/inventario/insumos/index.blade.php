@@ -20,7 +20,7 @@
         $activeStatus = $statusOptions[$filtroEstado] ?? null;
     @endphp
 
-    <x-data-table
+    <x-tablas.data-table
         id="insumos"
         label="Tabla de insumos"
         :columns="\App\Livewire\Inventario\Insumos\Index::COLUMNS"
@@ -36,7 +36,7 @@
     >
         @if (auth()->user()->can('inventario.insumos.exportar'))
             <x-slot:export>
-                <x-table-export id="insumos" :action="route('inventario.insumos.exportar')"
+                <x-tablas.table-export id="insumos" :action="route('inventario.insumos.exportar')"
                     :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="['filtroEstado' => $filtroEstado, 'desde' => $desde, 'hasta' => $hasta]" />
             </x-slot:export>
@@ -44,14 +44,14 @@
         <x-slot:filters>
             <x-searchable-select id="insumos-filter-estado" label="Estado" :options="$statusOptions"
                 model="filtroEstado" all-label="Todos" class="sm:col-span-2" />
-            <x-table-date-filters id="insumos" :errors="$dateErrors" />
+            <x-tablas.table-date-filters id="insumos" :errors="$dateErrors" />
         </x-slot:filters>
         <x-slot:summary>
             Mostrando {{ $insumos->count() }} de {{ $insumos->total() }} insumos encontrados
         </x-slot:summary>
 
         <x-slot:filterChips>
-            <x-table-date-chips id="insumos" :desde="$desde" :hasta="$hasta" />
+            <x-tablas.table-date-chips id="insumos" :desde="$desde" :hasta="$hasta" />
             @if ($activeStatus !== null)
                 <button type="button" wire:key="insumos-filter-chip-estado" wire:click="removeStatusFilter"
                     wire:loading.attr="disabled" aria-label="Quitar filtro Estado: {{ $activeStatus }}"
@@ -205,9 +205,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$insumos" label="Paginación de insumos" />
+            <x-tablas.table-pagination :paginator="$insumos" label="Paginación de insumos" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
 
     @if ($insumoDetalle)

@@ -137,15 +137,15 @@
                             @elseif ($tipo === 'select')
                                 @php($seleccionado = $campo === 'tecnico_asignado' ? $tecnicoId : ($datos[$campo] ?? ''))
                                 <div class="mt-1 flex items-center gap-2">
-                                    <x-catalogo-select id="servicio-{{ $campo }}" wire:model="{{ $propiedad }}" :required="$obligatorio"
+                                    <x-catalogos.catalogo-select id="servicio-{{ $campo }}" wire:model="{{ $propiedad }}" :required="$obligatorio"
                                         aria-describedby="error-servicio-{{ $campo }}" :aria-invalid="$errors->has($propiedad) ? 'true' : null" class="min-h-12">
                                         <option value="">Selecciona {{ mb_strtolower($etiqueta) }}</option>
                                         @foreach ($opcionesFormulario[$campo] as $valor => $nombre)
                                             <option value="{{ $valor }}" @selected((string) $valor === $seleccionado)>{{ $nombre }}</option>
                                         @endforeach
-                                    </x-catalogo-select>
+                                    </x-catalogos.catalogo-select>
                                     @if (isset($catalogosRapidos[$campo]))
-                                        <x-catalogo-rapido-boton :sin-categoria="true" :tipo="$catalogosRapidos[$campo]" :titulo="'Agregar '.mb_strtolower($etiqueta)" />
+                                        <x-catalogos.catalogo-rapido-boton :sin-categoria="true" :tipo="$catalogosRapidos[$campo]" :titulo="'Agregar '.mb_strtolower($etiqueta)" />
                                     @endif
                                 </div>
                             @elseif ($tipo === 'textarea')

@@ -27,7 +27,7 @@
         ]);
     @endphp
 
-    <x-data-table id="devoluciones" label="Listado de devoluciones" :columns="$columns"
+    <x-tablas.data-table id="devoluciones" label="Listado de devoluciones" :columns="$columns"
         :show-columns="false" :sortable="false" :show-actions="false"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)"
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar devoluciones"
@@ -57,7 +57,7 @@
         </x-slot:filters>
         @if (auth()->user()->can('movimientos.devoluciones.exportar'))
             <x-slot:export>
-                <x-table-export id="devoluciones" :action="route('movimientos.devoluciones.exportar')" :buscar="$buscar"
+                <x-tablas.table-export id="devoluciones" :action="route('movimientos.devoluciones.exportar')" :buscar="$buscar"
                     :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
         @endif
@@ -93,9 +93,9 @@
             </div>
         </x-slot:content>
         <x-slot:pagination>
-            <x-table-pagination :paginator="$prestamos" label="Paginación de devoluciones" />
+            <x-tablas.table-pagination :paginator="$prestamos" label="Paginación de devoluciones" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     {{-- Modal de devolución --}}
     @if ($mostrarModal && $prestamoSeleccionado)

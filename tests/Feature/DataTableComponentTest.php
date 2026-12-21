@@ -13,7 +13,7 @@ class DataTableComponentTest extends TestCase
     #[TestWith([['inventory' => 'Inventario', 'device' => 'Equipo', 'brand' => 'Marca'], ['device', 'brand'], 3])]
     public function test_each_configuration_controls_headers_and_column_options(array $columns, array $visibleColumns, int $headerCount): void
     {
-        $view = $this->blade('<x-data-table id="sample" :columns="$columns" :visible-columns="$visibleColumns" class="custom-table"><tr><td>Contenido propio</td></tr></x-data-table>', compact('columns', 'visibleColumns'));
+        $view = $this->blade('<x-tablas.data-table id="sample" :columns="$columns" :visible-columns="$visibleColumns" class="custom-table"><tr><td>Contenido propio</td></tr></x-tablas.data-table>', compact('columns', 'visibleColumns'));
         $xpath = $this->xpath((string) $view);
 
         $this->assertSame($headerCount, $xpath->query('//thead//th')->length);
@@ -31,7 +31,7 @@ class DataTableComponentTest extends TestCase
 
     public function test_optional_controls_and_actions_can_be_omitted(): void
     {
-        $view = $this->blade('<x-data-table id="readonly" :columns="[\'name\' => \'Nombre\']" :show-search="false" :show-columns="false" :sortable="false" :show-actions="false"><tr><td>Solo lectura</td></tr></x-data-table>');
+        $view = $this->blade('<x-tablas.data-table id="readonly" :columns="[\'name\' => \'Nombre\']" :show-search="false" :show-columns="false" :sortable="false" :show-actions="false"><tr><td>Solo lectura</td></tr></x-tablas.data-table>');
         $xpath = $this->xpath((string) $view);
 
         $this->assertSame(1, $xpath->query('//thead//th')->length);
@@ -42,13 +42,13 @@ class DataTableComponentTest extends TestCase
     public function test_slots_sorting_and_identifiers_belong_to_the_configured_table(): void
     {
         $template = <<<'BLADE'
-            <x-data-table :id="$id" :columns="['name' => 'Nombre']" sort-column="name" sort-direction="desc" search-label="Buscar marca" search-placeholder="Nombre de marca...">
+            <x-tablas.data-table :id="$id" :columns="['name' => 'Nombre']" sort-column="name" sort-direction="desc" search-label="Buscar marca" search-placeholder="Nombre de marca...">
                 <x-slot:filters><label>Filtro propio</label></x-slot:filters>
                 <x-slot:export><form><button>Descargar</button></form></x-slot:export>
                 <x-slot:summary>2 marcas</x-slot:summary>
                 <tr><td>Marca propia</td></tr>
                 <x-slot:pagination><nav>Página 1</nav></x-slot:pagination>
-            </x-data-table>
+            </x-tablas.data-table>
             BLADE;
 
         foreach (['marcas', 'departamentos'] as $id) {

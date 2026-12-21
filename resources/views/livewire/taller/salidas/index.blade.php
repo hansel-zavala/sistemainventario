@@ -28,7 +28,7 @@
         }
     @endphp
 
-    <x-data-table id="pases-salida" label="Equipos con hoja de servicio" :columns="$columnas"
+    <x-tablas.data-table id="pases-salida" label="Equipos con hoja de servicio" :columns="$columnas"
         :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)" :export-disabled="$filterErrors->isNotEmpty()"
         default-order-label="hojas más recientes" search-label="Buscar por número de hoja, folio de ingreso, inventario, serie o equipo"
@@ -38,12 +38,12 @@
                 <x-searchable-select wire:key="pases-salida-filter-{{ $field }}" id="pases-salida-filter-{{ $field }}"
                     :label="$label" :options="$filterOptions[$field]" :model="$field" all-label="Todos" />
             @endforeach
-            <x-table-date-filters id="pases-salida" :errors="$filterErrors" date-label="fecha de entrega" />
+            <x-tablas.table-date-filters id="pases-salida" :errors="$filterErrors" date-label="fecha de entrega" />
         </x-slot:filters>
 
         @if (auth()->user()->can('taller.pases.exportar'))
             <x-slot:export>
-                <x-table-export id="pases-salida" :action="route('taller.salidas.exportar')" :buscar="$buscar"
+                <x-tablas.table-export id="pases-salida" :action="route('taller.salidas.exportar')" :buscar="$buscar"
                     :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
@@ -134,9 +134,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$servicios" label="Paginación de pases de salida" />
+            <x-tablas.table-pagination :paginator="$servicios" label="Paginación de pases de salida" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($servicio !== null || $paseEditando !== null)
         @include('livewire.taller.salidas.modal')

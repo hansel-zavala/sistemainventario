@@ -31,7 +31,7 @@
                                     class="secondary-button rounded-full">{{ $nombre }}</button>
                             @endforeach
                         </fieldset>
-                        <x-table-date-filters id="periodo" :errors="$erroresFechas" date-label="período de consulta" />
+                        <x-tablas.table-date-filters id="periodo" :errors="$erroresFechas" date-label="período de consulta" />
                     @endif
                 </div>
             @endif
@@ -117,7 +117,7 @@
             <x-reportes.resumen :grupos="$resumen" :titulo="$grupos[$opciones['grupo']]" :grafico="$opciones['grafico']" />
         @endif
         @if ($opciones['detalle'] && $resultados->total())
-        <x-data-table id="vista-previa" :label="$reporte->nombre" :columns="$columnas"
+        <x-tablas.data-table id="vista-previa" :label="$reporte->nombre" :columns="$columnas"
             :show-search="false" :show-columns="false" :sortable="false" :show-actions="false">
             <x-slot:summary>
                 @foreach ($totales as $etiqueta => $total)
@@ -146,10 +146,10 @@
             @endforelse
             @if ($resultados->hasPages())
                 <x-slot:pagination>
-                    <x-table-pagination :paginator="$resultados" label="Páginas de la vista previa" />
+                    <x-tablas.table-pagination :paginator="$resultados" label="Páginas de la vista previa" />
                 </x-slot:pagination>
             @endif
-        </x-data-table>
+        </x-tablas.data-table>
         @else
             <p class="text-sm text-muted">{{ $resultados->total() }} registros · {{ $reporte->periodo($aplicados) }} · Consulta del {{ now()->format('d/m/Y H:i') }}</p>
             @foreach ($aplicados as $clave=>$valor)

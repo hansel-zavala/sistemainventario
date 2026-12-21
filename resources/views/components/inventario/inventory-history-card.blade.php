@@ -56,7 +56,7 @@
                 <span class="wrap-anywhere"><span class="sr-only">{{ $userLabel }} </span>{{ $user }}</span>
             </p>
             @if ($headerDetailToggle && $itemCount)
-                <x-inventory-history-detail-toggle :controls="$id.'-detail'" :title="$title" />
+                <x-inventario.inventory-history-detail-toggle :controls="$id.'-detail'" :title="$title" />
             @endif
         </div>
     </header>
@@ -131,7 +131,7 @@
     <div id="{{ $id }}-detail" @if ($itemCount) x-show="expanded" style="display: none" @endif>
         @if ($showDetailTable)
             <h3 class="mt-4 text-sm font-semibold">{{ $registeredItemsLabel }}</h3>
-            <x-inventory-history-detail-table :id="$id" :title="$title" :details="$details" :item-label="$itemLabel"
+            <x-inventario.inventory-history-detail-table :id="$id" :title="$title" :details="$details" :item-label="$itemLabel"
                 :columns="$columns" class="mt-3" />
         @endif
 

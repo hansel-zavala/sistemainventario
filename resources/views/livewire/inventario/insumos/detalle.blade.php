@@ -21,7 +21,7 @@
     ];
 @endphp
 
-<x-inventory-detail-dialog modulo="inventario.insumos" id="insumo-detalle" wire:key="detalle-insumo-{{ $insumo->id }}"
+<x-inventario.inventory-detail-dialog modulo="inventario.insumos" id="insumo-detalle" wire:key="detalle-insumo-{{ $insumo->id }}"
     trigger="ver-insumo-{{ $insumo->id }}" label="Ficha del insumo" icon="box" :show-technical-history="false"
     :title="$insumo->nombre" :description="$insumo->categoria->nombre"
     :badge="$insumo->activo ? 'Activo' : 'Inactivo'" :badge-tone="$insumo->activo ? 'positive' : 'neutral'"
@@ -53,8 +53,8 @@
 
     @if ($movimientos !== null)
         <x-slot:movimientos>
-            <x-inventory-stock-movements :movimientos="$movimientos" id="insumo-movimiento"
+            <x-inventario.inventory-stock-movements :movimientos="$movimientos" id="insumo-movimiento"
                 empty-message="Este insumo aún no tiene movimientos registrados." pagination-label="Paginación de movimientos del insumo" />
         </x-slot:movimientos>
     @endif
-</x-inventory-detail-dialog>
+</x-inventario.inventory-detail-dialog>

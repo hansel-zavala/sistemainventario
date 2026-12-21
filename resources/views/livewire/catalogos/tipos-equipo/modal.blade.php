@@ -43,7 +43,7 @@
 
             <div class="px-4 py-4 sm:px-6">
                 @if (auth()->user()->can('catalogos.tipos-equipo.vincular-categoria'))
-                    <x-categorias-catalogo :categorias="$categorias" :buscable="true" />
+                    <x-catalogos.categorias-catalogo :categorias="$categorias" :buscable="true" />
                 @endif
             </div>
 

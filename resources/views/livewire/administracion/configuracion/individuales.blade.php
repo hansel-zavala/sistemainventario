@@ -32,7 +32,7 @@
             <p role="status" class="p-3 text-center text-sm text-muted">No se encontraron usuarios.</p>
         @endforelse
         @if ($usuarios->hasPages())
-            <x-table-pagination :paginator="$usuarios" label="Paginación de usuarios" />
+            <x-tablas.table-pagination :paginator="$usuarios" label="Paginación de usuarios" />
         @endif
     </x-slot:lista>
 

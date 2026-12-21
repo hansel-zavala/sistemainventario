@@ -63,7 +63,7 @@ class TableExport
         $format = $filters['format'] ?? 'csv';
 
         if ($format === 'print') {
-            return view('components.data-table-print', [
+            return view('components.tablas.data-table-print', [
                 'headers' => $headers,
                 'title' => $title,
                 'emptyMessage' => $emptyMessage,

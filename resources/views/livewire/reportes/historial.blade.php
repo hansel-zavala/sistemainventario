@@ -2,14 +2,14 @@
     <x-page-header section="Reportes" title="Historial de reportes" icon="history" description="Consulta generaciones y recupera sus parámetros.">
         <x-slot:actions><a class="secondary-button rounded-full" href="{{ route('reportes.index') }}">Volver a reportes</a></x-slot:actions>
     </x-page-header>
-    <x-data-table id="historial-reportes" :columns="$this::COLUMNAS" :visible-columns="$visibleColumns" :persist-local="false" :sortable="false"
+    <x-tablas.data-table id="historial-reportes" :columns="$this::COLUMNAS" :visible-columns="$visibleColumns" :persist-local="false" :sortable="false"
         label="Historial de reportes" search-placeholder="Identificador, reporte o usuario" :collapsible-filters="true"
         :active-filter-count="count(array_filter([$tipo,$categoria,$usuario,$formato,$estado,$desde,$hasta]))">
         <x-slot:filters>
             @foreach ($campos as $clave=>[$nombre,$opciones])
                 <x-searchable-select id="historial-{{ $clave }}" :model="$clave" :label="$nombre" :options="$opciones" all-label="Todos" />
             @endforeach
-            <x-table-date-filters id="generaciones" :errors="$errores" date-label="fecha de generación" />
+            <x-tablas.table-date-filters id="generaciones" :errors="$errores" date-label="fecha de generación" />
         </x-slot:filters>
         <x-slot:summary>{{ $registros->total() }} generaciones</x-slot:summary>
         @forelse ($registros as $item)
@@ -36,8 +36,8 @@
         @empty
             <tr><td colspan="{{ count($visibleColumns)+1 }}" class="p-10 text-center text-muted">No se encontraron generaciones.</td></tr>
         @endforelse
-        <x-slot:pagination><x-table-pagination :paginator="$registros" label="Páginas de generaciones" /></x-slot:pagination>
-    </x-data-table>
+        <x-slot:pagination><x-tablas.table-pagination :paginator="$registros" label="Páginas de generaciones" /></x-slot:pagination>
+    </x-tablas.data-table>
     @if ($seleccion)
         @php
             $informe=$reportes[$seleccion->report_type];
@@ -49,7 +49,7 @@
                 'Gráfico'=>$op['grafico']?'Sí':'No','Detalle'=>$op['detalle']?'Sí':'No',
                 'Columnas'=>$op['detalle']?implode(', ',$op['columnas']):'Sin detalle'];
         @endphp
-        <x-inventory-detail-dialog modulo="reportes" id="detalle-generacion" trigger="ver-{{ $seleccion->id }}" :title="$informe->nombre"
+        <x-inventario.inventory-detail-dialog modulo="reportes" id="detalle-generacion" trigger="ver-{{ $seleccion->id }}" :title="$informe->nombre"
             :description="$seleccion->referencia()" label="Detalle de generación" icon="history" :badge="ucfirst($seleccion->status)"
             :badge-tone="$seleccion->status==='generado'?'positive':($seleccion->status==='fallido'?'danger':'warning')" :show-technical-history="false">
             <x-slot:general>
@@ -69,6 +69,6 @@
                     <a class="primary-button rounded-full" href="{{ route('reportes.generar',[$informe->clave,'repetir'=>$seleccion->id]) }}">Generar de nuevo</a>
                 </div>
             </x-slot:general>
-        </x-inventory-detail-dialog>
+        </x-inventario.inventory-detail-dialog>
     @endif
 </div>

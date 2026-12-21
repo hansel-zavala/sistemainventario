@@ -57,7 +57,7 @@
         }
     @endphp
 
-    <x-data-table :id="$tablaId" :label="$enAtencion ? 'Atenciones de Taller' : 'Ingresos registrados'" :columns="$columns"
+    <x-tablas.data-table :id="$tablaId" :label="$enAtencion ? 'Atenciones de Taller' : 'Ingresos registrados'" :columns="$columns"
         :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)" :export-disabled="$filterErrors->isNotEmpty()"
         search-label="Buscar por folio o número de inventario" search-placeholder="Folio o número de inventario...">
@@ -67,12 +67,12 @@
                     :label="$label" :options="$options" :model="$field" :all-label="in_array($field, ['estadoAtencion', 'etapaAtencion'], true) ? 'Todas' : 'Todos'"
                     :class="! $enAtencion && $field === 'filtroEstado' ? 'sm:col-span-2' : ''" />
             @endforeach
-            <x-table-date-filters :id="$tablaId" :errors="$filterErrors" date-label="fecha de ingreso" />
+            <x-tablas.table-date-filters :id="$tablaId" :errors="$filterErrors" date-label="fecha de ingreso" />
         </x-slot:filters>
 
         @if (auth()->user()->can('taller.ingresos.exportar'))
             <x-slot:export>
-                <x-table-export :id="$tablaId" :action="route($enAtencion ? 'taller.atencion.exportar' : 'taller.ingresos.exportar')" :buscar="$buscar"
+                <x-tablas.table-export :id="$tablaId" :action="route($enAtencion ? 'taller.atencion.exportar' : 'taller.ingresos.exportar')" :buscar="$buscar"
                     :visible-columns="$visibleColumns" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
@@ -185,9 +185,9 @@
         @endforelse
 
         <x-slot:pagination>
-            <x-table-pagination :paginator="$ingresos" label="Paginación de ingresos de Taller" />
+            <x-tablas.table-pagination :paginator="$ingresos" label="Paginación de ingresos de Taller" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if (! $enAtencion && $mostrarNuevoIngreso)
         <livewire:taller.ingresos.formulario :en-modal="true" />

@@ -36,7 +36,7 @@
         ]);
     @endphp
 
-    <x-data-table id="salidas" label="Listado de salidas" :columns="$columns"
+    <x-tablas.data-table id="salidas" label="Listado de salidas" :columns="$columns"
         :show-columns="false" :sortable="false" :show-actions="false"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)"
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar salidas"
@@ -60,7 +60,7 @@
         </x-slot:filters>
         @if (auth()->user()->can('movimientos.salidas.exportar'))
             <x-slot:export>
-                <x-table-export id="salidas" :action="route('movimientos.salidas.exportar')" :buscar="$buscar"
+                <x-tablas.table-export id="salidas" :action="route('movimientos.salidas.exportar')" :buscar="$buscar"
                     :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
         @endif
@@ -93,9 +93,9 @@
             </div>
         </x-slot:content>
         <x-slot:pagination>
-            <x-table-pagination :paginator="$movimientos" label="Paginación de salidas" />
+            <x-tablas.table-pagination :paginator="$movimientos" label="Paginación de salidas" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($mostrarModal)
         @include('livewire.movimientos.salidas.modal')

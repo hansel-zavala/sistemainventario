@@ -27,7 +27,7 @@
     @endphp
 
     <!-- tabla de equipos tecnológicos -->
-    <x-data-table
+    <x-tablas.data-table
         id="equipos"
         label="Tabla de equipos tecnológicos"
         :columns="\App\Services\Inventario\EquiposTecnologicos\EquiposTable::COLUMNS"
@@ -42,7 +42,7 @@
     >
         @if (auth()->user()->can('inventario.equipos.exportar'))
             <x-slot:export>
-                <x-table-export id="equipos" :action="route('inventario.equipos.exportar')"
+                <x-tablas.table-export id="equipos" :action="route('inventario.equipos.exportar')"
                     :buscar="$buscar" :sort-column="$sortColumn" :sort-direction="$sortDirection"
                     :visible-columns="$visibleColumns" :show-date-fields="false" :export-filters="[...$filters, 'desde' => $desde, 'hasta' => $hasta]" />
             </x-slot:export>
@@ -60,7 +60,7 @@
                     :all-label="in_array($name, ['tipo', 'estado'], true) ? 'Todos' : 'Todas'"
                     :class="$name === 'estado' ? 'sm:col-span-2' : ''" />
             @endforeach
-            <x-table-date-filters id="equipos" :errors="$dateErrors" />
+            <x-tablas.table-date-filters id="equipos" :errors="$dateErrors" />
         </x-slot:filters>
 
         <x-slot:summary>
@@ -69,7 +69,7 @@
 
         <!-- Flechas de organizacion -->
         <x-slot:filterChips>
-            <x-table-date-chips id="equipos" :desde="$desde" :hasta="$hasta" />
+            <x-tablas.table-date-chips id="equipos" :desde="$desde" :hasta="$hasta" />
             @foreach ($filterLabels + ['estado' => 'Estado'] as $name => $label)
                 @continue(blank($filters[$name] ?? null))
                 @php
@@ -138,9 +138,9 @@
 
         <!-- Paginacion -->      
         <x-slot:pagination>
-            <x-table-pagination :paginator="$equipos" label="Paginación de equipos" />
+            <x-tablas.table-pagination :paginator="$equipos" label="Paginación de equipos" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($equipoDetalle)
         @include('livewire.inventario.equipos.detalle', ['equipo' => $equipoDetalle, 'movimientos' => $movimientosEquipo, 'ingresosTaller' => $ingresosEquipo])
@@ -344,7 +344,7 @@
 
 
     @if ($mostrarModalCatalogo)
-        <x-catalogo-rapido-equipo id="modal-catalogo-equipo" :tipo="$tipoCatalogo" :categoria="$categoriaCatalogo"
+        <x-catalogos.catalogo-rapido-equipo id="modal-catalogo-equipo" :tipo="$tipoCatalogo" :categoria="$categoriaCatalogo"
             :opciones="$opcionesCatalogoExistente" :vinculable="$catalogoVinculable" :vincular-existente="$vincularExistente" />
     @endif
 

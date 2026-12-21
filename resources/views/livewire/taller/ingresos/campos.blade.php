@@ -15,14 +15,14 @@
         <div>
             <label for="departamento-ingreso" class="block text-sm font-medium text-ink">Departamento de procedencia <span aria-hidden="true" class="text-red-700">*</span></label>
             <div class="mt-1 flex items-center gap-2">
-                <x-catalogo-select id="departamento-ingreso" wire:model="datos.departamento_id" :required="true"
+                <x-catalogos.catalogo-select id="departamento-ingreso" wire:model="datos.departamento_id" :required="true"
                     aria-describedby="error-departamento-ingreso" :aria-invalid="$errors->has('datos.departamento_id') ? 'true' : null">
                     <option value="">Selecciona un departamento</option>
                     @foreach ($departamentos as $departamento)
                         <option wire:key="departamento-{{ $departamento->id }}" value="{{ $departamento->id }}">{{ $departamento->nombre }}</option>
                     @endforeach
-                </x-catalogo-select>
-                <x-catalogo-rapido-boton tipo="departamento" titulo="Nuevo departamento" />
+                </x-catalogos.catalogo-select>
+                <x-catalogos.catalogo-rapido-boton tipo="departamento" titulo="Nuevo departamento" />
             </div>
             <p id="error-departamento-ingreso" class="mt-1 text-sm text-red-700">@error('datos.departamento_id') {{ $message }} @enderror</p>
         </div>
@@ -148,7 +148,7 @@
                                 $bloqueado = $sinCategoriaActiva && (! $corrigiendo || blank($nombreGuardado));
                             @endphp
                             <div class="mt-1 flex items-center gap-2">
-                                <x-catalogo-select id="ingreso-{{ $campo }}" wire:model="datos.{{ $campo }}"
+                                <x-catalogos.catalogo-select id="ingreso-{{ $campo }}" wire:model="datos.{{ $campo }}"
                                     wire:key="catalogo-ingreso-{{ $campo }}-{{ $categoriaId ?? 'sin-categoria' }}"
                                     :required="! $corrigiendo || filled($categoriaId) || $campo === 'tipo_equipo'"
                                     :disabled="$bloqueado" aria-describedby="error-{{ $campo }}"
@@ -160,8 +160,8 @@
                                     @foreach ($opcionesCatalogo[$campo] as $nombre)
                                         <option wire:key="{{ $campo }}-catalogo-{{ $nombre }}" value="{{ $nombre }}">{{ $nombre }}</option>
                                     @endforeach
-                                </x-catalogo-select>
-                                <x-catalogo-rapido-boton :tipo="$campo" :titulo="$campo === 'tipo_equipo' ? 'Nuevo tipo de equipo' : 'Nueva marca'" :deshabilitado="$sinCategoriaActiva" />
+                                </x-catalogos.catalogo-select>
+                                <x-catalogos.catalogo-rapido-boton :tipo="$campo" :titulo="$campo === 'tipo_equipo' ? 'Nuevo tipo de equipo' : 'Nueva marca'" :deshabilitado="$sinCategoriaActiva" />
                             </div>
                         @else
                             <input id="ingreso-{{ $campo }}" type="text" wire:model="datos.{{ $campo }}" maxlength="{{ $longitud }}" placeholder="{{ $ejemplo }}" @required($altaEnIngreso)

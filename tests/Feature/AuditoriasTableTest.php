@@ -78,10 +78,12 @@ class AuditoriasTableTest extends TestCase
 
         $params = [...$criteria, 'buscar' => '203.0.113.40', 'orden' => 'antiguos', 'columns' => ['registro', 'responsable', 'accion']];
         $this->get(route('administracion.auditorias.exportar', [...$params, 'format' => 'print']))->assertOk()
-            ->assertSeeInOrder(['#101', '#111'])->assertSee('Ana Responsable')
+            ->assertSeeInOrder(['Municipalidad de La Ceiba', 'Auditoría del sistema', '#101', '#111'])->assertSee('Ana Responsable')
             ->assertDontSee('Dato exclusivo del detalle')->assertDontSee('203.0.113.40');
         $csv = $this->get(route('administracion.auditorias.exportar', [...$params, 'format' => 'csv']))->assertOk()->streamedContent();
-        $this->assertCount(12, preg_split('/\r?\n/', trim($csv)));
+        $lines = preg_split('/\r?\n/', trim($csv));
+        $this->assertCount(15, $lines);
+        $this->assertSame('Municipalidad de La Ceiba', str_getcsv($lines[1], ',', '"', '')[0]);
         $xlsx = $this->get(route('administracion.auditorias.exportar', [...$params, 'format' => 'xlsx']))->assertOk()->assertDownload()->streamedContent();
         $this->assertStringStartsWith("PK\x03\x04", $xlsx);
         $this->getJson(route('administracion.auditorias.exportar', ['columns' => ['valores_nuevos']]))

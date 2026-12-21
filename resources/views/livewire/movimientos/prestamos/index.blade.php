@@ -35,7 +35,7 @@
         ]);
     @endphp
 
-    <x-data-table id="prestamos" label="Listado de préstamos" :columns="$columns"
+    <x-tablas.data-table id="prestamos" label="Listado de préstamos" :columns="$columns"
         :show-columns="false" :sortable="false" :show-actions="false"
         :collapsible-filters="true" :active-filter-count="count($activeFilters)"
         :export-disabled="$filterErrors->isNotEmpty()" search-label="Buscar préstamos"
@@ -62,7 +62,7 @@
         </x-slot:filters>
         @if (auth()->user()->can('movimientos.prestamos.exportar'))
             <x-slot:export>
-                <x-table-export id="prestamos" :action="route('movimientos.prestamos.exportar')" :buscar="$buscar"
+                <x-tablas.table-export id="prestamos" :action="route('movimientos.prestamos.exportar')" :buscar="$buscar"
                     :visible-columns="array_keys($columns)" :export-filters="$filters" :show-date-fields="false" />
             </x-slot:export>
         @endif
@@ -95,9 +95,9 @@
             </div>
         </x-slot:content>
         <x-slot:pagination>
-            <x-table-pagination :paginator="$prestamos" label="Paginación de préstamos" />
+            <x-tablas.table-pagination :paginator="$prestamos" label="Paginación de préstamos" />
         </x-slot:pagination>
-    </x-data-table>
+    </x-tablas.data-table>
 
     @if ($reserva)
         @include('livewire.movimientos.prestamos.firma')
