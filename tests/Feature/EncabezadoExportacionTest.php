@@ -8,6 +8,7 @@ use App\Models\IngresoTaller;
 use App\Models\PaseSalida;
 use App\Models\User;
 use App\Services\Compartido\EncabezadoExportacion;
+use App\Services\Taller\ConfiguracionTaller;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
@@ -43,7 +44,7 @@ class EncabezadoExportacionTest extends TestCase
             ->assertSee('Movimientos (Entradas, Salidas, Préstamos y Devoluciones)')
             ->assertSee('Catálogos (Categorías, Tipos de equipo, Marcas, Departamentos y Unidades de medida)')
             ->assertSee('e Historial de movimientos.')
-            ->assertSee('y a las hojas individuales que se generen.')
+            ->assertSee('Taller usa el encabezado general hasta que se guarde uno propio')
             ->assertSee('las exportaciones de Usuarios y Auditoría del sistema.')
             ->assertDontSee('Preferencias de reportes');
         $this->get(route('administracion.configuracion'))->assertForbidden();
@@ -72,21 +73,7 @@ class EncabezadoExportacionTest extends TestCase
         $this->assertStringContainsString("Extensión 283\"\n'=1+1\nInventario\n", str_replace("\r\n", "\n", $csv));
 
         $xlsx = $this->get(route('inventario.equipos.exportar', [...$parametros, 'format' => 'xlsx']))->assertOk()->streamedContent();
-        $archivo = tempnam(sys_get_temp_dir(), 'encabezado-test-');
-        file_put_contents($archivo, $xlsx);
-        $zip = new ZipArchive;
-        try {
-            $this->assertTrue($zip->open($archivo));
-            $this->assertSame($bytes, $zip->getFromName('xl/media/encabezado.png'));
-            $hoja = simplexml_load_string($zip->getFromName('xl/worksheets/sheet1.xml'));
-            $this->assertSame('rId_encabezado', (string) $hoja->drawing->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')->id);
-            $this->assertStringContainsString('Unidad de Inventario', $hoja->asXML());
-        } finally {
-            if ($zip->filename !== '') {
-                $zip->close();
-            }
-            unlink($archivo);
-        }
+        $this->assertXlsxHeader($xlsx, 'Unidad de Inventario', $bytes);
 
         $editor->set('texto', 'Departamento actualizado')->call('guardar')->assertHasNoErrors();
         $this->get(route('inventario.insumos.exportar', ['columns' => ['nombre'], 'format' => 'print']))
@@ -118,6 +105,66 @@ class EncabezadoExportacionTest extends TestCase
         ] as $ruta => $id) {
             $this->get(route($ruta, $id))->assertOk()->assertSee('Departamento actualizado')
                 ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
+        }
+    }
+
+    public function test_workshop_prints_and_table_exports_use_the_workshop_header(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        app(EncabezadoExportacion::class)->guardar(['Encabezado general de prueba'], null);
+        $logo = UploadedFile::fake()->image('taller.png', 60, 40);
+        app(ConfiguracionTaller::class)->guardar(['Encabezado propio del taller'], $logo, '');
+        $ingreso = IngresoTaller::factory()->emitido()->create();
+        $diagnostico = DiagnosticoTaller::factory()->create();
+        $pase = PaseSalida::factory()->create();
+        $impresos = [
+            'taller.ingresos.imprimir' => $ingreso->id,
+            'taller.servicio.imprimir' => $diagnostico->servicio_id,
+            'taller.diagnostico.imprimir' => $diagnostico->servicio_id,
+            'taller.salidas.imprimir' => $pase->id,
+        ];
+
+        foreach ($impresos as $ruta => $id) {
+            $this->get(route($ruta, $id))->assertOk()
+                ->assertSee('Encabezado propio del taller')
+                ->assertSee('data:image/png;base64,'.base64_encode($logo->get()), false)
+                ->assertDontSee('Encabezado general de prueba');
+        }
+
+        foreach (['atencion' => 'folio', 'ingresos' => 'folio', 'servicio' => 'folio', 'diagnostico' => 'id', 'salidas' => 'id'] as $seccion => $columna) {
+            $ruta = 'taller.'.$seccion.'.exportar';
+            $parametros = ['columns' => [$columna]];
+            $this->get(route($ruta, [...$parametros, 'format' => 'print']))->assertOk()
+                ->assertSee('Encabezado propio del taller')
+                ->assertSee('data:image/png;base64,'.base64_encode($logo->get()), false)
+                ->assertDontSee('Encabezado general de prueba');
+            $csv = $this->get(route($ruta, [...$parametros, 'format' => 'csv']))->assertDownload()->streamedContent();
+            $this->assertStringContainsString('Encabezado propio del taller', $csv, $ruta);
+        }
+
+        $this->get(route('inventario.equipos.exportar', ['columns' => ['numero_inventario'], 'format' => 'print']))
+            ->assertOk()->assertSee('Encabezado general de prueba')->assertDontSee('Encabezado propio del taller');
+        $xlsx = $this->get(route('taller.atencion.exportar', ['columns' => ['folio'], 'format' => 'xlsx']))
+            ->assertDownload()->streamedContent();
+        $this->assertXlsxHeader($xlsx, 'Encabezado propio del taller', $logo->get());
+    }
+
+    private function assertXlsxHeader(string $xlsx, string $texto, string $logo): void
+    {
+        $archivo = tempnam(sys_get_temp_dir(), 'encabezado-test-');
+        file_put_contents($archivo, $xlsx);
+        $zip = new ZipArchive;
+        try {
+            $this->assertTrue($zip->open($archivo));
+            $this->assertSame($logo, $zip->getFromName('xl/media/encabezado.png'));
+            $hoja = simplexml_load_string($zip->getFromName('xl/worksheets/sheet1.xml'));
+            $this->assertSame('rId_encabezado', (string) $hoja->drawing->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')->id);
+            $this->assertStringContainsString($texto, $hoja->asXML());
+        } finally {
+            if ($zip->filename !== '') {
+                $zip->close();
+            }
+            unlink($archivo);
         }
     }
 

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Compartido\TableExport;
+use App\Services\Taller\ConfiguracionTaller;
 use App\Services\Taller\Salidas\PasesSalidaTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PasesSalidaExportController extends Controller
 {
-    public function __invoke(Request $request, PasesSalidaTable $table, TableExport $export, EncabezadoExportacion $encabezado): View|StreamedResponse
+    public function __invoke(Request $request, PasesSalidaTable $table, TableExport $export, ConfiguracionTaller $configuracionTaller): View|StreamedResponse
     {
         $input = $request->query();
         $filters = $export->validate($input, PasesSalidaTable::COLUMNS, PasesSalidaTable::filterRules($input));
@@ -24,7 +24,7 @@ class PasesSalidaExportController extends Controller
             'Pases de salida',
             'pases-de-salida',
             dateLabel: 'Fecha de entrega',
-            encabezado: $encabezado->leer(),
+            encabezado: $configuracionTaller->encabezado(),
         );
     }
 }

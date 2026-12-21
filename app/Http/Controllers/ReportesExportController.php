@@ -12,6 +12,7 @@ use App\Services\Reportes\ExportarPdf;
 use App\Services\Reportes\HistorialReportes;
 use App\Services\Reportes\OpcionesReporte;
 use App\Services\Reportes\ReporteExportable;
+use App\Services\Taller\ConfiguracionTaller;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
@@ -24,8 +25,15 @@ use Throwable;
 
 class ReportesExportController extends Controller
 {
-    public function __invoke(Request $request, CatalogoReportes $catalogo, HistorialReportes $historial, EncabezadoExportacion $configuracion, string $tipo, string $formato): Response|StreamedResponse
-    {
+    public function __invoke(
+        Request $request,
+        CatalogoReportes $catalogo,
+        HistorialReportes $historial,
+        EncabezadoExportacion $configuracion,
+        ConfiguracionTaller $configuracionTaller,
+        string $tipo,
+        string $formato,
+    ): Response|StreamedResponse {
         $usuario = $request->user();
         $reporte = $catalogo->obtener($usuario, $tipo);
         abort_unless($reporte instanceof ReporteExportable && in_array($formato, $reporte->formatos, true) && $usuario->can('reportes.'.$formato), 403);
@@ -55,7 +63,9 @@ class ReportesExportController extends Controller
         $ruta = 'reportes/'.Str::uuid().'.'.($formato === 'pdf' ? 'pdf' : 'xlsx');
         $temporal = null;
         try {
-            $encabezado = $configuracion->leer();
+            $encabezado = $reporte->categoria === 'taller'
+                ? $configuracionTaller->encabezado()
+                : $configuracion->leer();
             $temporal = tmpfile();
             if (! $temporal) {
                 throw new RuntimeException('No se pudo reservar espacio temporal.');

@@ -16,6 +16,12 @@ final class ConfiguracionTaller
 
     public function __construct(private EncabezadoExportacion $encabezadoGeneral) {}
 
+    /** @return array{lineas: list<string>, logo: string, mime: string} */
+    public function encabezado(): array
+    {
+        return $this->leer()['encabezado'];
+    }
+
     /** @return array{encabezado: array{lineas: list<string>, logo: string, mime: string}, nombreJefe: string, heredado: bool} */
     public function leer(): array
     {
@@ -58,7 +64,7 @@ final class ConfiguracionTaller
             $datos['logo_mime'] = $logo->getMimeType();
             array_push($columnas, 'logo', 'logo_mime');
         } else {
-            $encabezado = $this->leer()['encabezado'];
+            $encabezado = $this->encabezado();
             $datos['logo'] = $encabezado['logo'];
             $datos['logo_mime'] = $encabezado['mime'];
         }

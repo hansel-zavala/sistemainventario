@@ -13,6 +13,7 @@ use App\Models\Equipo;
 use App\Models\ReportHistory;
 use App\Models\User;
 use App\Services\Compartido\EncabezadoExportacion;
+use App\Services\Taller\ConfiguracionTaller;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -97,6 +98,39 @@ class ExportacionesReportesTest extends TestCase
         } finally {
             $zip->close();
         }
+    }
+
+    public function test_reportes_de_taller_usan_su_encabezado_y_conservan_el_excel_original(): void
+    {
+        $this->iniciarSesion();
+        Storage::fake('local');
+        config(['reportes.conservar_archivos' => true]);
+        app(EncabezadoExportacion::class)->guardar(['Encabezado general de reportes'], null);
+        $taller = app(ConfiguracionTaller::class);
+        $logo = UploadedFile::fake()->image('logo-taller.png', 60, 40);
+        $ruta = fn (string $formato): string => route('reportes.exportar', ['taller.servicios', $formato]);
+
+        $this->get($ruta('pdf'))->assertOk()->assertSee('Encabezado general de reportes');
+        $taller->guardar(['Encabezado de reportes del taller'], $logo, '');
+
+        $this->get($ruta('pdf'))->assertOk()->assertSee('Encabezado de reportes del taller')
+            ->assertSee('data:image/png;base64,'.base64_encode($logo->get()), false)
+            ->assertDontSee('Encabezado general de reportes');
+        $contenido = $this->post($ruta('excel'))->assertDownload()->streamedContent();
+        $registro = ReportHistory::sole();
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(Storage::disk('local')->path($registro->file_path)));
+        try {
+            $this->assertStringContainsString('Encabezado de reportes del taller', $zip->getFromName('xl/worksheets/sheet1.xml'));
+            $this->assertSame($logo->get(), $zip->getFromName('xl/media/encabezado.png'));
+        } finally {
+            $zip->close();
+        }
+
+        $taller->guardar(['Encabezado vigente del taller'], null, '');
+        $this->assertSame($contenido, $this->get(route('reportes.original', $registro->id))->assertDownload()->streamedContent());
+        $this->get(route('reportes.exportar', ['inventario.equipos', 'pdf']))->assertOk()
+            ->assertSee('Encabezado general de reportes')->assertDontSee('Encabezado vigente del taller');
     }
 
     public function test_fallo_de_pdf_no_registra_exito_y_las_opciones_invalidas_se_rechazan(): void
