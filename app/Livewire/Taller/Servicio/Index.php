@@ -14,6 +14,7 @@ use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use App\Services\Administracion\Permisos\CatalogoPermisos;
 use App\Services\Inventario\EquiposTecnologicos\RegistrarCatalogoEquipo;
 use App\Services\Inventario\EquiposTecnologicos\RegistrarEquipo;
+use App\Services\Taller\EncabezadosEmitidos;
 use App\Services\Taller\Ingresos\RegistrarIngresoTaller;
 use App\Services\Taller\Servicio\ServiciosTallerTable;
 use Illuminate\Database\Eloquent\Builder;
@@ -364,7 +365,7 @@ class Index extends Component
         $this->resetValidation();
     }
 
-    public function guardar(): void
+    public function guardar(EncabezadosEmitidos $encabezados): void
     {
         Gate::authorize($this->servicioEditando === null ? 'taller.servicio.crear' : 'taller.servicio.editar');
         abort_if($this->token === null, 409);
@@ -437,13 +438,15 @@ class Index extends Component
         }
 
         try {
-            $servicio = DB::transaction(function () use ($datos): ServicioTaller {
+            $servicio = DB::transaction(function () use ($datos, $encabezados): ServicioTaller {
                 $servicio = ServicioTaller::query()->createOrFirst(['token' => $this->token], [
                     ...$datos,
                     'ingreso_id' => $this->ingreso?->id,
                     'registrado_por' => Auth::id(),
                 ]);
                 if ($servicio->wasRecentlyCreated) {
+                    $servicio->encabezado_emitido_id = $encabezados->fijar();
+                    $servicio->save();
                     RegistrarAuditoria::creacion($servicio->refresh(), array_keys(ServicioTaller::CAMPOS_HISTORIAL));
                 }
 

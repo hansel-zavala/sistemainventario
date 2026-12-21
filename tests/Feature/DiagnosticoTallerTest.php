@@ -11,6 +11,8 @@ use App\Models\IngresoTaller;
 use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\Movimientos\HistorialMovimientosTable;
+use App\Services\Taller\ConfiguracionTaller;
+use App\Services\Taller\EncabezadosEmitidos;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
@@ -202,6 +204,8 @@ class DiagnosticoTallerTest extends TestCase
     public function test_two_open_forms_keep_the_first_diagnosis_and_support_legacy_inventory_and_technician(): void
     {
         $this->iniciarSesion($this->tecnico());
+        $configuracion = app(ConfiguracionTaller::class);
+        $configuracion->guardar(['Encabezado inicial del diagnóstico'], null, 'María López');
         Equipo::factory()->create(['numero_inventario' => 'INV-42', 'numero_serie' => 'SER-42', 'color' => 'Gris']);
         $servicio = ServicioTaller::factory()->create([
             'numero_inventario' => ' inv-42 ', 'numero_serie' => 'SER-42', 'tecnico_asignado' => 'Técnico histórico',
@@ -210,11 +214,16 @@ class DiagnosticoTallerTest extends TestCase
         $segundo = Livewire::test(Index::class)->call('abrirDiagnostico', $servicio->id);
 
         $primero->set('descripcionFallo', 'Primera revisión.')->call('guardar')->assertHasNoErrors();
+        $configuracion->guardar(['Encabezado nuevo del diagnóstico'], null, 'Carlos Ruiz');
         $segundo->set('descripcionFallo', 'Segunda revisión.')->call('guardar')
             ->assertHasNoErrors()->assertDispatched('toast', type: 'info', message: 'Esta hoja de servicio ya tiene un diagnóstico.')
             ->assertSee('Ver diagnóstico');
 
         $this->assertDatabaseCount(DiagnosticoTaller::class, 1);
+        $this->assertDatabaseCount(EncabezadosEmitidos::TABLA, 1);
+        $this->get(route('taller.diagnostico.imprimir', $servicio))->assertOk()
+            ->assertSee('Encabezado inicial del diagnóstico')->assertSee('María López')
+            ->assertDontSee('Encabezado nuevo del diagnóstico')->assertDontSee('Carlos Ruiz');
         $this->assertDatabaseHas(DiagnosticoTaller::class, [
             'servicio_id' => $servicio->id, 'descripcion_fallo' => 'Primera revisión.', 'descripcion_equipo' => null,
             'color' => 'Gris', 'tecnico_asignado' => 'Técnico histórico',

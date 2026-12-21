@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use App\Services\Inventario\EquiposTecnologicos\RegistrarCatalogoEquipo;
 use App\Services\Inventario\EquiposTecnologicos\RegistrarEquipo;
+use App\Services\Taller\EncabezadosEmitidos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class RegistrarIngresoTaller
     public function __construct(
         private readonly RegistrarEquipo $equipos,
         private readonly RegistrarCatalogoEquipo $catalogos,
+        private readonly EncabezadosEmitidos $encabezados,
     ) {}
 
     public function buscarInventario(string $buscar): Builder
@@ -139,7 +141,10 @@ class RegistrarIngresoTaller
                     $ingreso->equipo_taller_id = EquipoTaller::create()->id;
                 }
 
-                $ingreso->folio ??= 'T-'.str_pad((string) $ingreso->id, 4, '0', STR_PAD_LEFT);
+                if (! $ingreso->emitido()) {
+                    $ingreso->encabezado_emitido_id = $this->encabezados->fijar();
+                    $ingreso->folio = 'T-'.str_pad((string) $ingreso->id, 4, '0', STR_PAD_LEFT);
+                }
                 $ingreso->revision++;
             }
 

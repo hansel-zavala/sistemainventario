@@ -79,7 +79,7 @@ class AccesosMySql
                 continue;
             }
             $acciones = match ($tabla) {
-                'auditorias', 'movimiento_inventario_detalles', 'movimientos_inventario', 'prestamo_devoluciones',
+                'auditorias', 'taller_encabezados_emitidos', 'movimiento_inventario_detalles', 'movimientos_inventario', 'prestamo_devoluciones',
                 'recargas_tinta', 'recarga_tinta_detalles' => 'SELECT, INSERT',
                 'roles', 'permissions' => 'SELECT',
                 default => in_array($tabla, self::BORRADO, true) ? 'SELECT, INSERT, UPDATE, DELETE' : 'SELECT, INSERT, UPDATE',

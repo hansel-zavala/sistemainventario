@@ -11,6 +11,7 @@ use App\Models\PaseSalida;
 use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\Movimientos\HistorialMovimientosTable;
+use App\Services\Taller\ConfiguracionTaller;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Livewire\Livewire;
@@ -33,6 +34,8 @@ class PaseSalidaTest extends TestCase
     public function test_a_pass_from_a_service_prints_the_saved_equipment_and_authorization(): void
     {
         $tecnico = $this->iniciarSesionTecnico();
+        $configuracion = app(ConfiguracionTaller::class);
+        $configuracion->guardar(['Encabezado original del pase'], null, 'María López');
         $ingreso = IngresoTaller::factory()->emitido()->create([
             'tecnico_id' => $tecnico->id,
             'marca' => 'Marca del ingreso',
@@ -67,6 +70,7 @@ class PaseSalidaTest extends TestCase
         $this->assertSame($tecnico->id, $pase->registrado_por);
 
         $servicio->update(['marca' => 'Marca modificada posteriormente']);
+        $configuracion->guardar(['Encabezado nuevo del pase'], null, 'Carlos Ruiz');
         $this->get(route('taller.salidas.imprimir', $pase))->assertOk()
             ->assertSeeInOrder([
                 $pase->folio(), 'miércoles 9 de diciembre de 2026', 'Desarrollo Comunitario',
@@ -74,6 +78,8 @@ class PaseSalidaTest extends TestCase
                 'Entrega del equipo después de la reparación.', $tecnico->name,
                 'Gerencia Municipal', 'Responsable del equipo', 'Ana López', 'Jefatura de Informática', 'CC. Vigilancia',
             ])
+            ->assertSee('Encabezado original del pase')->assertSee('María López')
+            ->assertDontSee('Encabezado nuevo del pase')->assertDontSee('Carlos Ruiz')
             ->assertDontSee('Marca modificada posteriormente');
     }
 

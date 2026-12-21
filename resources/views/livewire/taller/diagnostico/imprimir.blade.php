@@ -17,7 +17,7 @@
         h1 { margin: 36px 0; text-align: center; text-transform: uppercase; font-size: 15pt; }
         p { margin: 0 0 20px; overflow-wrap: anywhere; }
         .texto { white-space: pre-wrap; }
-        .firma { max-width: 85mm; margin: 75px auto 0; padding-top: 5px; border-top: 1px solid #17232d; text-align: center; break-inside: avoid; }
+        .firma { max-width: 85mm; margin: 75px auto 0; padding-top: 5px; border-top: 1px solid #17232d; text-align: center; break-inside: avoid; overflow-wrap: anywhere; }
         @page { size: letter portrait; margin: 18mm 22mm; }
         @media print {
             body { background: white; padding: 0; }
@@ -56,7 +56,12 @@
         <p><strong>Descripción del fallo:</strong> <span class="texto">{{ $diagnostico->descripcion_fallo }}</span></p>
         <p>El técnico asignado por el Departamento de Informática para esta revisión fue <strong>{{ $diagnostico->tecnico_asignado }}</strong>.</p>
 
-        <div class="firma">Jefatura del Departamento de Informática</div>
+        <div class="firma">
+            @if ($nombreJefe !== '')
+                <strong>{{ $nombreJefe }}</strong><br>
+            @endif
+            Jefatura del Departamento de Informática
+        </div>
     </main>
 </body>
 </html>

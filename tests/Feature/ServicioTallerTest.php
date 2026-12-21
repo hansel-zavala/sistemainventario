@@ -13,9 +13,11 @@ use App\Models\ServicioTaller;
 use App\Models\TipoEquipo;
 use App\Models\User;
 use App\Services\Movimientos\HistorialMovimientosTable;
+use App\Services\Taller\ConfiguracionTaller;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -36,6 +38,9 @@ class ServicioTallerTest extends TestCase
     public function test_emitted_intake_prefills_a_service_and_both_copies_print_the_saved_data(): void
     {
         $tecnico = $this->iniciarSesionTecnico();
+        $configuracion = app(ConfiguracionTaller::class);
+        $logo = UploadedFile::fake()->image('logo-original.png', 60, 40);
+        $configuracion->guardar(['Encabezado de servicio original'], $logo, 'María López');
         $tecnicoRecepcion = User::factory()->create(['name' => 'Técnico de recepción', 'activo' => true]);
         $tecnicoRecepcion->assignRole('Técnico');
         $ingreso = IngresoTaller::factory()->emitido()->create([
@@ -67,8 +72,12 @@ class ServicioTallerTest extends TestCase
         $this->assertSame('Brother', $hoja->marca);
         $this->assertSame('SER-05218', $hoja->numero_serie);
         $ingreso->update(['marca' => 'Marca corregida después']);
+        $configuracion->guardar(['Encabezado actualizado'], UploadedFile::fake()->image('logo-nuevo.png', 40, 20), 'Carlos Ruiz');
         $response = $this->get(route('taller.servicio.imprimir', $hoja))->assertOk()
             ->assertSeeInOrder(['Copia de Informática', 'Se limpió el rodillo.', 'Copia del departamento de origen', 'Se limpió el rodillo.'])
+            ->assertSee('Encabezado de servicio original')->assertSee('María López')
+            ->assertSee('data:image/png;base64,'.base64_encode($logo->get()), false)
+            ->assertDontSee('Encabezado actualizado')->assertDontSee('Carlos Ruiz')
             ->assertSee('Firma y sello de quien recibe')->assertSee('Firma del jefe de Informática')
             ->assertSee('07/12/2026')->assertSee('15:30')->assertDontSee('Marca corregida después');
         $this->assertSame(2, substr_count($response->getContent(), '<strong>000001</strong>'));

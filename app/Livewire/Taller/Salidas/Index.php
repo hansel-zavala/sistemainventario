@@ -8,6 +8,7 @@ use App\Models\ServicioTaller;
 use App\Models\User;
 use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use App\Services\Inventario\EquiposTecnologicos\RegistrarEquipo;
+use App\Services\Taller\EncabezadosEmitidos;
 use App\Services\Taller\Salidas\PasesSalidaTable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -216,7 +217,7 @@ class Index extends Component
         $this->justificacion = $this->datosOriginales['justificacion'];
     }
 
-    public function guardar(): void
+    public function guardar(EncabezadosEmitidos $encabezados): void
     {
         Gate::authorize($this->paseEditando === null ? 'taller.pases.crear' : 'taller.pases.editar');
         abort_if($this->servicio === null && $this->paseEditando === null, 409);
@@ -248,7 +249,7 @@ class Index extends Component
         ];
 
         if ($this->paseEditando === null) {
-            $pase = $this->crearPase($this->servicio, $campos);
+            $pase = $this->crearPase($this->servicio, $campos, $encabezados);
             $this->mostrarPase($pase, $this->servicio);
 
             return;
@@ -259,9 +260,9 @@ class Index extends Component
     }
 
     /** @param array{fecha_salida: string, destino: string, responsable: string, tecnico_asignado: string, justificacion: string} $campos */
-    private function crearPase(ServicioTaller $servicio, array $campos): PaseSalida
+    private function crearPase(ServicioTaller $servicio, array $campos, EncabezadosEmitidos $encabezados): PaseSalida
     {
-        return DB::transaction(function () use ($servicio, $campos): PaseSalida {
+        return DB::transaction(function () use ($servicio, $campos, $encabezados): PaseSalida {
             if ($this->servicioAtencionId !== null) {
                 $servicio = ServicioTaller::query()->lockForUpdate()->findOrFail($servicio->id);
                 $this->autorizarPaseAtencion($servicio);
@@ -276,6 +277,8 @@ class Index extends Component
                 'registrado_por' => Auth::id(),
             ]);
             if ($pase->wasRecentlyCreated) {
+                $pase->encabezado_emitido_id = $encabezados->fijar();
+                $pase->save();
                 RegistrarAuditoria::creacion($pase->refresh(), array_keys(PaseSalida::CAMPOS_HISTORIAL));
             }
 

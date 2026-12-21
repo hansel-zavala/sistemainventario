@@ -86,7 +86,10 @@
                 <div class="firmas">
                     <div class="firma"><strong>{{ $servicio->tecnico_asignado }}</strong><span>Firma del técnico asignado</span></div>
                     <div class="firma"><strong>{{ $servicio->recibido_por ?: 'Recibido por' }}</strong><span>Firma y sello de quien recibe</span></div>
-                    <div class="firma"><strong>Jefatura de Informática</strong><span>Firma del jefe de Informática</span></div>
+                    <div class="firma">
+                        <strong>{{ $nombreJefe !== '' ? $nombreJefe : 'Jefatura de Informática' }}</strong>
+                        <span>Firma del jefe de Informática</span>
+                    </div>
                 </div>
             </article>
         @endforeach

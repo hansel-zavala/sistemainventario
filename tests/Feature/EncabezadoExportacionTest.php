@@ -113,7 +113,7 @@ class EncabezadoExportacionTest extends TestCase
         $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
         app(EncabezadoExportacion::class)->guardar(['Encabezado general de prueba'], null);
         $logo = UploadedFile::fake()->image('taller.png', 60, 40);
-        app(ConfiguracionTaller::class)->guardar(['Encabezado propio del taller'], $logo, '');
+        app(ConfiguracionTaller::class)->guardar(['Encabezado propio del taller'], $logo, 'Jefatura vigente de prueba');
         $ingreso = IngresoTaller::factory()->emitido()->create();
         $diagnostico = DiagnosticoTaller::factory()->create();
         $pase = PaseSalida::factory()->create();
@@ -128,7 +128,7 @@ class EncabezadoExportacionTest extends TestCase
             $this->get(route($ruta, $id))->assertOk()
                 ->assertSee('Encabezado propio del taller')
                 ->assertSee('data:image/png;base64,'.base64_encode($logo->get()), false)
-                ->assertDontSee('Encabezado general de prueba');
+                ->assertDontSee('Encabezado general de prueba')->assertDontSee('Jefatura vigente de prueba');
         }
 
         foreach (['atencion' => 'folio', 'ingresos' => 'folio', 'servicio' => 'folio', 'diagnostico' => 'id', 'salidas' => 'id'] as $seccion => $columna) {

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Administracion\Auditorias\RegistrarAuditoria;
 use App\Services\Inventario\EquiposTecnologicos\RegistrarEquipo;
 use App\Services\Taller\Diagnostico\DiagnosticosTallerTable;
+use App\Services\Taller\EncabezadosEmitidos;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -199,7 +200,7 @@ class Index extends Component
         $this->resetValidation();
     }
 
-    public function guardar(): void
+    public function guardar(EncabezadosEmitidos $encabezados): void
     {
         Gate::authorize($this->datosOriginales === [] ? 'taller.diagnostico.crear' : 'taller.diagnostico.editar');
         abort_if($this->servicio === null, 409);
@@ -230,7 +231,7 @@ class Index extends Component
             return;
         }
 
-        $diagnostico = DB::transaction(function () use ($servicio, $cambios): DiagnosticoTaller {
+        $diagnostico = DB::transaction(function () use ($servicio, $cambios, $encabezados): DiagnosticoTaller {
             if ($this->servicioAtencionId !== null) {
                 $servicio = ServicioTaller::query()->lockForUpdate()->findOrFail($servicio->id);
                 $this->autorizarDiagnosticoAtencion($servicio);
@@ -243,6 +244,8 @@ class Index extends Component
                 'departamento' => $this->departamentoDiagnostico,
             ]);
             if ($diagnostico->wasRecentlyCreated) {
+                $diagnostico->encabezado_emitido_id = $encabezados->fijar();
+                $diagnostico->save();
                 RegistrarAuditoria::creacion($diagnostico->refresh(), array_keys(DiagnosticoTaller::CAMPOS_HISTORIAL));
             }
 

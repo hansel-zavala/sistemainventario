@@ -16,6 +16,7 @@ use App\Models\Marca;
 use App\Models\TipoEquipo;
 use App\Models\User;
 use App\Services\Movimientos\HistorialMovimientosTable;
+use App\Services\Taller\ConfiguracionTaller;
 use App\Services\Taller\Ingresos\RegistrarIngresoTaller;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -250,6 +251,8 @@ class IngresosTallerTest extends TestCase
     public function test_incomplete_draft_can_be_reopened_and_issued_using_the_same_record(): void
     {
         $usuario = $this->usuario('Técnico');
+        $configuracion = app(ConfiguracionTaller::class);
+        $configuracion->guardar(['Encabezado durante el borrador'], null, '');
         Livewire::actingAs($usuario)->test(Formulario::class)
             ->assertSet('tecnicoNombre', $usuario->name)
             ->assertSet('datos.fecha_ingreso', now()->format('Y-m-d\TH:i'))
@@ -259,6 +262,7 @@ class IngresosTallerTest extends TestCase
 
         $ingreso = IngresoTaller::query()->sole();
         $this->assertSame('Borrador', $ingreso->estado());
+        $this->assertNull($ingreso->encabezado_emitido_id);
         $this->assertSame($usuario->id, $ingreso->tecnico_id);
         $this->login($usuario);
         $this->get(route('taller.ingresos.imprimir', $ingreso))->assertNotFound();
@@ -273,6 +277,7 @@ class IngresosTallerTest extends TestCase
         $categoria = Categoria::factory()->create(['aplica_a' => 'equipo']);
         $tipoEquipo->categorias()->attach($categoria);
         $marca->categorias()->attach($categoria);
+        $configuracion->guardar(['Encabezado al emitir el ingreso'], null, 'María López');
         Livewire::actingAs($usuario)->test(Formulario::class, ['ingreso' => $ingreso, 'enModal' => true])
             ->assertSet('datos.entregado_por', 'Ana Flores')
             ->assertSet('modoIdentificacion', 'buscar')
@@ -296,6 +301,10 @@ class IngresosTallerTest extends TestCase
             ->assertSeeHtml('id="titulo-modal-detalle-ingreso"');
 
         $ingreso->refresh();
+        $configuracion->guardar(['Encabezado posterior a la emisión'], null, 'Carlos Ruiz');
+        $this->get(route('taller.ingresos.imprimir', $ingreso))->assertOk()
+            ->assertSee('Encabezado al emitir el ingreso')
+            ->assertDontSee('Encabezado posterior a la emisión')->assertDontSee('Encabezado durante el borrador');
         $lista->dispatch('taller-borrador-emitido', ingresoId: $ingreso->id)
             ->assertSeeHtml('aria-label="Ver ingreso '.$ingreso->folio.'"');
         $this->assertSame('T-0001', $ingreso->folio);

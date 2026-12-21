@@ -68,7 +68,12 @@
         <section class="firmas" aria-label="Firmas de autorización">
             <p class="firma"><strong>Gerencia Municipal</strong></p>
             <p class="firma"><strong>Responsable del equipo</strong><br>{{ $pase->responsable }}</p>
-            <p class="firma jefatura"><strong>Jefatura de Informática</strong></p>
+            <p class="firma jefatura">
+                <strong>Jefatura de Informática</strong>
+                @if ($nombreJefe !== '')
+                    <br>{{ $nombreJefe }}
+                @endif
+            </p>
         </section>
     </main>
 
