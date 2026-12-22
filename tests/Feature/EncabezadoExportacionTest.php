@@ -168,6 +168,45 @@ class EncabezadoExportacionTest extends TestCase
         $this->assertSame($inicial, $diseno->leer());
     }
 
+    public function test_conserva_las_firmas_y_su_seleccion_al_desactivarlas_o_descartar_el_restablecimiento(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $diseno = app(DisenoExportaciones::class);
+        $inicial = $diseno->leer()['firmas'];
+        $firmas = [
+            'activas' => true,
+            'responsables' => [
+                ['activa' => true, 'nombre' => 'Ana López', 'cargo' => 'Jefatura', 'responsabilidad' => 'Revisado por'],
+                ['activa' => false, 'nombre' => 'Luis Díaz', 'cargo' => 'Técnico', 'responsabilidad' => 'Recibido por'],
+            ],
+            'alineacion' => 'derecha', 'espacio' => 35, 'todas' => false, 'documentos' => ['inventario.equipos.exportar'],
+        ];
+
+        Livewire::test(Editor::class)->assertSee('Agregar firma')->set('firmas', $firmas)
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('diseno-sincronizado');
+        $this->assertSame($firmas, $diseno->leer()['firmas']);
+        Livewire::test(Editor::class)->call('restablecer')->assertSet('firmas', $inicial)
+            ->call('descartar')->assertSet('firmas', $firmas)
+            ->set('firmas.activas', false)->call('guardar')->assertHasNoErrors();
+        $firmas['activas'] = false;
+        $this->assertSame($firmas, $diseno->leer()['firmas']);
+    }
+
+    public function test_rechaza_firmas_invalidas_y_documentos_con_firmas_propias_sin_guardar(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $diseno = app(DisenoExportaciones::class);
+        $inicial = $diseno->leer();
+        $firma = ['activa' => true, 'nombre' => ' ', 'cargo' => str_repeat('a', 121), 'responsabilidad' => ''];
+
+        Livewire::test(Editor::class)->set('firmas.responsables', array_fill(0, 4, $firma))
+            ->set('firmas.documentos', ['taller.servicio.imprimir'])->set('firmas.espacio', 61)
+            ->call('guardar')->assertHasErrors(['diseno.firmas.responsables', 'diseno.firmas.responsables.0.nombre',
+                'diseno.firmas.responsables.0.cargo', 'diseno.firmas.responsables.0.responsabilidad',
+                'diseno.firmas.documentos.0', 'diseno.firmas.espacio']);
+        $this->assertSame($inicial, $diseno->leer());
+    }
+
     public function test_quitar_el_logo_solo_lo_elimina_al_guardar(): void
     {
         $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
@@ -236,6 +275,45 @@ class EncabezadoExportacionTest extends TestCase
             $this->get(route($ruta, $id))->assertOk()->assertSee('Departamento actualizado')
                 ->assertSee('data:image/png;base64,'.base64_encode($bytes), false);
         }
+    }
+
+    public function test_la_impresion_aplica_el_diseno_por_documento_y_escapa_los_textos(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $servicio = app(DisenoExportaciones::class);
+        $diseno = $servicio->leer();
+        $diseno['titulos']['personalizados'] = [
+            'inventario.equipos.exportar' => 'Inventario <general>',
+            'taller.ingresos.imprimir' => 'Recepción de equipo',
+        ];
+        $diseno['encabezado']['mostrarLogo'] = false;
+        $diseno['encabezado']['distribucion'] = 'derecha';
+        $diseno['encabezado']['color'] = '#ffff00';
+        $diseno['pagina']['papel'] = 'oficio';
+        $diseno['pagina']['izquierdo'] = 18;
+        $diseno['pie'] = array_replace($diseno['pie'], ['mostrar' => true, 'texto' => 'Uso <interno>', 'filtros' => true]);
+        $diseno['firmas']['activas'] = true;
+        $diseno['firmas']['todas'] = false;
+        $diseno['firmas']['documentos'] = ['inventario.equipos.exportar'];
+        $diseno['firmas']['responsables'] = [
+            ['activa' => false, 'nombre' => 'Responsable inactivo', 'cargo' => 'Jefatura', 'responsabilidad' => 'Revisión'],
+            ['activa' => true, 'nombre' => 'Ana <script>', 'cargo' => 'Dirección', 'responsabilidad' => 'Autorización'],
+        ];
+        $servicio->guardar($diseno);
+
+        $this->get(route('inventario.equipos.exportar', ['columns' => ['numero_inventario'], 'format' => 'print', 'buscar' => 'PC-12']))
+            ->assertOk()->assertSee('size: 330.2mm 215.9mm')->assertSee('margin: 12mm 12mm 12mm 18mm')
+            ->assertSee('flex-direction: row-reverse')->assertSee('background: #ffff00; color: #000000')
+            ->assertDontSee('data:image/')->assertDontSee('Responsable inactivo')->assertDontSee('Ana <script>', false)
+            ->assertSeeInOrder(['Inventario <general>', 'Inventario', 'Ana <script>', 'Uso <interno>', 'Búsqueda: PC-12']);
+        $this->get(route('inventario.insumos.exportar', ['columns' => ['nombre'], 'format' => 'print']))
+            ->assertOk()->assertSee('Insumos')->assertDontSee('Ana <script>');
+
+        $diseno['firmas']['todas'] = true;
+        $servicio->guardar($diseno);
+        $this->get(route('taller.ingresos.imprimir', IngresoTaller::factory()->emitido()->create()))
+            ->assertOk()->assertSee('Recepción de equipo')->assertSee('Firma de quien autoriza')
+            ->assertDontSee('Ana <script>')->assertSee('Uso <interno>');
     }
 
     public function test_workshop_prints_and_table_exports_use_the_workshop_header(): void

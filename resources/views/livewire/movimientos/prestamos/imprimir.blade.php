@@ -5,11 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Préstamo #{{ $prestamo->id }} · Municipalidad de La Ceiba</title>
     <style>
-        @page { size: letter portrait; margin: 15mm; }
         body { max-width: 780px; margin: 24px auto; padding: 0 18px; color: #17232d; font: 11pt/1.4 "Segoe UI", sans-serif; overflow-wrap: anywhere; }
         button { padding: 10px 16px; margin-bottom: 24px; cursor: pointer; }
         header { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 2px solid; }
-        header img { object-fit: contain; }
         header b { margin-left: auto; font-size: 14pt; }
         h1 { font-size: 17pt; margin: 18px 0; }
         h2 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; }
@@ -27,16 +25,16 @@
         .firmas span { display: block; margin-top: 10px; }
         @media print { button { display: none; } body { margin: 0; padding: 0; max-width: none; } }
     </style>
+    <x-estilos-impresion :diseno="$diseno" />
 </head>
 <body>
     <button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
     <header>
-        <img src="{{ asset('image/LogoLaCeibaPNG.webp') }}" alt="Escudo de La Ceiba" width="56" height="60">
-        <div><strong>Municipalidad de La Ceiba</strong><br>Departamento de Informática<br>informatica@alcaldialaceiba.hn</div>
+        <x-encabezado-institucional :encabezado="$encabezado" :estilo="$diseno['encabezado']" />
         <b>Préstamo #{{ $prestamo->id }}</b>
     </header>
     <main>
-        <h1>Constancia de préstamo y compromiso de devolución</h1>
+        <h1>{{ $diseno['titulo'] }}</h1>
         <dl>
             <div><dt>Persona que recibe</dt><dd>{{ $prestamo->persona_recibe }}</dd></div>
             <div><dt>Departamento destino</dt><dd>{{ $prestamo->departamentoDestino->nombre }}</dd></div>
@@ -83,5 +81,6 @@
         </section>
         <p><small>Registrado por {{ $prestamo->usuario->name }}</small></p>
     </main>
+    <x-cierre-impresion :diseno="$diseno" />
 </body>
 </html>

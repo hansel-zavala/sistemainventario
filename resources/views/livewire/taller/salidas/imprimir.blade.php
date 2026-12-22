@@ -12,8 +12,6 @@
         .acciones button { min-height: 44px; padding: 8px 16px; cursor: pointer; }
         a:focus-visible, button:focus-visible { outline: 2px solid #175cba; outline-offset: 3px; }
         header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-        header img { width: 56px; height: 60px; object-fit: contain; }
-        .institucion { flex: 1 1 14rem; }
         .folio { font-weight: 600; font-variant-numeric: tabular-nums; }
         h1 { margin: 42px 0 18px; text-align: center; font-size: 15pt; text-transform: uppercase; }
         p { margin: 0 0 12px; overflow-wrap: anywhere; }
@@ -30,13 +28,13 @@
             .firmas { grid-template-columns: 1fr; }
             .jefatura { width: 100%; }
         }
-        @page { size: letter portrait; margin: 17mm 21mm; }
         @media print {
             body { max-width: none; margin: 0; padding: 0; color: #000; }
             .acciones { display: none; }
             header, dl > div { break-inside: avoid; }
         }
     </style>
+    <x-estilos-impresion :diseno="$diseno" />
 </head>
 <body>
     <nav class="acciones" aria-label="Acciones del pase">
@@ -48,12 +46,12 @@
     </nav>
 
     <header>
-        <x-encabezado-institucional :encabezado="$encabezado" :ancho-logo="56" :alto-logo="60" class="institucion" />
+        <x-encabezado-institucional :encabezado="$encabezado" :estilo="$diseno['encabezado']" />
         <div class="folio">Folio {{ $pase->folio() }}</div>
     </header>
 
     <main>
-        <h1>Pase de salida</h1>
+        <h1>{{ $diseno['titulo'] }}</h1>
         <p>El {{ $pase->fecha_salida->locale('es')->isoFormat('dddd D [de] MMMM [de] YYYY') }} se autoriza la salida de los predios del edificio municipal del equipo descrito a continuación, con destino a <strong>{{ $pase->destino }}</strong>.</p>
 
         <dl aria-label="Descripción del equipo">
@@ -80,5 +78,6 @@
     <footer class="copias">
         <p>CC. Archivo<br>CC. Gerencia<br>CC. Vigilancia<br>CC. {{ $pase->destino }}</p>
     </footer>
+    <x-cierre-impresion :diseno="$diseno" />
 </body>
 </html>

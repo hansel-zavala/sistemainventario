@@ -7,6 +7,10 @@ const variants = {
         tone: 'warning', icon: 'history', title: '¿Restablecer el diseño?', label: 'Restablecer',
         description: 'Se recuperarán los valores predeterminados de todas las pestañas y el logo original. Podrás revisarlos antes de guardar.',
     },
+    removeSignature: {
+        tone: 'error', icon: 'trash', title: '¿Eliminar esta firma?', label: 'Eliminar firma',
+        description: 'La firma se quitará del borrador. El cambio se aplicará al guardar el diseño.',
+    },
     removeLogo: {
         tone: 'error', icon: 'trash', title: '¿Quitar el logo personalizado?', label: 'Quitar logo',
         description: 'Al guardar se volverá a utilizar el escudo original.',

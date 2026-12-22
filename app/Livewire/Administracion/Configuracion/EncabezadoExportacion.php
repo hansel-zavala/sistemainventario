@@ -33,6 +33,9 @@ class EncabezadoExportacion extends Component
 
     public string $plantilla = 'institucional';
 
+    /** @var array{activas: bool, responsables: list<array{activa: bool, nombre: string, cargo: string, responsabilidad: string}>, alineacion: string, espacio: int, todas: bool, documentos: list<string>} */
+    public array $firmas = [];
+
     /** @var array{papel: string, orientacion: string, superior: ?int, inferior: ?int, izquierdo: ?int, derecho: ?int} */
     public array $pagina = [];
 
@@ -67,6 +70,7 @@ class EncabezadoExportacion extends Component
         unset($encabezado['lineas']);
         $this->encabezado = $encabezado;
         $this->pie = $datos['pie'];
+        $this->firmas = $datos['firmas'];
         $this->plantilla = $datos['tablas']['plantilla'];
         $this->pagina = $datos['pagina'];
         $this->titulos = $datos['titulos'];
@@ -112,9 +116,10 @@ class EncabezadoExportacion extends Component
             return;
         }
 
-        $datos = $this->restaurando ? OpcionesDisenoExportaciones::INICIALES : $diseno->leer();
+        $datos = OpcionesDisenoExportaciones::INICIALES;
         $datos['encabezado'] = ['lineas' => $lineas] + $this->encabezado;
         $datos['pie'] = $this->pie;
+        $datos['firmas'] = $this->firmas;
         $datos['tablas'] = ['plantilla' => $this->plantilla];
         $datos['pagina'] = $this->pagina;
         $datos['titulos'] = ['personalizados' => []] + $this->titulos;
@@ -135,16 +140,17 @@ class EncabezadoExportacion extends Component
         $this->dispatch('toast', type: 'success', title: 'Cambios guardados', message: 'La configuración del diseño de exportaciones se ha guardado correctamente.');
     }
 
-    public function render(Configuracion $configuracion, DisenoExportaciones $diseno): View
+    public function render(Configuracion $configuracion): View
     {
         $guardado = $configuracion->leer();
-        $opciones = $this->restaurando ? OpcionesDisenoExportaciones::INICIALES : $diseno->leer();
+        $compatibles = collect($this->documentos)->where('firmasPropias', false);
 
         return view('livewire.administracion.configuracion.encabezado-exportacion', [
             'imagen' => Configuracion::imagen($guardado),
             'personalizado' => $guardado['personalizado'],
             'documentos' => collect($this->documentos)->groupBy('grupo', preserveKeys: true),
-            'firmasActivas' => $opciones['firmas']['activas'],
+            'documentosFirmables' => $compatibles->groupBy('grupo', preserveKeys: true),
+            'idsFirmables' => $compatibles->pluck('id')->all(),
             'plantillas' => OpcionesDisenoExportaciones::PLANTILLAS,
             'papeles' => OpcionesDisenoExportaciones::PAPELES,
         ]);

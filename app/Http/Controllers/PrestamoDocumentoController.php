@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Prestamo;
+use App\Services\Compartido\DisenoImpresion;
+use App\Services\Compartido\EncabezadoExportacion;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -10,13 +12,16 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PrestamoDocumentoController extends Controller
 {
-    public function imprimir(Prestamo $prestamo): View
+    public function imprimir(Prestamo $prestamo, DisenoImpresion $estilos, EncabezadoExportacion $configuracion): View
     {
         Gate::authorize('movimientos.prestamos.ver');
         abort_unless($prestamo->estado === 'pendiente_firma', 404);
         $prestamo->load(['departamentoDestino', 'usuario', 'detalles.equipo.marca', 'detalles.equipo.tipoEquipo', 'detalles.herramienta.unidadMedida']);
 
-        return view('livewire.movimientos.prestamos.imprimir', compact('prestamo'));
+        $diseno = $estilos->para();
+        $encabezado = $configuracion->leer();
+
+        return view('livewire.movimientos.prestamos.imprimir', compact('prestamo', 'diseno', 'encabezado'));
     }
 
     public function descargar(Prestamo $prestamo): StreamedResponse

@@ -12,6 +12,7 @@ use App\Models\Auditoria;
 use App\Models\Equipo;
 use App\Models\ReportHistory;
 use App\Models\User;
+use App\Services\Compartido\DisenoExportaciones;
 use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Taller\ConfiguracionTaller;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -54,6 +55,45 @@ class ExportacionesReportesTest extends TestCase
         $this->actingAs(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create());
         app(EncabezadoExportacion::class)->guardar($lineas, $logo);
         $this->actingAs($usuario);
+    }
+
+    public function test_el_pdf_institucional_conserva_el_original_y_respeta_la_orientacion_explicita(): void
+    {
+        Storage::fake('local');
+        config(['reportes.conservar_archivos' => true]);
+        $this->iniciarSesion(User::ROL_SUPERADMINISTRADOR);
+        $servicio = app(DisenoExportaciones::class);
+        $diseno = $servicio->leer();
+        $diseno['pagina']['papel'] = 'a4';
+        $diseno['pagina']['orientacion'] = 'vertical';
+        $diseno['titulos']['personalizados']['reportes.inventario.equipos'] = 'Resumen institucional de equipos';
+        $diseno['tablas']['plantilla'] = 'ejecutivo';
+        $diseno['firmas']['activas'] = true;
+        $diseno['firmas']['responsables'] = [
+            ['activa' => true, 'nombre' => 'Ana López', 'cargo' => 'Dirección', 'responsabilidad' => 'Autorizado por'],
+            ['activa' => true, 'nombre' => 'Julio Pérez', 'cargo' => 'Técnico', 'responsabilidad' => 'Preparado por'],
+        ];
+        $diseno['pie'] = array_replace($diseno['pie'], ['mostrar' => true, 'numeracion' => true, 'texto' => 'Uso institucional', 'usuario' => true]);
+        $servicio->guardar($diseno);
+        $usuario = $this->iniciarSesion();
+        Equipo::factory()->count(45)->create();
+        $ruta = route('reportes.exportar', ['inventario.equipos', 'pdf']);
+        $opciones = ['firmas' => true, 'columnas' => ['estado']];
+
+        $this->get($ruta.'?'.http_build_query(compact('opciones')))->assertOk()
+            ->assertSee('size: 210mm 297mm')->assertSee('counter(pages)')->assertSee('background: #353940')
+            ->assertSeeInOrder(['Resumen institucional de equipos', 'Detalle de registros', 'Ana López', 'Julio Pérez', 'Uso institucional', $usuario->name])
+            ->assertDontSee('Revisado por');
+        $this->get($ruta.'?opciones[orientacion]=horizontal')->assertOk()->assertSee('size: 297mm 210mm');
+        $pdf = $this->post($ruta, compact('opciones'))->assertDownload()->streamedContent();
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $this->assertSame(45, ReportHistory::sole()->record_count);
+
+        $this->actingAs(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create());
+        $servicio->restablecer();
+        $this->iniciarSesion(usuario: $usuario);
+        $this->get($ruta)->assertOk()->assertDontSee('Uso institucional')->assertDontSee('Ana López');
+        $this->assertSame($pdf, $this->get(route('reportes.original', ReportHistory::sole()->id))->assertDownload()->streamedContent());
     }
 
     public function test_genera_pdf_real_con_firmas_y_resumen_sin_conservar_original(): void

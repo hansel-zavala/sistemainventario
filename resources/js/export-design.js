@@ -8,7 +8,7 @@ function headerContrast(hex) {
     return luminance > 0.179 ? '#000000' : '#ffffff';
 }
 
-export function exportDesign(papers, templates) {
+export function exportDesign(papers, templates, signableIds = []) {
     return {
         tab: 'encabezado',
         documentId: 'inventario:equipos:exportar',
@@ -31,7 +31,39 @@ export function exportDesign(papers, templates) {
         snapshot() {
             const titles = Object.values(this.$wire.personalizados).map(title => title.trim());
             return JSON.stringify([this.$wire.texto, this.$wire.encabezado, this.$wire.titulos, titles,
-                this.$wire.pie, this.$wire.plantilla, this.$wire.pagina]);
+                this.$wire.pie, this.$wire.plantilla, this.$wire.firmas, this.$wire.pagina]);
+        },
+
+        addSignature() {
+            const entries = this.$wire.firmas.responsables;
+            if (entries.length >= 3) return;
+            entries.push({ activa: true, nombre: '', cargo: '', responsabilidad: '' });
+        },
+
+        get signaturesComplete() {
+            return this.$wire.firmas.responsables.every(entry =>
+                [entry.nombre, entry.cargo, entry.responsabilidad].every(value => value.trim().length > 0));
+        },
+
+        get acceptsSignatures() {
+            return signableIds.includes(this.documentId.replaceAll(':', '.'));
+        },
+
+        get visibleSignatures() {
+            const { activas, todas, documentos, responsables } = this.$wire.firmas;
+            if (!activas || !this.acceptsSignatures) return [];
+            if (!todas && !documentos.includes(this.documentId.replaceAll(':', '.'))) return [];
+            return responsables.filter(entry => entry.activa);
+        },
+
+        get signatureStyle() {
+            const { espacio, alineacion } = this.$wire.firmas;
+            return {
+                paddingTop: espacio * 100 / this.paper.width + 'cqw',
+                justifyContent: this.visibleSignatures.length === 1
+                    ? { izquierda: 'flex-start', centro: 'center', derecha: 'flex-end' }[alineacion]
+                    : 'space-around',
+            };
         },
 
         tableStyle(id) {
@@ -114,7 +146,7 @@ export function exportDesign(papers, templates) {
         get canSave() {
             return this.pending && !this.uploading && !this.textError && !this.fileError
                 && this.margins.every(value => this.validMargin(value))
-                && this.$wire.pie.texto.length <= 960
+                && this.signaturesComplete && this.$wire.pie.texto.length <= 960
                 && Object.values(this.$wire.personalizados).every(title => title.length <= 120);
         },
 
@@ -164,12 +196,13 @@ export function exportDesign(papers, templates) {
             this.$wire.upload('logo', file, () => { this.uploading = false; }, fail, () => {}, fail);
         },
 
-        confirm(type) {
+        confirm(type, index) {
             const actions = {
                 saveDesign: () => this.$wire.guardar(),
                 discard: () => this.$wire.descartar(),
                 resetDesign: () => this.$wire.restablecer(),
                 removeLogo: () => this.$wire.quitarLogo(),
+                removeSignature: () => { this.$wire.firmas.responsables.splice(index, 1); },
             };
             if (this.uploading || (type === 'saveDesign' && !this.canSave)) return;
             this.$dispatch('confirm-action', {

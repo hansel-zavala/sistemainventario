@@ -46,6 +46,16 @@
                         @endforeach
                     </tbody>
                 </table>
+                <div class="flex shrink-0 break-inside-avoid gap-[2cqw] text-center text-[1.8cqw] leading-snug"
+                    x-show="visibleSignatures.length" :style="signatureStyle">
+                    <template x-for="(entry, index) in visibleSignatures" :key="index">
+                        <div class="w-1/3 min-w-0 border-t border-current pt-[0.8cqw]">
+                            <p class="font-semibold" x-text="entry.nombre"></p>
+                            <p x-text="entry.cargo"></p>
+                            <p x-text="entry.responsabilidad"></p>
+                        </div>
+                    </template>
+                </div>
                 <div class="mt-auto pt-[3cqw]" x-show="$wire.pie.mostrar" x-cloak>
                     <div class="space-y-[0.8cqw] pt-[1.5cqw] leading-snug" :style="textStyle($wire.pie)" :class="{ 'border-t border-current': $wire.pie.mostrarLinea }">
                         <p class="whitespace-pre-wrap" x-show="$wire.pie.texto.trim()" x-text="$wire.pie.texto"></p>
@@ -58,4 +68,5 @@
         </div>
     </div>
     <p class="mt-3 text-xs text-muted">Datos de ejemplo. La presentación puede variar según el formato de exportación.</p>
+    <p x-show="tab === 'firmas' && !acceptsSignatures" class="mt-2 text-xs font-semibold text-accent-ink">Este documento conserva sus firmas propias.</p>
 </figure>

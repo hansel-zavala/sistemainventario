@@ -1,7 +1,7 @@
 @php
     $pestanas = ['encabezado' => 'Encabezado', 'titulos' => 'Títulos', 'pie' => 'Pie de página', 'tablas' => 'Tablas', 'firmas' => 'Firmas', 'pagina' => 'Página'];
 @endphp
-<div class="appearance-settings flex w-full flex-col gap-4 text-ink sm:gap-6" x-data="exportDesign(@js($papeles), @js($plantillas))"
+<div class="appearance-settings flex w-full flex-col gap-4 text-ink sm:gap-6" x-data="exportDesign(@js($papeles), @js($plantillas), @js($idsFirmables))"
     x-on:diseno-sincronizado="$nextTick(() => sync())"
     x-on:diseno-restablecido="clearFile()"
     x-on:logo-retirado="clearFile()"
@@ -38,11 +38,8 @@
                     <section role="tabpanel" id="panel-tablas" aria-labelledby="tab-tablas" x-cloak x-show="tab === 'tablas'">
                         @include('livewire.administracion.configuracion.diseno-tablas')
                     </section>
-                    <section x-cloak x-show="tab === 'firmas'" role="tabpanel" id="panel-firmas" aria-labelledby="tab-firmas" tabindex="0"
-                        class="rounded-xl border border-line p-4 text-sm">
-                        <h2 class="font-semibold">Firmas manuales</h2>
-                        <p class="mt-2 text-lg font-bold">{{ $firmasActivas ? 'Activadas' : 'Desactivadas' }}</p>
-                        <p class="mt-3 text-muted">Solo consulta. La edición de este apartado aún no está disponible.</p>
+                    <section x-cloak x-show="tab === 'firmas'" role="tabpanel" id="panel-firmas" aria-labelledby="tab-firmas">
+                        @include('livewire.administracion.configuracion.diseno-firmas')
                     </section>
                     <section role="tabpanel" id="panel-pagina" aria-labelledby="tab-pagina" x-cloak x-show="tab === 'pagina'">
                         @include('livewire.administracion.configuracion.diseno-pagina')

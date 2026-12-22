@@ -13,12 +13,10 @@
         .acciones button { cursor: pointer; padding: 8px 14px; }
         main { background: white; border: 1px solid #cad2d9; padding: clamp(16px, 5vw, 48px); }
         header { display: flex; align-items: center; gap: 10px; font-size: 10pt; }
-        header img { width: 54px; height: 54px; object-fit: contain; }
         h1 { margin: 36px 0; text-align: center; text-transform: uppercase; font-size: 15pt; }
         p { margin: 0 0 20px; overflow-wrap: anywhere; }
         .texto { white-space: pre-wrap; }
         .firma { max-width: 85mm; margin: 75px auto 0; padding-top: 5px; border-top: 1px solid #17232d; text-align: center; break-inside: avoid; overflow-wrap: anywhere; }
-        @page { size: letter portrait; margin: 18mm 22mm; }
         @media print {
             body { background: white; padding: 0; }
             .acciones { display: none; }
@@ -27,6 +25,7 @@
             h1 { break-after: avoid; }
         }
     </style>
+    <x-estilos-impresion :diseno="$diseno" />
 </head>
 <body>
     <nav class="acciones" aria-label="Acciones del diagnóstico">
@@ -38,11 +37,11 @@
 
     <main>
         <header>
-            <x-encabezado-institucional :encabezado="$encabezado" />
+            <x-encabezado-institucional :encabezado="$encabezado" :estilo="$diseno['encabezado']" />
         </header>
 
-        <h1>Diagnóstico técnico</h1>
-        <p><strong>Hoja de servicio N.º {{ $servicio->folio() }}</strong></p>
+        <h1>{{ $diseno['titulo'] }}</h1>
+        <p><strong>{{ $diseno['titulo'] }} N.º {{ $servicio->folio() }}</strong></p>
         <p>El {{ $diagnostico->fecha->locale('es')->isoFormat('dddd D [de] MMMM [del año] YYYY') }} se realizó, en las oficinas del Departamento de Informática, la revisión de un equipo asignado al departamento de {{ $diagnostico->departamento }}.</p>
 
         <p><strong>Descripción del equipo:</strong>
@@ -64,5 +63,6 @@
             {{ $cargoFirmante ?? 'Jefatura del Departamento de Informática' }}
         </div>
     </main>
+    <x-cierre-impresion :diseno="$diseno" />
 </body>
 </html>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\IngresoTaller;
+use App\Services\Compartido\DisenoImpresion;
 use App\Services\Taller\EncabezadosEmitidos;
 use App\Services\Taller\Ingresos\RegistrarIngresoTaller;
 use Illuminate\Contracts\View\View;
@@ -11,11 +12,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IngresoTallerDocumentoController extends Controller
 {
-    public function imprimir(IngresoTaller $ingreso, EncabezadosEmitidos $encabezados): View
+    public function imprimir(IngresoTaller $ingreso, EncabezadosEmitidos $encabezados, DisenoImpresion $estilos): View
     {
         abort_unless($ingreso->emitido(), 404);
 
-        return view('livewire.taller.ingresos.imprimir', compact('ingreso') + $encabezados->paraImpresion($ingreso->encabezado_emitido_id));
+        $diseno = $estilos->para();
+
+        return view('livewire.taller.ingresos.imprimir', compact('ingreso', 'diseno') + $encabezados->paraImpresion($ingreso->encabezado_emitido_id));
     }
 
     public function descargar(IngresoTaller $ingreso): StreamedResponse

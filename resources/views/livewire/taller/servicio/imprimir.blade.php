@@ -13,7 +13,6 @@
         .acciones button { cursor: pointer; padding: 8px 14px; }
         .copia { background: white; margin-bottom: 16px; padding: 18px 24px; border: 1px solid #cad2d9; }
         header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 1px solid #17232d; padding-bottom: 8px; }
-        header img { width: 54px; height: 54px; object-fit: contain; }
         .destino { margin: 0 0 0 auto; font-size: 9pt; text-align: right; }
         h1 { margin: 10px 0; font-size: 16pt; }
         h1 strong { color: #8a2527; font-variant-numeric: tabular-nums; }
@@ -28,15 +27,16 @@
         .firma strong, .firma span { display: block; }
         .firma strong { border-top: 1px solid #17232d; padding-top: 3px; }
         @media screen and (max-width: 480px) { dl, .firmas { grid-template-columns: 1fr; } .copia { padding: 12px; } }
-        @page { size: letter portrait; margin: 12mm; }
         @media print {
             body { background: white; padding: 0; }
+            main { max-width: none; }
             .acciones { display: none; }
             .copia { border: 0; margin: 0; padding: 0; }
             .copia + .copia { break-before: page; }
             header, dl > div { break-inside: avoid; }
         }
     </style>
+    <x-estilos-impresion :diseno="$diseno" />
 </head>
 <body>
     <div class="acciones">
@@ -50,11 +50,11 @@
         @foreach (['Copia de Informática', 'Copia del departamento de origen'] as $destino)
             <article class="copia" aria-labelledby="hoja-servicio-{{ $loop->iteration }}">
                 <header>
-                    <x-encabezado-institucional :encabezado="$encabezado" />
+                    <x-encabezado-institucional :encabezado="$encabezado" :estilo="$diseno['encabezado']" />
                     <p class="destino">{{ $destino }}</p>
                 </header>
 
-                <h1 id="hoja-servicio-{{ $loop->iteration }}">Hoja de servicio N.º <strong>{{ $servicio->folio() }}</strong></h1>
+                <h1 id="hoja-servicio-{{ $loop->iteration }}">{{ $diseno['titulo'] }} N.º <strong>{{ $servicio->folio() }}</strong></h1>
                 <dl>
                     @foreach ([
                         'Departamento' => $servicio->departamento,
@@ -93,6 +93,7 @@
                         @endif
                     </div>
                 </div>
+                <x-cierre-impresion :diseno="$diseno" />
             </article>
         @endforeach
     </main>

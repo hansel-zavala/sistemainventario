@@ -16,6 +16,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TableExport
 {
+    public function __construct(private readonly DisenoImpresion $impresion) {}
+
     /** @param array<string, mixed> $input
      * @param  array<string, string>  $labels
      * @param  array<string, array>  $extraRules
@@ -63,18 +65,18 @@ class TableExport
         $format = $filters['format'] ?? 'csv';
 
         if ($format === 'print') {
+            $diseno = $this->impresion->para($filters);
+
             return view('components.tablas.data-table-print', [
+                'diseno' => $diseno,
                 'headers' => $headers,
-                'title' => $title,
+                'title' => $diseno['titulo'] ?? $title,
                 'emptyMessage' => $emptyMessage,
                 'rows' => $makeRows($columns),
                 'desde' => $filters['desde'] ?? null,
                 'hasta' => $filters['hasta'] ?? null,
                 'dateLabel' => $dateLabel,
-                'encabezado' => $encabezado === null ? null : [
-                    'imagen' => EncabezadoExportacion::imagen($encabezado),
-                    'lineas' => $encabezado['lineas'],
-                ],
+                'encabezado' => $encabezado,
             ]);
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Notifications\OperacionCompletada;
+use App\Services\Compartido\DisenoImpresion;
 use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Reportes\CatalogoReportes;
 use App\Services\Reportes\ExportarExcel;
@@ -31,6 +32,7 @@ class ReportesExportController extends Controller
         HistorialReportes $historial,
         EncabezadoExportacion $configuracion,
         ConfiguracionTaller $configuracionTaller,
+        DisenoImpresion $estilos,
         string $tipo,
         string $formato,
     ): Response|StreamedResponse {
@@ -95,7 +97,8 @@ class ReportesExportController extends Controller
             if ($formato === 'excel') {
                 app(ExportarExcel::class)->generar($disco->path($ruta), $reporte, $filas, $datos, $opciones, $grupos, $encabezado);
             } else {
-                $html = view('reportes.imprimir', compact('reporte', 'filas', 'datos', 'opciones', 'grupos', 'impresion', 'encabezado'))->render();
+                $diseno = $estilos->para([...$etiquetas, ...$fechas], $tipo, $opciones['orientacion']);
+                $html = view('reportes.imprimir', compact('reporte', 'filas', 'datos', 'opciones', 'grupos', 'impresion', 'encabezado', 'diseno'))->render();
                 if ($impresion) {
                     return response($html, 200, ['Cache-Control' => 'private, no-store']);
                 }

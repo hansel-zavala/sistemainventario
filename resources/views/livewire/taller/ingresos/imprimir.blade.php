@@ -11,8 +11,6 @@
         button { cursor: pointer; padding: 8px 14px; }
         a { color: #175cba; }
         header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-bottom: 2px solid #17232d; padding-bottom: 12px; }
-        header img { width: 56px; height: 60px; object-fit: contain; }
-        .institucion { flex: 1 1 15rem; }
         .folio { text-align: right; }
         .folio strong { display: block; font-size: 16pt; }
         h1 { font-size: 18pt; margin: 18px 0 12px; }
@@ -27,13 +25,13 @@
         .firma { width: min(100%, 13rem); margin: 30px 0 0; border-top: 1px solid #17232d; padding-top: 4px; }
         .permiso { margin-top: 14px; break-inside: avoid; }
         @media screen and (max-width: 440px) { dl { grid-template-columns: 1fr; } .folio { text-align: left; } }
-        @page { size: letter portrait; margin: 15mm; }
         @media print {
             body { margin: 0; max-width: none; padding: 0; }
             .acciones { display: none; }
             header, dl > div { break-inside: avoid; }
         }
     </style>
+    <x-estilos-impresion :diseno="$diseno" />
 </head>
 <body>
     <div class="acciones">
@@ -49,12 +47,12 @@
     </div>
 
     <header>
-        <x-encabezado-institucional :encabezado="$encabezado" :ancho-logo="56" :alto-logo="60" class="institucion" />
+        <x-encabezado-institucional :encabezado="$encabezado" :estilo="$diseno['encabezado']" />
         <div class="folio">Folio <strong>{{ $ingreso->folio }}</strong>Revisión {{ $ingreso->revision }}</div>
     </header>
 
     <main>
-        <h1>Hoja de ingreso del equipo</h1>
+        <h1>{{ $diseno['titulo'] }}</h1>
         <section>
             <h2>Recepción</h2>
             <dl>
@@ -100,5 +98,6 @@
             </div>
         </section>
     </main>
+    <x-cierre-impresion :diseno="$diseno" />
 </body>
 </html>
