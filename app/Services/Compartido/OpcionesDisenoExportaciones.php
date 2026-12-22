@@ -10,7 +10,39 @@ use Illuminate\Validation\ValidationException;
 
 final class OpcionesDisenoExportaciones
 {
-    public const PLANTILLAS = ['institucional', 'moderno', 'minimalista', 'clasico', 'ejecutivo', 'ahorro-tinta'];
+    public const PLANTILLAS = [
+        'institucional' => [
+            'nombre' => 'Institucional', 'descripcion' => 'Usa el color del encabezado y alterna filas en un tono suave.',
+            'fondo' => null, 'alterno' => null, 'borde' => '#dce3ec', 'cuadricula' => false,
+        ],
+        'moderno' => [
+            'nombre' => 'Moderno', 'descripcion' => 'Azul oscuro, filas azuladas y mayor separación.',
+            'fondo' => '#16385e', 'alterno' => '#edf3fa', 'borde' => '#ffffff', 'cuadricula' => false,
+        ],
+        'minimalista' => [
+            'nombre' => 'Minimalista', 'descripcion' => 'Fondo blanco con líneas horizontales suaves.',
+            'fondo' => '#f1f3f5', 'alterno' => '#ffffff', 'borde' => '#e1e5ea', 'cuadricula' => false,
+        ],
+        'clasico' => [
+            'nombre' => 'Clásico', 'descripcion' => 'Encabezado gris y bordes en todas las celdas.',
+            'fondo' => '#d4d7db', 'alterno' => '#ffffff', 'borde' => '#858b93', 'cuadricula' => true,
+        ],
+        'ejecutivo' => [
+            'nombre' => 'Ejecutivo', 'descripcion' => 'Encabezado grafito y filas alternas en gris.',
+            'fondo' => '#353940', 'alterno' => '#f0f1f2', 'borde' => '#d5d8dc', 'cuadricula' => false,
+        ],
+        'ahorro-tinta' => [
+            'nombre' => 'Ahorro de tinta', 'descripcion' => 'Texto negro, bordes finos y sin rellenos.',
+            'fondo' => '#ffffff', 'alterno' => '#ffffff', 'borde' => '#505050', 'cuadricula' => true,
+        ],
+    ];
+
+    public const PAPELES = [
+        'carta' => ['nombre' => 'Carta', 'ancho' => 215.9, 'alto' => 279.4],
+        'a4' => ['nombre' => 'A4', 'ancho' => 210, 'alto' => 297],
+        'oficio' => ['nombre' => 'Oficio', 'ancho' => 215.9, 'alto' => 330.2],
+        'legal' => ['nombre' => 'Legal', 'ancho' => 215.9, 'alto' => 355.6],
+    ];
 
     public const INICIALES = [
         'encabezado' => [
@@ -83,7 +115,7 @@ final class OpcionesDisenoExportaciones
             'diseno.pie.alineacion' => $alineacion,
             'diseno.pie.tamano' => 'required|integer:strict|between:8,18',
             'diseno.pie.color' => $color,
-            'diseno.tablas.plantilla' => ['required', Rule::in(self::PLANTILLAS)],
+            'diseno.tablas.plantilla' => ['required', 'string', Rule::in(array_keys(self::PLANTILLAS))],
             'diseno.firmas.responsables' => 'present|list|max:3',
             'diseno.firmas.responsables.*' => 'required|array:activa,nombre,cargo,responsabilidad',
             'diseno.firmas.responsables.*.activa' => 'required|boolean:strict',
@@ -96,7 +128,7 @@ final class OpcionesDisenoExportaciones
             'diseno.firmas.documentos.*' => ['required', 'string', 'distinct', Rule::in(array_keys(array_filter(
                 $documentos, static fn (array $documento): bool => ! $documento['firmasPropias']
             )))],
-            'diseno.pagina.papel' => 'required|string|in:carta,a4,oficio,legal',
+            'diseno.pagina.papel' => ['required', 'string', Rule::in(array_keys(self::PAPELES))],
             'diseno.pagina.orientacion' => 'required|string|in:vertical,horizontal',
             'diseno.pagina.superior' => 'required|integer:strict|between:5,40',
             'diseno.pagina.inferior' => 'required|integer:strict|between:5,40',

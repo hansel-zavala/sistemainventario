@@ -2,6 +2,30 @@
 @import './notifications.css';
 @import './appearance.css';
 
+.export-sample {
+    background: white;
+    border-collapse: collapse;
+    width: 100%;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+.export-sample :is(th, td) {
+    border: var(--grid-border);
+    border-bottom: var(--cell-border);
+    padding: var(--cell-padding);
+}
+
+.export-sample th {
+    background: var(--header-bg);
+    color: var(--header-text);
+    font-weight: 700;
+}
+
+.export-sample tbody tr:nth-child(even) {
+    background: var(--row-bg);
+}
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 

@@ -31,6 +31,11 @@ class EncabezadoExportacion extends Component
     /** @var array<string, bool|string|int> */
     public array $pie = [];
 
+    public string $plantilla = 'institucional';
+
+    /** @var array{papel: string, orientacion: string, superior: ?int, inferior: ?int, izquierdo: ?int, derecho: ?int} */
+    public array $pagina = [];
+
     /** @var array<string, array{grupo: string, titulo: string, formatos: list<string>, firmasPropias: bool, id: string}> */
     protected array $documentos = [];
 
@@ -62,6 +67,8 @@ class EncabezadoExportacion extends Component
         unset($encabezado['lineas']);
         $this->encabezado = $encabezado;
         $this->pie = $datos['pie'];
+        $this->plantilla = $datos['tablas']['plantilla'];
+        $this->pagina = $datos['pagina'];
         $this->titulos = $datos['titulos'];
         unset($this->titulos['personalizados']);
         $this->personalizados = [];
@@ -108,6 +115,8 @@ class EncabezadoExportacion extends Component
         $datos = $this->restaurando ? OpcionesDisenoExportaciones::INICIALES : $diseno->leer();
         $datos['encabezado'] = ['lineas' => $lineas] + $this->encabezado;
         $datos['pie'] = $this->pie;
+        $datos['tablas'] = ['plantilla' => $this->plantilla];
+        $datos['pagina'] = $this->pagina;
         $datos['titulos'] = ['personalizados' => []] + $this->titulos;
         foreach ($this->documentos as $campo => $documento) {
             $titulo = $this->personalizados[$campo] ?? '';
@@ -135,7 +144,9 @@ class EncabezadoExportacion extends Component
             'imagen' => Configuracion::imagen($guardado),
             'personalizado' => $guardado['personalizado'],
             'documentos' => collect($this->documentos)->groupBy('grupo', preserveKeys: true),
-            'opciones' => $opciones,
+            'firmasActivas' => $opciones['firmas']['activas'],
+            'plantillas' => OpcionesDisenoExportaciones::PLANTILLAS,
+            'papeles' => OpcionesDisenoExportaciones::PAPELES,
         ]);
     }
 }

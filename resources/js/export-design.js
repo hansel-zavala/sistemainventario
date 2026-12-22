@@ -1,4 +1,14 @@
-export function exportDesign() {
+const marginKeys = ['superior', 'derecho', 'inferior', 'izquierdo'];
+
+function headerContrast(hex) {
+    const channels = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16) / 255);
+    const [red, green, blue] = channels.map(value => value <= 0.04045
+        ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    return luminance > 0.179 ? '#000000' : '#ffffff';
+}
+
+export function exportDesign(papers, templates) {
     return {
         tab: 'encabezado',
         documentId: 'inventario:equipos:exportar',
@@ -20,7 +30,49 @@ export function exportDesign() {
 
         snapshot() {
             const titles = Object.values(this.$wire.personalizados).map(title => title.trim());
-            return JSON.stringify([this.$wire.texto, this.$wire.encabezado, this.$wire.titulos, titles, this.$wire.pie]);
+            return JSON.stringify([this.$wire.texto, this.$wire.encabezado, this.$wire.titulos, titles,
+                this.$wire.pie, this.$wire.plantilla, this.$wire.pagina]);
+        },
+
+        tableStyle(id) {
+            const template = templates[id];
+            const background = template.fondo ?? this.$wire.encabezado.color;
+            return {
+                '--header-bg': background,
+                '--header-text': headerContrast(background),
+                '--row-bg': template.alterno ?? 'color-mix(in srgb, ' + background + ' 7%, white)',
+                '--cell-border': '1px solid ' + template.borde,
+                '--grid-border': template.cuadricula ? 'var(--cell-border)' : 'none',
+                '--cell-padding': id === 'moderno' ? '0.85em' : '0.55em',
+                color: id === 'ahorro-tinta' ? '#000000' : '#243746',
+            };
+        },
+
+        get paper() {
+            const { nombre, ancho, alto } = papers[this.$wire.pagina.papel];
+            const landscape = this.$wire.pagina.orientacion === 'horizontal';
+            return { name: nombre, width: landscape ? alto : ancho, height: landscape ? ancho : alto };
+        },
+
+        validMargin(value) {
+            return Number.isInteger(value) && value >= 5 && value <= 40;
+        },
+
+        get margins() {
+            return marginKeys.map(key => this.$wire.pagina[key]);
+        },
+
+        setMargins(value) {
+            marginKeys.forEach(key => { this.$wire.pagina[key] = value; });
+        },
+
+        get sheetStyle() {
+            const { width, height } = this.paper;
+            return {
+                aspectRatio: width + ' / ' + height,
+                padding: this.margins.map(value => (this.validMargin(value) ? value : 5) * 100 / width + '%').join(' '),
+                fontSize: '2.25cqw',
+            };
         },
 
         previewDocument(id) {
@@ -61,6 +113,7 @@ export function exportDesign() {
 
         get canSave() {
             return this.pending && !this.uploading && !this.textError && !this.fileError
+                && this.margins.every(value => this.validMargin(value))
                 && this.$wire.pie.texto.length <= 960
                 && Object.values(this.$wire.personalizados).every(title => title.length <= 120);
         },

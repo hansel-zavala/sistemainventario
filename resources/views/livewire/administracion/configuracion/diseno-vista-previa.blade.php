@@ -1,17 +1,8 @@
-@php
-    $generado = now();
-    [$ancho, $alto] = match ($pagina['papel']) {
-        'a4' => [210, 297], 'oficio' => [215.9, 330.2], 'legal' => [215.9, 355.6], default => [215.9, 279.4],
-    };
-    if ($pagina['orientacion'] === 'horizontal') {
-        [$ancho, $alto] = [$alto, $ancho];
-    }
-    $margenes = collect(['superior', 'derecho', 'inferior', 'izquierdo'])->map(fn ($lado) => round($pagina[$lado] / $ancho * 100, 3).'%')->implode(' ');
-@endphp
+@php($generado = now())
 <figure class="min-w-0 rounded-xl border border-line bg-canvas p-3 @3xl:sticky @3xl:top-4">
     <figcaption class="mb-3 flex items-center gap-2 text-sm font-semibold">
         <x-icon name="eye" class="size-4 text-accent-ink" /> Vista previa
-        <span class="ml-auto text-xs font-normal text-muted">{{ ucfirst($pagina['papel']) }} · {{ $pagina['orientacion'] }}</span>
+        <span class="ml-auto text-xs font-normal text-muted" x-text="paper.name + ' · ' + $wire.pagina.orientacion"></span>
     </figcaption>
     <label for="ejemplo" class="text-xs font-semibold">Documento de ejemplo</label>
     <select id="ejemplo" x-model="documentId" x-init="originals = Object.fromEntries(Array.from($el.options, option => [option.value, option.text]))"
@@ -26,7 +17,7 @@
     </select>
     <div class="max-h-[65vh] overflow-auto p-1" x-ref="sheet" tabindex="0" aria-label="Hoja de ejemplo">
         <div class="@container mx-auto min-w-72 bg-white text-[#243746] shadow-md" style="color-scheme:light">
-            <div class="flex flex-col wrap-anywhere" style="aspect-ratio: {{ $ancho }} / {{ $alto }}; padding: {{ $margenes }}; font-size: 2.25cqw">
+            <div class="flex w-full flex-col wrap-anywhere" :style="sheetStyle">
                 <div class="flex items-center gap-[2cqw] pb-[1.8cqw]"
                     :style="{ flexDirection: { izquierda: 'row', centro: 'column', derecha: 'row-reverse' }[$wire.encabezado.distribucion],
                         textAlign: $wire.encabezado.distribucion === 'centro' ? 'center' : 'left',
@@ -41,16 +32,16 @@
                 </div>
                 <h3 class="my-[3cqw] leading-tight" :style="textStyle($wire.titulos)"
                     x-text="$wire.personalizados[documentId]?.trim() || originals[documentId]"></h3>
-                <table class="w-full table-fixed text-left">
-                    <thead class="bg-[#243746] text-white">
-                        <tr><th class="w-1/5 p-[1.4cqw]">Código</th><th class="p-[1.4cqw]">Descripción</th><th class="w-1/3 p-[1.4cqw]">Departamento</th></tr>
+                <table class="export-sample" :style="tableStyle($wire.plantilla)">
+                    <thead>
+                        <tr><th>Código</th><th>Descripción</th><th>Departamento</th></tr>
                     </thead>
                     <tbody>
                         @foreach (['Computadora portátil' => 'Administración', 'Monitor LED' => 'Informática', 'Impresora láser' => 'Contabilidad', 'Teclado USB' => 'Secretaría'] as $articulo => $departamento)
-                            <tr class="border-b border-[#dce3ec] even:bg-[#f1f5f9]">
-                                <td class="p-[1.4cqw]">INV-00{{ $loop->iteration }}</td>
-                                <td class="p-[1.4cqw]">{{ $articulo }}</td>
-                                <td class="p-[1.4cqw]">{{ $departamento }}</td>
+                            <tr>
+                                <td>INV-00{{ $loop->iteration }}</td>
+                                <td>{{ $articulo }}</td>
+                                <td>{{ $departamento }}</td>
                             </tr>
                         @endforeach
                     </tbody>

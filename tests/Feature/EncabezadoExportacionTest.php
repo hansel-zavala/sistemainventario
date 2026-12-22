@@ -129,6 +129,45 @@ class EncabezadoExportacionTest extends TestCase
         $this->assertSame($inicial, $servicio->leer());
     }
 
+    public function test_guarda_la_plantilla_y_la_pagina_y_permite_revisar_los_valores_iniciales(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $diseno = app(DisenoExportaciones::class);
+        $inicial = $diseno->leer();
+        $editor = Livewire::test(Editor::class)
+            ->assertSeeInOrder(['Institucional', 'Moderno', 'Minimalista', 'Clásico', 'Ejecutivo', 'Ahorro de tinta'])
+            ->assertSee('215.9 × 330.2 mm')->assertSee('215.9 × 355.6 mm')
+            ->set('plantilla', 'ahorro-tinta')
+            ->set('pagina.papel', 'oficio')->set('pagina.orientacion', 'vertical')
+            ->set('pagina.superior', 5)->set('pagina.inferior', 40)
+            ->set('pagina.izquierdo', 15)->set('pagina.derecho', 20);
+        $this->assertSame($inicial, $diseno->leer());
+        $editor->call('guardar')->assertHasNoErrors();
+        $guardado = $diseno->leer();
+        $this->assertSame(['plantilla' => 'ahorro-tinta'], $guardado['tablas']);
+        $this->assertSame(['papel' => 'oficio', 'orientacion' => 'vertical', 'superior' => 5,
+            'inferior' => 40, 'izquierdo' => 15, 'derecho' => 20], $guardado['pagina']);
+
+        $editor = Livewire::test(Editor::class)->assertSet('plantilla', 'ahorro-tinta')
+            ->assertSet('pagina.papel', 'oficio')->call('restablecer')
+            ->assertSet('plantilla', 'institucional')->assertSet('pagina', $inicial['pagina']);
+        $this->assertSame($guardado, $diseno->leer());
+        $editor->call('descartar')->assertSet('plantilla', 'ahorro-tinta')->assertSet('pagina', $guardado['pagina']);
+    }
+
+    public function test_rechaza_plantillas_y_medidas_invalidas_sin_guardar_el_resto_del_documento(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $diseno = app(DisenoExportaciones::class);
+        $inicial = $diseno->leer();
+        Livewire::test(Editor::class)->set('texto', 'Cambio pendiente')->set('plantilla', 'personalizada')
+            ->set('pagina.papel', 'a3')->set('pagina.orientacion', 'diagonal')
+            ->set('pagina.superior', 4)->set('pagina.inferior', 41)->set('pagina.derecho', 12.5)
+            ->call('guardar')->assertHasErrors(['diseno.tablas.plantilla', 'diseno.pagina.papel',
+                'diseno.pagina.orientacion', 'diseno.pagina.superior', 'diseno.pagina.inferior', 'diseno.pagina.derecho']);
+        $this->assertSame($inicial, $diseno->leer());
+    }
+
     public function test_quitar_el_logo_solo_lo_elimina_al_guardar(): void
     {
         $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
