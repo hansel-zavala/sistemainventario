@@ -55,7 +55,7 @@ class InterfacesPermisosTest extends TestCase
         $this->entrar($this->superadmin);
         $taller = route('administracion.configuracion.taller');
         $this->get(route('administracion.configuracion'))->assertOk()
-            ->assertSeeInOrder(['Apariencia', 'Encabezado de exportación', 'Permisos individuales', 'Roles y permisos'])
+            ->assertSeeInOrder(['Apariencia', 'Diseño de exportaciones', 'Permisos individuales', 'Roles y permisos'])
             ->assertSee('href="'.$taller.'"', false);
         $this->get(route('perfil.apariencia'))->assertOk()->assertDontSee('Roles y permisos')->assertDontSee('Permisos individuales')
             ->assertDontSee('href="'.$taller.'"', false);

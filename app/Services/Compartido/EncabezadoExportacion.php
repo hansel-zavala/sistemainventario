@@ -23,12 +23,13 @@ final class EncabezadoExportacion
 
     public function __construct(private readonly DisenoExportaciones $diseno) {}
 
-    /** @return array{lineas: list<string>, logo: string, mime: string} */
+    /** @return array{lineas: list<string>, logo: string, mime: string, personalizado: bool} */
     public function leer(): array
     {
         $configuracion = DB::table(self::TABLA)->find(1);
 
         return [
+            'personalizado' => $configuracion->logo !== null,
             'lineas' => json_decode($configuracion->lineas, true, flags: JSON_THROW_ON_ERROR),
             'logo' => $configuracion->logo ?? base64_encode(file_get_contents(public_path('image/escudo-exportacion.png'))),
             'mime' => $configuracion->logo_mime ?? 'image/png',

@@ -1,4 +1,16 @@
 const variants = {
+    saveDesign: {
+        tone: 'info', icon: 'shield', title: '¿Guardar cambios?', label: 'Guardar cambios',
+        description: 'Los cambios realizados se aplicarán a las próximas exportaciones generadas por el sistema.',
+    },
+    resetDesign: {
+        tone: 'warning', icon: 'history', title: '¿Restablecer el diseño?', label: 'Restablecer',
+        description: 'Se recuperarán los valores predeterminados de todas las pestañas y el logo original. Podrás revisarlos antes de guardar.',
+    },
+    removeLogo: {
+        tone: 'error', icon: 'trash', title: '¿Quitar el logo personalizado?', label: 'Quitar logo',
+        description: 'Al guardar se volverá a utilizar el escudo original.',
+    },
     activate: {
         tone: 'success', icon: 'power', title: '¿Activar este registro?', label: 'Sí, activar',
         description: 'Volverá a estar disponible para las operaciones autorizadas.',

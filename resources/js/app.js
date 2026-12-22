@@ -1,4 +1,5 @@
 import './navigation';
+import { exportDesign } from './export-design';
 import './searchable-select';
 import { toastStack } from './toast-stack';
 import { reportDownload } from './report-download';
@@ -8,6 +9,7 @@ import { confirmationDialog, formWithDiscard, movementForm, userForm } from './c
 document.addEventListener('livewire:init', registerLivewireErrors, { once: true });
 
 document.addEventListener('alpine:init', () => {
+    window.Alpine.data('exportDesign', exportDesign);
     window.Alpine.data('toastStack', toastStack);
     window.Alpine.data('reportDownload', reportDownload);
     window.Alpine.data('confirmationDialog', confirmationDialog);

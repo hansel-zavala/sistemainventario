@@ -43,7 +43,7 @@ class ConfiguracionTallerTest extends TestCase
         $this->actingAs($usuario->fresh());
         $this->get($ruta)->assertOk()->assertSeeLivewire(Taller::class)
             ->assertSee('Nombre del jefe del departamento')
-            ->assertDontSee('Encabezado de exportación');
+            ->assertDontSee('Diseño de exportaciones');
         $this->get(route('administracion.configuracion.encabezado-exportacion'))->assertForbidden();
 
         $editor = Livewire::test(Taller::class)->set('texto', 'Taller');

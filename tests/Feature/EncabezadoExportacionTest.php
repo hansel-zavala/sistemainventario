@@ -7,6 +7,7 @@ use App\Models\DiagnosticoTaller;
 use App\Models\IngresoTaller;
 use App\Models\PaseSalida;
 use App\Models\User;
+use App\Services\Compartido\DisenoExportaciones;
 use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Taller\ConfiguracionTaller;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -48,6 +49,48 @@ class EncabezadoExportacionTest extends TestCase
             ->assertSee('las exportaciones de Usuarios y Auditoría del sistema.')
             ->assertDontSee('Preferencias de reportes');
         $this->get(route('administracion.configuracion'))->assertForbidden();
+    }
+
+    public function test_el_diseno_conserva_el_borrador_hasta_guardar_o_descartar(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $diseno = app(DisenoExportaciones::class);
+        $inicial = $diseno->leer();
+        $editor = Livewire::test(Editor::class)
+            ->assertSee('Diseño de exportaciones')
+            ->assertSeeInOrder(['Encabezado', 'Títulos', 'Pie de página', 'Tablas', 'Firmas', 'Página'])
+            ->assertSee('Documento de ejemplo')
+            ->call('restablecer')->assertSet('restaurando', false)
+            ->set('texto', "Departamento\n\nMunicipalidad")
+            ->set('encabezado.distribucion', 'derecha')
+            ->set('encabezado.mostrarLogo', false)
+            ->set('encabezado.tamanoLogo', 90)
+            ->set('encabezado.color', '#184285')
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('diseno-sincronizado');
+        $guardado = $diseno->leer();
+        $this->assertSame(['Departamento', '', 'Municipalidad'], $guardado['encabezado']['lineas']);
+        $this->assertSame('derecha', $guardado['encabezado']['distribucion']);
+        $this->assertFalse($guardado['encabezado']['mostrarLogo']);
+        $editor->call('restablecer')->assertSet('encabezado.mostrarLogo', true);
+        $this->assertSame($guardado, $diseno->leer());
+        $editor->call('descartar')->assertSet('encabezado.tamanoLogo', 90)
+            ->assertSet('texto', "Departamento\n\nMunicipalidad")
+            ->set('encabezado.tamanoLogo', 161)->call('guardar')->assertHasErrors('diseno.encabezado.tamanoLogo');
+        $this->assertSame($guardado, $diseno->leer());
+        $editor->call('restablecer')->call('guardar')->assertHasNoErrors();
+        $this->assertSame($inicial, $diseno->leer());
+    }
+
+    public function test_quitar_el_logo_solo_lo_elimina_al_guardar(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $configuracion = app(EncabezadoExportacion::class);
+        $configuracion->guardar(['Prueba'], UploadedFile::fake()->image('logo.jpg', 40, 80));
+        $editor = Livewire::test(Editor::class)->call('quitarLogo')->assertSet('eliminarLogo', true);
+        $this->assertTrue($configuracion->leer()['personalizado']);
+        $editor->call('descartar')->assertSet('eliminarLogo', false)
+            ->call('quitarLogo')->call('guardar')->assertHasNoErrors();
+        $this->assertFalse($configuracion->leer()['personalizado']);
     }
 
     public function test_saving_text_and_logo_updates_inventory_exports_and_rejects_invalid_images(): void
