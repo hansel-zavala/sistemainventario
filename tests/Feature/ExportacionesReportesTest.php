@@ -47,13 +47,22 @@ class ExportacionesReportesTest extends TestCase
         return $usuario;
     }
 
+    /** @param list<string> $lineas */
+    private function configurarEncabezado(array $lineas, ?UploadedFile $logo = null): void
+    {
+        $usuario = auth()->user();
+        $this->actingAs(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create());
+        app(EncabezadoExportacion::class)->guardar($lineas, $logo);
+        $this->actingAs($usuario);
+    }
+
     public function test_genera_pdf_real_con_firmas_y_resumen_sin_conservar_original(): void
     {
         $this->iniciarSesion();
         Storage::fake('local');
         Equipo::factory()->create();
         $logo = UploadedFile::fake()->image('logo-reportes.png', 80, 100);
-        app(EncabezadoExportacion::class)->guardar(['Unidad Municipal de Reportes', 'Extensión 42'], $logo);
+        $this->configurarEncabezado(['Unidad Municipal de Reportes', 'Extensión 42'], $logo);
         $ruta = route('reportes.exportar', ['inventario.equipos', 'pdf']);
         $opciones = ['resumen' => true, 'grafico' => true, 'grupo' => 'estado', 'firmas' => true];
         $this->get($ruta.'?'.http_build_query(['opciones' => $opciones]))->assertOk()
@@ -80,7 +89,7 @@ class ExportacionesReportesTest extends TestCase
         config(['reportes.conservar_archivos' => true]);
         Equipo::factory()->create();
         $logo = UploadedFile::fake()->image('logo-reportes.png', 80, 100);
-        app(EncabezadoExportacion::class)->guardar(['Unidad Municipal de Reportes', 'Extensión 42'], $logo);
+        $this->configurarEncabezado(['Unidad Municipal de Reportes', 'Extensión 42'], $logo);
 
         $this->post(route('reportes.exportar', ['inventario.equipos', 'excel']), [
             'opciones' => ['resumen' => true, 'detalle' => false, 'grupo' => 'estado'],
@@ -105,7 +114,7 @@ class ExportacionesReportesTest extends TestCase
         $this->iniciarSesion();
         Storage::fake('local');
         config(['reportes.conservar_archivos' => true]);
-        app(EncabezadoExportacion::class)->guardar(['Encabezado general de reportes'], null);
+        $this->configurarEncabezado(['Encabezado general de reportes']);
         $taller = app(ConfiguracionTaller::class);
         $logo = UploadedFile::fake()->image('logo-taller.png', 60, 40);
         $ruta = fn (string $formato): string => route('reportes.exportar', ['taller.servicios', $formato]);
@@ -221,7 +230,7 @@ class ExportacionesReportesTest extends TestCase
             ->assertSee('Descargar original')->assertSee('Activo')->call('cerrarDetalle')->set('estado', 'fallido')->assertSee('No se encontraron generaciones.');
         $this->get(route('reportes.generar', ['inventario.equipos', 'repetir' => $registro->id]))->assertOk()->assertSee('parámetros recuperados');
         $url = route('reportes.original', $registro->id);
-        app(EncabezadoExportacion::class)->guardar(['Encabezado actualizado'], null);
+        $this->configurarEncabezado(['Encabezado actualizado']);
         $this->assertSame($contenido, $this->get($url)->assertDownload()->streamedContent());
         $this->assertDatabaseCount('report_histories', 1);
         $this->assertSame(1, Auditoria::where('accion', 'reporte_descargado')->count());

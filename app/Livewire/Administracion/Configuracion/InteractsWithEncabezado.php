@@ -51,7 +51,7 @@ trait InteractsWithEncabezado
     {
         return [
             'texto' => ['string', 'max:1200'],
-            'logo' => ['nullable', 'image', 'mimetypes:image/png,image/jpeg', 'max:512', 'dimensions:max_width=1200,max_height=1200'],
+            'logo' => Configuracion::REGLAS_LOGO,
         ];
     }
 

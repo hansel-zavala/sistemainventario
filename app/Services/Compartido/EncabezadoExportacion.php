@@ -19,6 +19,10 @@ final class EncabezadoExportacion
 
     public const MAX_LINEAS = 8;
 
+    public const REGLAS_LOGO = ['nullable', 'image', 'mimetypes:image/png,image/jpeg', 'max:512', 'dimensions:max_width=1200,max_height=1200'];
+
+    public function __construct(private readonly DisenoExportaciones $diseno) {}
+
     /** @return array{lineas: list<string>, logo: string, mime: string} */
     public function leer(): array
     {
@@ -34,13 +38,7 @@ final class EncabezadoExportacion
     /** @param list<string> $lineas */
     public function guardar(array $lineas, ?UploadedFile $logo): void
     {
-        $datos = ['lineas' => json_encode($lineas, JSON_THROW_ON_ERROR), 'updated_at' => now()];
-        if ($logo !== null) {
-            $datos['logo'] = base64_encode($logo->get());
-            $datos['logo_mime'] = $logo->getMimeType();
-        }
-
-        DB::table(self::TABLA)->where('id', 1)->update($datos);
+        $this->diseno->guardarEncabezado($lineas, $logo);
     }
 
     /** @param array{logo: string, mime: string} $encabezado */

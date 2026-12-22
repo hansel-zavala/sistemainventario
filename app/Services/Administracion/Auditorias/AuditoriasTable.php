@@ -30,6 +30,7 @@ class AuditoriasTable
     public const COLUMNS = ['fecha' => 'Fecha', 'responsable' => 'Responsable', 'modulo' => 'Módulo', 'registro' => 'Registro', 'accion' => 'Acción'];
 
     public const MODULOS = [
+        'diseno_exportaciones' => 'Diseño de exportaciones',
         'respaldos' => 'Respaldos y recuperación',
         ReportHistory::class => 'Reportes',
         'autenticacion' => 'Autenticación',
@@ -60,6 +61,10 @@ class AuditoriasTable
     ];
 
     public const ACCIONES = [
+        'restablecer_diseno' => 'Restablecimiento del diseño',
+        'cargar_logo' => 'Carga del logo',
+        'reemplazar_logo' => 'Reemplazo del logo',
+        'eliminar_logo' => 'Eliminación del logo',
         'configurar_respaldos' => 'Configuración de respaldos',
         'generar_respaldo' => 'Generación de respaldo',
         'verificar_respaldo' => 'Verificación de respaldo',
