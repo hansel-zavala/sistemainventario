@@ -14,10 +14,16 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final readonly class ReporteMovimiento extends Reporte implements ReporteExportable
 {
-    /** @return list<self> */
-    public static function catalogo(User $usuario): array
+    /** @return array<string, string> */
+    public static function titulos(): array
     {
-        $definiciones = [
+        return self::titulosPorClave(self::definiciones(), 'movimientos.');
+    }
+
+    /** @return array<string, array{0: string, ...}> */
+    private static function definiciones(): array
+    {
+        return [
             'entradas' => ['Entradas de inventario', 'Consulta los artículos ingresados y sus saldos antes y después de la entrada.', 'entry', 'movimientos.entradas', [
                 ...EntradasTable::COLUMNS, 'unidad' => 'Unidad actual',
             ]],
@@ -44,6 +50,12 @@ final readonly class ReporteMovimiento extends Reporte implements ReporteExporta
             ]],
         ];
 
+    }
+
+    /** @return list<self> */
+    public static function catalogo(User $usuario): array
+    {
+        $definiciones = self::definiciones();
         $reportes = [];
         foreach ($definiciones as $clave => [$nombre, $descripcion, $icono, $origen, $columnas]) {
             $formatos = $usuario->can($origen.'.exportar')

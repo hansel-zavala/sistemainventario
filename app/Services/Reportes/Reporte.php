@@ -13,6 +13,20 @@ use Illuminate\Validation\Rule;
 abstract readonly class Reporte
 {
     /**
+     * @param  array<string, array{0: string, ...}>  $definiciones
+     * @return array<string, string>
+     */
+    protected static function titulosPorClave(array $definiciones, string $prefijo = ''): array
+    {
+        $titulos = [];
+        foreach ($definiciones as $clave => [$nombre]) {
+            $titulos[$prefijo.$clave] = $nombre;
+        }
+
+        return $titulos;
+    }
+
+    /**
      * @param  non-empty-list<string>  $permisosOrigen
      * @param  array<string, string>  $columnas
      * @param  list<string>  $palabrasClave

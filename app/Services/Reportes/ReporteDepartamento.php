@@ -19,10 +19,16 @@ use stdClass;
 
 final readonly class ReporteDepartamento extends Reporte implements ReporteExportable
 {
-    /** @return list<self> */
-    public static function catalogo(User $usuario): array
+    /** @return array<string, string> */
+    public static function titulos(): array
     {
-        $definiciones = [
+        return self::titulosPorClave(self::definiciones(), 'departamentos.');
+    }
+
+    /** @return array<string, array{0: string, ...}> */
+    private static function definiciones(): array
+    {
+        return [
             'equipos' => ['Equipos por departamento', 'Consulta cantidades por tipo y disponibilidad. La procedencia registrada puede diferir de la ubicación física.', 'inventario.equipos', [
                 'departamento' => 'Procedencia', 'tipo' => 'Tipo de equipo', 'cantidad' => 'Equipos', 'disponibles' => 'Disponibles', 'reservados' => 'Reservados', 'prestados' => 'Prestados', 'inactivos' => 'Inactivos']],
             'insumos' => ['Consumo de insumos por departamento', 'Consulta las entregas con destino registrado por artículo y unidad de medida.', 'movimientos.salidas', [
@@ -33,6 +39,12 @@ final readonly class ReporteDepartamento extends Reporte implements ReporteExpor
             'tinta' => ['Consumo de tinta por departamento', 'Agrupa las recargas según la procedencia actual de la impresora. El consumo se expresa en botellas equivalentes.', 'inventario.recargas', [
                 'departamento' => 'Procedencia actual', 'tinta' => 'Referencia de tinta', 'color' => 'Color', 'recargas' => 'Recargas', 'botellas' => 'Botellas consumidas']],
         ];
+    }
+
+    /** @return list<self> */
+    public static function catalogo(User $usuario): array
+    {
+        $definiciones = self::definiciones();
         $reportes = [];
         foreach ($definiciones as $clave => [$nombre,$descripcion,$origen,$columnas]) {
             $reportes[] = new self('departamentos.'.$clave, $nombre, $descripcion, 'departamentos', 'building', [$origen.'.ver'], $columnas,

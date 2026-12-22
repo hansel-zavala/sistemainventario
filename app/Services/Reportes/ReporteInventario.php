@@ -27,10 +27,16 @@ final readonly class ReporteInventario extends Reporte implements ReporteExporta
         'tintas' => 'Tinta',
     ];
 
-    /** @return list<self> */
-    public static function catalogo(User $usuario): array
+    /** @return array<string, string> */
+    public static function titulos(): array
     {
-        $definiciones = [
+        return self::titulosPorClave(self::definiciones(), 'inventario.');
+    }
+
+    /** @return array<string, array{0: string, ...}> */
+    private static function definiciones(): array
+    {
+        return [
             'equipos' => ['Equipos tecnológicos', 'Consulta la identificación, procedencia y disponibilidad de cada equipo.', 'monitor', ['equipos'], [
                 'codigo' => 'N.º de inventario', 'categoria' => 'Categoría', 'tipo' => 'Tipo de equipo', 'marca' => 'Marca',
                 'modelo' => 'Modelo', 'serie' => 'Serie', 'departamento' => 'Procedencia', 'disponibilidad' => 'Disponibilidad', 'estado' => 'Estado',
@@ -58,6 +64,12 @@ final readonly class ReporteInventario extends Reporte implements ReporteExporta
             ], ['bajas', 'equipos', 'herramientas', 'insumos', 'tinta']],
         ];
 
+    }
+
+    /** @return list<self> */
+    public static function catalogo(User $usuario): array
+    {
+        $definiciones = self::definiciones();
         $reportes = [];
         foreach ($definiciones as $clave => [$nombre, $descripcion, $icono, $tipos, $columnas, $palabras]) {
             $origenes = array_map(static fn (string $tipo): string => 'inventario.'.$tipo,

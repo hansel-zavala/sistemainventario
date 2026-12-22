@@ -11,8 +11,14 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final readonly class ReporteTaller extends Reporte implements ReporteExportable
 {
-    /** @return list<self> */
-    public static function catalogo(User $usuario): array
+    /** @return array<string, string> */
+    public static function titulos(): array
+    {
+        return self::titulosPorClave(self::definiciones());
+    }
+
+    /** @return array<string, array{0: string, ...}> */
+    private static function definiciones(): array
     {
         $equipo = ['tipo' => 'Tipo de equipo', 'marca' => 'Marca', 'modelo' => 'Modelo', 'inventario' => 'N.º de inventario'];
         $ingreso = ['folio' => 'Ingreso', 'fecha' => 'Fecha de ingreso', 'departamento' => 'Procedencia', 'entregado_por' => 'Entregado por', 'tecnico' => 'Técnico receptor',
@@ -20,7 +26,8 @@ final readonly class ReporteTaller extends Reporte implements ReporteExportable
         $detalle = ['departamento' => 'Departamento', 'tecnico' => 'Técnico', 'fecha' => 'Inicio', 'folio' => 'Ingreso', 'servicio' => 'Servicio',
             'entrega' => 'Entrega', 'diagnostico' => 'Diagnóstico', 'fecha_diagnostico' => 'Fecha de diagnóstico', ...$equipo, 'falla' => 'Falla reportada', 'trabajo' => 'Trabajo realizado', 'resultado' => 'Diagnóstico realizado'];
         $todos = ['taller.ingresos', 'taller.servicio', 'taller.diagnostico'];
-        $definiciones = [
+
+        return [
             'taller.ingresos' => ['Ingresos de taller', 'Distingue la firma del ingreso de la etapa de atención técnica.', ['taller.ingresos'], $ingreso],
             'taller.servicios' => ['Hojas de servicio', 'Consulta las hojas por fecha de entrega, con o sin ingreso vinculado.', ['taller.servicio'], [
                 'servicio' => 'Servicio', 'folio' => 'Ingreso', 'departamento' => 'Departamento', 'usuario' => 'Solicitante', ...$equipo,
@@ -35,6 +42,12 @@ final readonly class ReporteTaller extends Reporte implements ReporteExportable
                 'cantidad' => 'Casos del departamento', ...$detalle]],
         ];
 
+    }
+
+    /** @return list<self> */
+    public static function catalogo(User $usuario): array
+    {
+        $definiciones = self::definiciones();
         $reportes = [];
         foreach ($definiciones as $clave => [$nombre,$descripcion,$origenes,$columnas]) {
             $categoria = explode('.', $clave)[0];

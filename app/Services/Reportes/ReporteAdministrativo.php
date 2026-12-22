@@ -35,15 +35,19 @@ final readonly class ReporteAdministrativo extends Reporte implements ReporteExp
         'unidad_medida_id' => 'ID de unidad',
     ];
 
-    /** @return list<self> */
-    public static function catalogo(User $usuario): array
+    /** @return array<string, string> */
+    public static function titulos(): array
     {
-        if (! $usuario->puedeAdministrarSistema()) {
-            return [];
-        }
+        return self::titulosPorClave(self::definiciones(), 'administrativos.');
+    }
 
-        $cambios = $usuario->can('auditoria.detalle') ? ['antes' => 'Valores anteriores', 'despues' => 'Valores nuevos'] : [];
-        $definiciones = [
+    /**
+     * @param  array<string, string>  $cambios
+     * @return array<string, array{0: string, ...}>
+     */
+    private static function definiciones(array $cambios = []): array
+    {
+        return [
             'auditoria' => ['Auditoría del sistema', 'Consulta las acciones registradas y los cambios que puedes ver.', 'shield', 'auditoria', [
                 ...AuditoriasTable::COLUMNS, ...$cambios,
             ]],
@@ -58,6 +62,17 @@ final readonly class ReporteAdministrativo extends Reporte implements ReporteExp
             ]],
         ];
 
+    }
+
+    /** @return list<self> */
+    public static function catalogo(User $usuario): array
+    {
+        if (! $usuario->puedeAdministrarSistema()) {
+            return [];
+        }
+
+        $cambios = $usuario->can('auditoria.detalle') ? ['antes' => 'Valores anteriores', 'despues' => 'Valores nuevos'] : [];
+        $definiciones = self::definiciones($cambios);
         $reportes = [];
         foreach ($definiciones as $clave => [$nombre, $descripcion, $icono, $origen, $columnas]) {
             $permisos = $origen === 'auditoria' ? ['reportes.auditoria', 'auditoria.ver'] : ['usuarios.ver'];
