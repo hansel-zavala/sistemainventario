@@ -1,7 +1,8 @@
 export function exportDesign() {
     return {
         tab: 'encabezado',
-        documentId: 'inventario.equipos.exportar',
+        documentId: 'inventario:equipos:exportar',
+        originals: {},
         initial: '',
         savedLogo: '',
         preview: '',
@@ -18,7 +19,23 @@ export function exportDesign() {
         },
 
         snapshot() {
-            return JSON.stringify([this.$wire.texto, this.$wire.encabezado]);
+            const titles = Object.values(this.$wire.personalizados).map(title => title.trim());
+            return JSON.stringify([this.$wire.texto, this.$wire.encabezado, this.$wire.titulos, titles, this.$wire.pie]);
+        },
+
+        previewDocument(id) {
+            this.documentId = id;
+            this.$refs.sheet.focus({ preventScroll: true });
+            this.$refs.sheet.scrollIntoView({ block: 'nearest' });
+        },
+
+        textStyle(options) {
+            return {
+                textAlign: { izquierda: 'left', centro: 'center', derecha: 'right' }[options.alineacion],
+                color: options.color,
+                fontSize: options.tamano / 5 + 'cqw',
+                fontWeight: options.negrita ? 'bold' : 'normal',
+            };
         },
 
         get pending() {
@@ -43,7 +60,9 @@ export function exportDesign() {
         },
 
         get canSave() {
-            return this.pending && !this.uploading && !this.textError && !this.fileError;
+            return this.pending && !this.uploading && !this.textError && !this.fileError
+                && this.$wire.pie.texto.length <= 960
+                && Object.values(this.$wire.personalizados).every(title => title.length <= 120);
         },
 
         clearFile() {

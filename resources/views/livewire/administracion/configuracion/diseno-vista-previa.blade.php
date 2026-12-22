@@ -1,4 +1,5 @@
 @php
+    $generado = now();
     [$ancho, $alto] = match ($pagina['papel']) {
         'a4' => [210, 297], 'oficio' => [215.9, 330.2], 'legal' => [215.9, 355.6], default => [215.9, 279.4],
     };
@@ -13,16 +14,17 @@
         <span class="ml-auto text-xs font-normal text-muted">{{ ucfirst($pagina['papel']) }} · {{ $pagina['orientacion'] }}</span>
     </figcaption>
     <label for="ejemplo" class="text-xs font-semibold">Documento de ejemplo</label>
-    <select id="ejemplo" x-model="documentId" x-ref="documents" class="mt-1 mb-4 min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink">
+    <select id="ejemplo" x-model="documentId" x-init="originals = Object.fromEntries(Array.from($el.options, option => [option.value, option.text]))"
+        class="mt-1 mb-4 min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink">
         @foreach ($documentos as $grupo => $lista)
             <optgroup label="{{ $grupo }}">
                 @foreach ($lista as $clave => $documento)
-                    <option value="{{ $clave }}" data-title="{{ $opciones['titulos']['personalizados'][$clave] ?? $documento['titulo'] }}">{{ $documento['titulo'] }}</option>
+                    <option value="{{ $clave }}">{{ $documento['titulo'] }}</option>
                 @endforeach
             </optgroup>
         @endforeach
     </select>
-    <div class="max-h-[65vh] overflow-auto p-1" tabindex="0" aria-label="Hoja de ejemplo">
+    <div class="max-h-[65vh] overflow-auto p-1" x-ref="sheet" tabindex="0" aria-label="Hoja de ejemplo">
         <div class="@container mx-auto min-w-72 bg-white text-[#243746] shadow-md" style="color-scheme:light">
             <div class="flex flex-col wrap-anywhere" style="aspect-ratio: {{ $ancho }} / {{ $alto }}; padding: {{ $margenes }}; font-size: 2.25cqw">
                 <div class="flex items-center gap-[2cqw] pb-[1.8cqw]"
@@ -37,7 +39,8 @@
                         </template>
                     </div>
                 </div>
-                <h3 class="my-[3cqw] text-center text-[3.3cqw] font-bold" x-text="documentId && $refs.documents.selectedOptions[0]?.dataset.title"></h3>
+                <h3 class="my-[3cqw] leading-tight" :style="textStyle($wire.titulos)"
+                    x-text="$wire.personalizados[documentId]?.trim() || originals[documentId]"></h3>
                 <table class="w-full table-fixed text-left">
                     <thead class="bg-[#243746] text-white">
                         <tr><th class="w-1/5 p-[1.4cqw]">Código</th><th class="p-[1.4cqw]">Descripción</th><th class="w-1/3 p-[1.4cqw]">Departamento</th></tr>
@@ -52,6 +55,14 @@
                         @endforeach
                     </tbody>
                 </table>
+                <div class="mt-auto pt-[3cqw]" x-show="$wire.pie.mostrar" x-cloak>
+                    <div class="space-y-[0.8cqw] pt-[1.5cqw] leading-snug" :style="textStyle($wire.pie)" :class="{ 'border-t border-current': $wire.pie.mostrarLinea }">
+                        <p class="whitespace-pre-wrap" x-show="$wire.pie.texto.trim()" x-text="$wire.pie.texto"></p>
+                        <p x-show="$wire.pie.filtros">Filtros: Departamento · Informática</p>
+                        <p x-text="[$wire.pie.fecha && '{{ $generado->format('d/m/Y') }}', $wire.pie.hora && '{{ $generado->format('H:i') }}',
+                            $wire.pie.usuario && 'Generado por Usuario de ejemplo', $wire.pie.numeracion && 'Página 1 de 1'].filter(Boolean).join(' · ')"></p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

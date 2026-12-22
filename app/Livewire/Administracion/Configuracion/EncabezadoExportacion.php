@@ -22,40 +22,65 @@ class EncabezadoExportacion extends Component
     /** @var array<string, mixed> */
     public array $encabezado = [];
 
+    /** @var array{tamano: int, alineacion: string, negrita: bool, color: string} */
+    public array $titulos = [];
+
+    /** @var array<string, string> */
+    public array $personalizados = [];
+
+    /** @var array<string, bool|string|int> */
+    public array $pie = [];
+
+    /** @var array<string, array{grupo: string, titulo: string, formatos: list<string>, firmasPropias: bool, id: string}> */
+    protected array $documentos = [];
+
     public bool $eliminarLogo = false;
 
     #[Locked]
     public bool $restaurando = false;
 
-    public function boot(): void
+    public function boot(CatalogoExportaciones $catalogo): void
     {
         Gate::authorize(Configuracion::PERMISO);
+
+        // Livewire interpreta los puntos de los identificadores como rutas anidadas.
+        foreach ($catalogo->todas() as $id => $documento) {
+            $this->documentos[str_replace('.', ':', $id)] = ['id' => $id, ...$documento];
+        }
     }
 
     public function mount(DisenoExportaciones $diseno): void
     {
-        $this->cargar($diseno->leer()['encabezado']);
+        $this->cargar($diseno->leer());
     }
 
-    /** @param array<string, mixed> $encabezado */
-    private function cargar(array $encabezado): void
+    /** @param array<string, array<string, mixed>> $datos */
+    private function cargar(array $datos): void
     {
+        $encabezado = $datos['encabezado'];
         $this->texto = implode("\n", $encabezado['lineas']);
         unset($encabezado['lineas']);
         $this->encabezado = $encabezado;
+        $this->pie = $datos['pie'];
+        $this->titulos = $datos['titulos'];
+        unset($this->titulos['personalizados']);
+        $this->personalizados = [];
+        foreach ($this->documentos as $campo => $documento) {
+            $this->personalizados[$campo] = $datos['titulos']['personalizados'][$documento['id']] ?? '';
+        }
         $this->reset('logo', 'eliminarLogo', 'restaurando');
         $this->resetValidation();
     }
 
     public function descartar(DisenoExportaciones $diseno): void
     {
-        $this->cargar($diseno->leer()['encabezado']);
+        $this->cargar($diseno->leer());
         $this->dispatch('diseno-sincronizado');
     }
 
     public function restablecer(DisenoExportaciones $diseno, Configuracion $configuracion): void
     {
-        $this->cargar(OpcionesDisenoExportaciones::INICIALES['encabezado']);
+        $this->cargar(OpcionesDisenoExportaciones::INICIALES);
         $this->eliminarLogo = $configuracion->leer()['personalizado'];
         $this->restaurando = $this->eliminarLogo || $diseno->leer() !== OpcionesDisenoExportaciones::INICIALES;
         $this->dispatch('diseno-restablecido');
@@ -82,6 +107,15 @@ class EncabezadoExportacion extends Component
 
         $datos = $this->restaurando ? OpcionesDisenoExportaciones::INICIALES : $diseno->leer();
         $datos['encabezado'] = ['lineas' => $lineas] + $this->encabezado;
+        $datos['pie'] = $this->pie;
+        $datos['titulos'] = ['personalizados' => []] + $this->titulos;
+        foreach ($this->documentos as $campo => $documento) {
+            $titulo = $this->personalizados[$campo] ?? '';
+            if (! is_string($titulo) || trim($titulo) !== '') {
+                $datos['titulos']['personalizados'][$documento['id']] = $titulo;
+            }
+        }
+
         if ($this->restaurando && $datos === OpcionesDisenoExportaciones::INICIALES && ! $this->logo) {
             $diseno->restablecer();
         } else {
@@ -92,7 +126,7 @@ class EncabezadoExportacion extends Component
         $this->dispatch('toast', type: 'success', title: 'Cambios guardados', message: 'La configuración del diseño de exportaciones se ha guardado correctamente.');
     }
 
-    public function render(Configuracion $configuracion, CatalogoExportaciones $catalogo, DisenoExportaciones $diseno): View
+    public function render(Configuracion $configuracion, DisenoExportaciones $diseno): View
     {
         $guardado = $configuracion->leer();
         $opciones = $this->restaurando ? OpcionesDisenoExportaciones::INICIALES : $diseno->leer();
@@ -100,7 +134,7 @@ class EncabezadoExportacion extends Component
         return view('livewire.administracion.configuracion.encabezado-exportacion', [
             'imagen' => Configuracion::imagen($guardado),
             'personalizado' => $guardado['personalizado'],
-            'documentos' => collect($catalogo->todas())->groupBy('grupo', preserveKeys: true),
+            'documentos' => collect($this->documentos)->groupBy('grupo', preserveKeys: true),
             'opciones' => $opciones,
         ]);
     }

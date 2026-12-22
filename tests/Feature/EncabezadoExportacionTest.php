@@ -81,6 +81,54 @@ class EncabezadoExportacionTest extends TestCase
         $this->assertSame($inicial, $diseno->leer());
     }
 
+    public function test_distingue_titulos_del_listado_y_reporte_y_conserva_el_pie_al_ocultarlo(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $servicio = app(DisenoExportaciones::class);
+        $inicial = $servicio->leer();
+        $editor = Livewire::test(Editor::class)
+            ->assertSee('Estilo de todos los títulos')
+            ->assertSee('Mostrar pie de página')
+            ->set('personalizados.inventario:equipos:exportar', 'Listado de activos')
+            ->set('personalizados.reportes:inventario:equipos', ' Informe de activos ')
+            ->set('titulos.alineacion', 'derecha')->set('titulos.negrita', false)
+            ->set('titulos.tamano', 24)->set('titulos.color', '#427132')
+            ->set('pie.mostrar', true)->set('pie.texto', "Municipalidad\nInformática")
+            ->set('pie.numeracion', true)->set('pie.fecha', true)->set('pie.hora', true)
+            ->set('pie.usuario', true)->set('pie.filtros', true)->set('pie.mostrarLinea', true);
+        $this->assertSame($inicial, $servicio->leer());
+        $editor->call('guardar')->assertHasNoErrors();
+        $guardado = $servicio->leer();
+        $this->assertSame('Listado de activos', $guardado['titulos']['personalizados']['inventario.equipos.exportar']);
+        $this->assertSame('Informe de activos', $guardado['titulos']['personalizados']['reportes.inventario.equipos']);
+        $this->assertSame($inicial['encabezado'], $guardado['encabezado']);
+        $this->assertTrue($guardado['pie']['numeracion']);
+
+        Livewire::test(Editor::class)
+            ->assertSet('titulos.negrita', false)->assertSet('titulos.tamano', 24)
+            ->assertSet('pie.texto', "Municipalidad\nInformática")
+            ->call('restablecer')->assertSet('pie.mostrar', false)->assertSet('personalizados.inventario:equipos:exportar', '')
+            ->call('descartar')->assertSet('pie.mostrar', true)->assertSet('personalizados.inventario:equipos:exportar', 'Listado de activos')
+            ->set('personalizados.inventario:equipos:exportar', '   ')->set('pie.mostrar', false)
+            ->call('guardar')->assertHasNoErrors();
+        $actual = $servicio->leer();
+        $this->assertSame(['reportes.inventario.equipos' => 'Informe de activos'], $actual['titulos']['personalizados']);
+        $this->assertSame([...$guardado['pie'], 'mostrar' => false], $actual['pie']);
+    }
+
+    public function test_un_titulo_o_pie_invalido_impide_el_guardado_completo(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $servicio = app(DisenoExportaciones::class);
+        $inicial = $servicio->leer();
+        Livewire::test(Editor::class)
+            ->set('texto', 'Pendiente')->set('personalizados.taller:servicio:imprimir', str_repeat('a', 121))
+            ->call('guardar')->assertHasErrors('diseno.titulos.personalizados.taller.servicio.imprimir')
+            ->set('personalizados.taller:servicio:imprimir', 'Hoja de servicio técnico')
+            ->set('pie.texto', str_repeat('a', 961))->call('guardar')->assertHasErrors('diseno.pie.texto');
+        $this->assertSame($inicial, $servicio->leer());
+    }
+
     public function test_quitar_el_logo_solo_lo_elimina_al_guardar(): void
     {
         $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));

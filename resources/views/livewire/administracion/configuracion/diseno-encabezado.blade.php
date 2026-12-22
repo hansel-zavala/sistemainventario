@@ -70,11 +70,7 @@
                     @endforeach
                 @endif
                 @if ($id !== 'distribucion')
-                    <label class="flex min-h-11 cursor-pointer items-center justify-between gap-2">
-                        {{ $apartado[3] }}
-                        <input role="switch" type="checkbox" x-model="$wire.encabezado.{{ $apartado[2] }}"
-                            class="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-muted p-1 before:block before:size-4 before:rounded-full before:bg-white checked:bg-accent checked:before:translate-x-5">
-                    </label>
+                    @include('livewire.administracion.configuracion.diseno-interruptor', ['campo' => 'encabezado.'.$apartado[2], 'etiqueta' => $apartado[3]])
                     <label class="grid gap-1">
                         <span class="flex justify-between gap-2">{{ $apartado[5] }} <span class="font-semibold tabular-nums" x-text="$wire.encabezado.{{ $apartado[4] }} + ' px'"></span></span>
                         <input type="range" min="{{ $apartado[6] }}" max="{{ $apartado[7] }}" class="h-8 w-full accent-accent"

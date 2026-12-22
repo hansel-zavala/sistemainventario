@@ -2,8 +2,6 @@
     $pestanas = ['encabezado' => 'Encabezado', 'titulos' => 'Títulos', 'pie' => 'Pie de página', 'tablas' => 'Tablas', 'firmas' => 'Firmas', 'pagina' => 'Página'];
     $pagina = $opciones['pagina'];
     $resumen = [
-        'titulos' => ['Títulos personalizados', count($opciones['titulos']['personalizados']).' de '.$documentos->sum(fn ($grupo) => $grupo->count())],
-        'pie' => ['Pie de página', $opciones['pie']['mostrar'] ? 'Visible' : 'Oculto'],
         'tablas' => ['Plantilla de tabla', ucfirst(str_replace('-', ' ', $opciones['tablas']['plantilla']))],
         'firmas' => ['Firmas manuales', $opciones['firmas']['activas'] ? 'Activadas' : 'Desactivadas'],
         'pagina' => ['Formato de página', ucfirst($pagina['papel']).' · '.$pagina['orientacion']],
@@ -11,7 +9,7 @@
 @endphp
 <div class="appearance-settings flex w-full flex-col gap-4 text-ink sm:gap-6" x-data="exportDesign"
     x-on:diseno-sincronizado="$nextTick(() => sync())"
-    x-on:diseno-restablecido="clearFile(); tab = 'encabezado'"
+    x-on:diseno-restablecido="clearFile()"
     x-on:logo-retirado="clearFile()"
     x-on:beforeunload.window="if (pending) { $event.preventDefault(); $event.returnValue = true }">
     <x-page-header section="Configuración" title="Diseño de exportaciones" icon="printer"
@@ -36,6 +34,12 @@
                 <div class="min-w-0">
                     <section role="tabpanel" id="panel-encabezado" aria-labelledby="tab-encabezado" x-show="tab === 'encabezado'">
                         @include('livewire.administracion.configuracion.diseno-encabezado')
+                    </section>
+                    <section role="tabpanel" id="panel-titulos" aria-labelledby="tab-titulos" x-cloak x-show="tab === 'titulos'">
+                        @include('livewire.administracion.configuracion.diseno-titulos')
+                    </section>
+                    <section role="tabpanel" id="panel-pie" aria-labelledby="tab-pie" x-cloak x-show="tab === 'pie'">
+                        @include('livewire.administracion.configuracion.diseno-pie')
                     </section>
                     @foreach ($resumen as $id => [$etiqueta, $valor])
                         <section x-cloak x-show="tab === '{{ $id }}'" role="tabpanel" id="panel-{{ $id }}" aria-labelledby="tab-{{ $id }}" tabindex="0"
