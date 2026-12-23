@@ -31,6 +31,7 @@ class AuditoriasTable
 
     public const MODULOS = [
         'diseno_exportaciones' => 'Diseño de exportaciones',
+        'titulos_taller' => 'Títulos de Taller',
         'respaldos' => 'Respaldos y recuperación',
         ReportHistory::class => 'Reportes',
         'autenticacion' => 'Autenticación',
@@ -62,6 +63,7 @@ class AuditoriasTable
 
     public const ACCIONES = [
         'restablecer_diseno' => 'Restablecimiento del diseño',
+        'restablecer_titulos' => 'Restablecimiento de títulos',
         'cargar_logo' => 'Carga del logo',
         'reemplazar_logo' => 'Reemplazo del logo',
         'eliminar_logo' => 'Eliminación del logo',
