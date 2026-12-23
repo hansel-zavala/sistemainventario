@@ -7,8 +7,10 @@ use App\Models\DiagnosticoTaller;
 use App\Models\IngresoTaller;
 use App\Models\PaseSalida;
 use App\Models\User;
+use App\Services\Compartido\CatalogoExportaciones;
 use App\Services\Compartido\DisenoExportaciones;
 use App\Services\Compartido\EncabezadoExportacion;
+use App\Services\Compartido\OpcionesDisenoExportaciones;
 use App\Services\Taller\ConfiguracionTaller;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -114,6 +116,26 @@ class EncabezadoExportacionTest extends TestCase
         $actual = $servicio->leer();
         $this->assertSame(['reportes.inventario.equipos' => 'Informe de activos'], $actual['titulos']['personalizados']);
         $this->assertSame([...$guardado['pie'], 'mostrar' => false], $actual['pie']);
+    }
+
+    public function test_persisten_todos_los_titulos_editables_y_cada_plantilla_al_reabrir_el_editor(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $titulos = [];
+        foreach (app(CatalogoExportaciones::class)->todas() as $id => $documento) {
+            if ($documento['grupo'] === 'Taller' || str_starts_with($id, 'reportes.taller.')) {
+                continue;
+            }
+
+            $titulos[str_replace('.', ':', $id)] = $id.str_repeat('á', 120 - strlen($id));
+        }
+
+        $editor = Livewire::test(Editor::class)->set('personalizados', $titulos);
+        foreach (array_keys(OpcionesDisenoExportaciones::PLANTILLAS) as $plantilla) {
+            $editor->set('plantilla', $plantilla)->call('guardar')->assertHasNoErrors();
+            $editor = Livewire::test(Editor::class)->assertSet('plantilla', $plantilla)
+                ->assertSet('personalizados', $titulos);
+        }
     }
 
     public function test_excluye_titulos_de_taller_sin_quitar_sus_listados_de_firmas_y_vista_previa(): void

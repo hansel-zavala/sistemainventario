@@ -41,7 +41,7 @@
         </header>
 
         <h1>{{ $diseno['titulo'] }}</h1>
-        <p><strong>{{ $diseno['titulo'] }} N.º {{ $servicio->folio() }}</strong></p>
+        <p><strong>Hoja de servicio N.º {{ $servicio->folio() }}</strong></p>
         <p>El {{ $diagnostico->fecha->locale('es')->isoFormat('dddd D [de] MMMM [del año] YYYY') }} se realizó, en las oficinas del Departamento de Informática, la revisión de un equipo asignado al departamento de {{ $diagnostico->departamento }}.</p>
 
         <p><strong>Descripción del equipo:</strong>

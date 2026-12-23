@@ -179,6 +179,7 @@ class DiagnosticoTallerTest extends TestCase
         $nuevoTecnico->update(['name' => 'Ana renombrada']);
 
         $this->get(route('taller.diagnostico.imprimir', $servicio))->assertOk()
+            ->assertSee('Hoja de servicio N.º '.$servicio->folio())
             ->assertSee('viernes 13 de noviembre del año 2026')
             ->assertSeeInOrder(['Ingeniería', 'Epson', 'Negro', 'Los rodillos presentan desgaste.', 'Ana Ruiz'])
             ->assertDontSee('Ana renombrada')->assertDontSee('Otra marca')->assertDontSee('Blanco');

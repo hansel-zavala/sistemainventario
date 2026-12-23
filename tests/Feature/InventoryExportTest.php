@@ -25,6 +25,7 @@ use App\Models\Tinta;
 use App\Models\TipoEquipo;
 use App\Models\UnidadMedida;
 use App\Models\User;
+use App\Services\Compartido\DisenoExportaciones;
 use App\Services\Inventario\RegistrarAperturaInventario;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\Eloquent\Model;
@@ -262,6 +263,40 @@ class InventoryExportTest extends TestCase
             $this->assertSame([$header], $rows[3]);
             $this->assertSame(['MATCH-11'], $rows[4]);
             $this->assertSame(['MATCH-00'], $rows[15]);
+        }
+    }
+
+    public function test_exporta_tres_lotes_sin_perder_ni_repetir_filas_con_titulo_largo(): void
+    {
+        $usuario = User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]);
+        $this->login($usuario);
+        $servicio = app(DisenoExportaciones::class);
+        $diseno = $servicio->leer();
+        $titulo = str_repeat('Árbol ', 19).'final.';
+        $ruta = 'catalogos.categorias.exportar';
+        $diseno['titulos']['personalizados'][$ruta] = $titulo;
+        $servicio->guardar($diseno);
+
+        $nombres = array_map(fn (int $i): string => sprintf('Lote-%04d', $i), range(1, 1001));
+        $base = Categoria::factory()->make(['creado_por' => $usuario->id])->getAttributes();
+        foreach (array_chunk($nombres, 100) as $lote) {
+            Categoria::query()->insert(array_map(fn (string $nombre): array => ['nombre' => $nombre] + $base, $lote));
+        }
+
+        foreach (['print', 'xlsx', 'csv'] as $formato) {
+            $respuesta = $this->get(route($ruta, [
+                'format' => $formato, 'columns' => ['nombre'], 'buscar' => 'Lote-',
+                'sortColumn' => 'nombre', 'sortDirection' => 'asc',
+            ]))->assertOk();
+            $contenido = match ($formato) {
+                'print' => $respuesta->getContent(),
+                'xlsx' => implode("\n", array_column($this->readXlsx($respuesta->streamedContent()), 0)),
+                'csv' => $respuesta->streamedContent(),
+            };
+
+            $this->assertSame($formato !== 'csv', str_contains($contenido, $titulo), $formato);
+            preg_match_all('/Lote-\d{4}/', $contenido, $filas);
+            $this->assertSame($nombres, $filas[0], $formato);
         }
     }
 

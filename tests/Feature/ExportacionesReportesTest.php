@@ -10,8 +10,10 @@ use App\Livewire\Reportes\Index;
 use App\Livewire\Reportes\Preferencias;
 use App\Models\Auditoria;
 use App\Models\Equipo;
+use App\Models\IngresoTaller;
 use App\Models\ReportHistory;
 use App\Models\User;
+use App\Services\Compartido\CatalogoExportaciones;
 use App\Services\Compartido\DisenoExportaciones;
 use App\Services\Compartido\EncabezadoExportacion;
 use App\Services\Taller\ConfiguracionTaller;
@@ -55,6 +57,43 @@ class ExportacionesReportesTest extends TestCase
         $this->actingAs(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create());
         app(EncabezadoExportacion::class)->guardar($lineas, $logo);
         $this->actingAs($usuario);
+    }
+
+    public function test_cada_reporte_conserva_su_titulo_en_impresion_y_excel(): void
+    {
+        Storage::fake('local');
+        config(['reportes.conservar_archivos' => true]);
+        $this->iniciarSesion(User::ROL_SUPERADMINISTRADOR);
+        $equipo = Equipo::factory()->create();
+        IngresoTaller::factory()->emitido()->create(['equipo_id' => $equipo->id]);
+
+        $servicio = app(DisenoExportaciones::class);
+        $diseno = $servicio->leer();
+        $reportes = array_filter(app(CatalogoExportaciones::class)->todas(), fn (array $item): bool => $item['grupo'] === 'Reportes');
+        foreach (array_keys($reportes) as $id) {
+            if (! str_starts_with($id, 'reportes.taller.')) {
+                $diseno['titulos']['personalizados'][$id] = 'Informe de control '.$id;
+            }
+        }
+        $servicio->guardar($diseno);
+
+        foreach ($reportes as $id => $reporte) {
+            $tipo = substr($id, strlen('reportes.'));
+            $titulo = $diseno['titulos']['personalizados'][$id] ?? $reporte['titulo'];
+            $filtros = $tipo === 'taller.historial' ? ['equipo' => 'inventario:'.$equipo->id] : [];
+            $this->get(route('reportes.exportar', [$tipo, 'pdf', 'filtros' => $filtros]))
+                ->assertOk()->assertSee($titulo);
+            $this->get(route('reportes.exportar', [$tipo, 'excel', 'filtros' => $filtros]))
+                ->assertDownload()->streamedContent();
+
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open(Storage::disk('local')->path(ReportHistory::latest('id')->firstOrFail()->file_path)), $tipo);
+            try {
+                $this->assertStringContainsString($titulo, $zip->getFromName('xl/worksheets/sheet1.xml'), $tipo);
+            } finally {
+                $zip->close();
+            }
+        }
     }
 
     public function test_el_pdf_institucional_conserva_el_original_y_respeta_la_orientacion_explicita(): void

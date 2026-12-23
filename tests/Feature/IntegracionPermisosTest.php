@@ -128,6 +128,12 @@ class IntegracionPermisosTest extends TestCase
         $rol->syncPermissions(CatalogoPermisos::asignables(User::ROL_TECNICO));
         $this->actingAs($user->fresh());
         foreach ($rutas as $ruta) {
+            if ($ruta === 'administracion.configuracion.preferencias-reportes') {
+                $this->get(route($ruta))->assertForbidden();
+
+                continue;
+            }
+
             $this->get(route($ruta))->assertOk();
         }
     }
