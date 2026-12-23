@@ -40,9 +40,14 @@ export function exportDesign(papers, templates, signableIds = []) {
             entries.push({ activa: true, nombre: '', cargo: '', responsabilidad: '' });
         },
 
-        get signaturesComplete() {
-            return this.$wire.firmas.responsables.every(entry =>
-                [entry.nombre, entry.cargo, entry.responsabilidad].every(value => value.trim().length > 0));
+        get signatureError() {
+            const fields = { nombre: 'nombre del responsable', cargo: 'cargo' };
+            for (const [index, entry] of this.$wire.firmas.responsables.entries()) {
+                for (const [field, label] of Object.entries(fields)) {
+                    if (!entry[field]?.trim()) return `Completa el ${label} de la firma ${index + 1}.`;
+                }
+            }
+            return '';
         },
 
         get acceptsSignatures() {
@@ -143,11 +148,31 @@ export function exportDesign(papers, templates, signableIds = []) {
             return '';
         },
 
-        get canSave() {
-            return this.pending && !this.uploading && !this.textError && !this.fileError
-                && this.margins.every(value => this.validMargin(value))
-                && this.signaturesComplete && this.$wire.pie.texto.length <= 960
-                && Object.values(this.$wire.personalizados).every(title => title.length <= 120);
+        get saveError() {
+            if (this.signatureError) return { tab: 'firmas', message: this.signatureError };
+            if (this.textError || this.fileError) return { tab: 'encabezado', message: this.textError || this.fileError };
+            if (!this.margins.every(value => this.validMargin(value))) {
+                return { tab: 'pagina', message: 'Revisa los márgenes en Página. Deben ser enteros de 5 a 40 mm.' };
+            }
+            if (this.$wire.pie.texto.length > 960) return { tab: 'pie', message: 'El pie de página admite hasta 960 caracteres.' };
+            if (Object.values(this.$wire.personalizados).some(title => title.length > 120)) {
+                return { tab: 'titulos', message: 'Cada título admite hasta 120 caracteres.' };
+            }
+            return null;
+        },
+
+        focusError(tab) {
+            this.tab = tab;
+            this.$nextTick(() => {
+                const panel = this.$root.querySelector('#panel-' + tab);
+                const field = panel.querySelector('[aria-invalid="true"], input:invalid, textarea:invalid')
+                    ?? [...panel.querySelectorAll('[maxlength]')].find(input => input.value.length > input.maxLength)
+                    ?? panel.querySelector('input, textarea');
+                const section = field.closest('details');
+                if (section) section.open = true;
+                field.focus();
+                field.scrollIntoView({ block: 'center' });
+            });
         },
 
         clearFile() {
@@ -204,7 +229,11 @@ export function exportDesign(papers, templates, signableIds = []) {
                 removeLogo: () => this.$wire.quitarLogo(),
                 removeSignature: () => { this.$wire.firmas.responsables.splice(index, 1); },
             };
-            if (this.uploading || (type === 'saveDesign' && !this.canSave)) return;
+            if (this.uploading || (type === 'saveDesign' && !this.pending)) return;
+            if (type === 'saveDesign' && this.saveError) {
+                this.focusError(this.saveError.tab);
+                return;
+            }
             this.$dispatch('confirm-action', {
                 type, run: actions[type],
                 description: type === 'discard' ? 'Se recuperará el último diseño guardado.' : undefined,

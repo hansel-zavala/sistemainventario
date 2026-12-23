@@ -71,7 +71,7 @@ class ExportacionesReportesTest extends TestCase
         $diseno['firmas']['activas'] = true;
         $diseno['firmas']['responsables'] = [
             ['activa' => true, 'nombre' => 'Ana López', 'cargo' => 'Dirección', 'responsabilidad' => 'Autorizado por'],
-            ['activa' => true, 'nombre' => 'Julio Pérez', 'cargo' => 'Técnico', 'responsabilidad' => 'Preparado por'],
+            ['activa' => true, 'nombre' => 'Julio Pérez', 'cargo' => 'Técnico', 'responsabilidad' => ''],
         ];
         $diseno['pie'] = array_replace($diseno['pie'], ['mostrar' => true, 'numeracion' => true, 'texto' => 'Uso institucional', 'usuario' => true]);
         $servicio->guardar($diseno);
@@ -120,6 +120,63 @@ class ExportacionesReportesTest extends TestCase
         $this->assertNull($registro->file_path);
         $this->assertSame([], Storage::disk('local')->allFiles());
         $this->assertSame(1, Auditoria::where('accion', 'reporte_generado')->count());
+    }
+
+    public function test_diseno_excel_conserva_los_filtros_y_porcentajes_y_separa_las_firmas_de_los_datos(): void
+    {
+        Storage::fake('local');
+        config(['reportes.conservar_archivos' => true]);
+        $this->iniciarSesion(User::ROL_SUPERADMINISTRADOR);
+        $servicio = app(DisenoExportaciones::class);
+        $diseno = $servicio->leer();
+        $diseno['titulos']['personalizados']['reportes.inventario.equipos'] = '=Equipos & accesorios';
+        $diseno['encabezado']['mostrarLogo'] = false;
+        $diseno['pagina']['papel'] = 'oficio';
+        $diseno['pagina']['orientacion'] = 'vertical';
+        $diseno['pagina']['izquierdo'] = 20;
+        $diseno['tablas']['plantilla'] = 'moderno';
+        $diseno['firmas']['activas'] = true;
+        $diseno['firmas']['responsables'] = [
+            ['activa' => false, 'nombre' => 'Firma oculta', 'cargo' => 'Jefatura', 'responsabilidad' => 'Revisión'],
+            ['activa' => true, 'nombre' => 'Ana Pérez', 'cargo' => 'Dirección', 'responsabilidad' => 'Autorizado por'],
+        ];
+        $diseno['pie'] = array_replace($diseno['pie'], ['mostrar' => true, 'numeracion' => true, 'texto' => 'Uso <interno>', 'filtros' => true]);
+        $servicio->guardar($diseno);
+        $this->iniciarSesion(User::ROL_TECNICO);
+        Equipo::factory()->count(2)->create(['activo' => true]);
+
+        $this->post(route('reportes.exportar', ['inventario.equipos', 'excel']), [
+            'filtros' => ['estado' => 'activo'],
+            'opciones' => ['resumen' => true, 'grupo' => 'estado', 'columnas' => ['estado']],
+        ])->assertDownload()->streamedContent();
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(Storage::disk('local')->path(ReportHistory::sole()->file_path)));
+        try {
+            $hoja = simplexml_load_string($zip->getFromName('xl/worksheets/sheet1.xml'));
+            $this->assertFalse($zip->locateName('xl/media/encabezado.png'));
+            $this->assertSame('portrait', (string) $hoja->pageSetup['orientation']);
+            $this->assertSame('14', (string) $hoja->pageSetup['paperSize']);
+            $this->assertEqualsWithDelta(20 / 25.4, (float) $hoja->pageMargins['left'], 0.0001);
+            $this->assertStringContainsString('Página &P de &N', (string) $hoja->headerFooter->oddFooter);
+            $this->assertSame('A5:D7', (string) $hoja->autoFilter['ref']);
+            $this->assertSame('A6', (string) $hoja->sheetViews->sheetView->pane['topLeftCell']);
+            $this->assertSame('=Equipos & accesorios', (string) $hoja->sheetData->row[3]->c->is->t);
+            $this->assertStringNotContainsString('<f>', $hoja->asXML());
+            $this->assertStringContainsString('Ana Pérez', $hoja->asXML());
+            $this->assertStringNotContainsString('Firma oculta', $hoja->asXML());
+            $this->assertStringContainsString('Uso &lt;interno&gt;', $hoja->asXML());
+            $this->assertStringContainsString('Estado del registro: Activo', $hoja->asXML());
+            $this->assertStringContainsString('16385E', strtoupper($zip->getFromName('xl/styles.xml')));
+            $resumen = simplexml_load_string($zip->getFromName('xl/worksheets/sheet2.xml'));
+            $this->assertSame('1', (string) $resumen->sheetData->row[1]->c[2]->v);
+            $estilos = simplexml_load_string($zip->getFromName('xl/styles.xml'));
+            $porcentaje = (int) $resumen->sheetData->row[1]->c[2]['s'];
+            $this->assertSame('10', (string) $estilos->cellXfs->xf[$porcentaje]['numFmtId']);
+            $this->assertStringContainsString('=Equipos &amp; accesorios', $zip->getFromName('xl/worksheets/sheet3.xml'));
+        } finally {
+            $zip->close();
+        }
     }
 
     public function test_el_excel_de_solo_resumen_incluye_el_encabezado_personalizado(): void

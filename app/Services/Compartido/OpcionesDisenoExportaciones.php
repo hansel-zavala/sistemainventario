@@ -121,7 +121,7 @@ final class OpcionesDisenoExportaciones
             'diseno.firmas.responsables.*.activa' => 'required|boolean:strict',
             'diseno.firmas.responsables.*.nombre' => 'required|string|max:120',
             'diseno.firmas.responsables.*.cargo' => 'required|string|max:120',
-            'diseno.firmas.responsables.*.responsabilidad' => 'required|string|max:120',
+            'diseno.firmas.responsables.*.responsabilidad' => 'nullable|string|max:120',
             'diseno.firmas.alineacion' => $alineacion,
             'diseno.firmas.espacio' => 'required|integer:strict|between:5,60',
             'diseno.firmas.documentos' => 'present|list|max:'.count($documentos),
@@ -141,6 +141,9 @@ final class OpcionesDisenoExportaciones
         }
 
         $titulos = $opciones['titulos']['personalizados'];
+        if (array_filter($titulos, CatalogoExportaciones::tituloDeTaller(...), ARRAY_FILTER_USE_KEY) !== []) {
+            throw ValidationException::withMessages(['diseno.titulos.personalizados' => 'Los títulos de Taller se gestionan por separado.']);
+        }
         if (array_diff_key($titulos, $documentos) !== []) {
             throw ValidationException::withMessages(['diseno.titulos.personalizados' => 'La exportación no existe.']);
         }
@@ -149,6 +152,10 @@ final class OpcionesDisenoExportaciones
             array_map(static fn (?string $titulo): string => trim($titulo ?? ''), $titulos),
             static fn (string $titulo): bool => $titulo !== '',
         );
+
+        foreach ($opciones['firmas']['responsables'] as $indice => $firma) {
+            $opciones['firmas']['responsables'][$indice]['responsabilidad'] = trim($firma['responsabilidad'] ?? '');
+        }
 
         return $opciones;
     }

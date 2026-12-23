@@ -69,6 +69,25 @@ class DisenoExportacionesTest extends TestCase
         $this->assertSame('ejecutivo', $servicio->leer()['tablas']['plantilla']);
     }
 
+    public function test_ignora_y_conserva_los_titulos_previos_de_taller_al_guardar_y_restablecer(): void
+    {
+        $this->editor();
+        $anteriores = ['taller.servicio.imprimir' => 'Título anterior', 'reportes.taller.ingresos' => 'Reporte anterior'];
+        $registro = DB::table(EncabezadoExportacion::TABLA)->where('id', 1);
+        $registro->update(['diseno' => json_encode(['titulos' => ['personalizados' => $anteriores]], JSON_THROW_ON_ERROR)]);
+        $servicio = app(DisenoExportaciones::class);
+        $datos = $servicio->leer();
+        $this->assertSame([], $datos['titulos']['personalizados']);
+        $datos['titulos']['personalizados']['inventario.equipos.exportar'] = 'Equipos de oficina';
+        $servicio->guardar($datos);
+        $servicio->restablecer();
+
+        $this->assertSame($anteriores, json_decode($registro->value('diseno'), true)['titulos']['personalizados']);
+        $datos['titulos']['personalizados'] = ['reportes.taller.ingresos' => 'Modificado'];
+        $this->expectException(ValidationException::class);
+        $servicio->guardar($datos);
+    }
+
     public function test_el_permiso_individual_permite_guardar_y_su_retiro_impide_modificar(): void
     {
         $usuario = User::factory()->conRol(User::ROL_TECNICO)->create(['activo' => true]);

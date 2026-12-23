@@ -59,6 +59,11 @@ final class CatalogoExportaciones
         ],
     ];
 
+    public static function tituloDeTaller(string $id): bool
+    {
+        return str_starts_with($id, 'taller.') || str_starts_with($id, 'reportes.taller.');
+    }
+
     /**
      * Los formatos indican capacidad del documento. La autorización se comprueba al exportar.
      *

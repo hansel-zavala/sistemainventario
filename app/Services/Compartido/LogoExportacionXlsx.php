@@ -10,7 +10,7 @@ final class LogoExportacionXlsx
     private const RELACIONES = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
     /** @param array{logo: string, mime: string} $encabezado */
-    public function insertar(string $archivo, array $encabezado): void
+    public function insertar(string $archivo, array $encabezado, int $tamano, int $columna, int $desplazamiento): void
     {
         $zip = new ZipArchive;
         if ($zip->open($archivo) !== true) {
@@ -31,7 +31,7 @@ final class LogoExportacionXlsx
             }
 
             [$ancho, $alto] = $medidas;
-            $escala = 48 * 9525 / max($ancho, $alto);
+            $escala = $tamano * 9525 / max($ancho, $alto);
             $extension = $encabezado['mime'] === 'image/jpeg' ? 'jpeg' : 'png';
             $relaciones = self::RELACIONES;
             $hoja = 'xl/worksheets/sheet1.xml';
@@ -44,7 +44,7 @@ final class LogoExportacionXlsx
                     .'<Override PartName="/xl/media/encabezado.'.$extension.'" ContentType="'.$encabezado['mime'].'"/>'),
                 $relacionesHoja => $this->insertarAntes($zip->getFromName($relacionesHoja), '</Relationships>',
                     '<Relationship Id="rId_encabezado" Type="'.$relaciones.'/drawing" Target="../drawings/drawing1.xml"/>'),
-                'xl/drawings/drawing1.xml' => $this->dibujo((int) round($ancho * $escala), (int) round($alto * $escala)),
+                'xl/drawings/drawing1.xml' => $this->dibujo((int) round($ancho * $escala), (int) round($alto * $escala), $columna, $desplazamiento * 9525),
                 'xl/drawings/_rels/drawing1.xml.rels' => <<<XML
                     <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
                         <Relationship Id="rId_logo" Type="{$relaciones}/image" Target="../media/encabezado.{$extension}"/>
@@ -110,7 +110,7 @@ final class LogoExportacionXlsx
         return substr_replace($xml, $fragmento, $posicion, 0);
     }
 
-    private function dibujo(int $ancho, int $alto): string
+    private function dibujo(int $ancho, int $alto, int $columna, int $desplazamiento): string
     {
         $relaciones = self::RELACIONES;
 
@@ -118,7 +118,7 @@ final class LogoExportacionXlsx
             <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
                 xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="{$relaciones}">
               <xdr:oneCellAnchor>
-                <xdr:from><xdr:col>0</xdr:col><xdr:colOff>38100</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>38100</xdr:rowOff></xdr:from>
+                <xdr:from><xdr:col>{$columna}</xdr:col><xdr:colOff>{$desplazamiento}</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>38100</xdr:rowOff></xdr:from>
                 <xdr:ext cx="{$ancho}" cy="{$alto}"/>
                 <xdr:pic>
                   <xdr:nvPicPr><xdr:cNvPr id="1" name="Logo institucional"/><xdr:cNvPicPr/></xdr:nvPicPr>

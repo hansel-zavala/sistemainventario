@@ -27,12 +27,24 @@ final class DisenoExportaciones
     {
         $guardado = json_decode($registro->diseno ?? '{}', true, flags: JSON_THROW_ON_ERROR);
         $diseno = OpcionesDisenoExportaciones::INICIALES;
+        $guardado['titulos']['personalizados'] = array_diff_key(
+            $guardado['titulos']['personalizados'] ?? [], $this->titulosDeTaller($guardado)
+        );
         foreach ($diseno as $seccion => $iniciales) {
             $diseno[$seccion] = array_replace($iniciales, $guardado[$seccion] ?? []);
         }
         $diseno['encabezado']['lineas'] = json_decode($registro->lineas, true, flags: JSON_THROW_ON_ERROR);
 
         return $diseno;
+    }
+
+    /**
+     * @param  array<string, mixed>  $guardado
+     * @return array<string, string>
+     */
+    private function titulosDeTaller(array $guardado): array
+    {
+        return array_filter($guardado['titulos']['personalizados'] ?? [], CatalogoExportaciones::tituloDeTaller(...), ARRAY_FILTER_USE_KEY);
     }
 
     /** @param array<string, mixed> $diseno */
@@ -98,6 +110,8 @@ final class DisenoExportaciones
             }
 
             $opciones = $diseno;
+            // Conservar los títulos de Taller anteriores incluso al restablecer el diseño general.
+            $opciones['titulos']['personalizados'] += $this->titulosDeTaller(json_decode($registro->diseno ?? '{}', true, flags: JSON_THROW_ON_ERROR));
             unset($opciones['encabezado']['lineas']);
             $consulta->update([
                 'lineas' => json_encode($diseno['encabezado']['lineas'], JSON_THROW_ON_ERROR),

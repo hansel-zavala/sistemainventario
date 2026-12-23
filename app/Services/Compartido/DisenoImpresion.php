@@ -19,7 +19,12 @@ final readonly class DisenoImpresion
         $id = $reporte === null ? request()->route()->getName() : 'reportes.'.$reporte;
         $documento = $this->catalogo->todas()[$id];
         $datos = $this->diseno->leer();
+        if (CatalogoExportaciones::tituloDeTaller($id)) {
+            $datos['titulos'] = OpcionesDisenoExportaciones::INICIALES['titulos'];
+        }
         $datos['titulo'] = $datos['titulos']['personalizados'][$id] ?? $documento['titulo'];
+        $datos['tituloPersonalizado'] = isset($datos['titulos']['personalizados'][$id])
+            || array_replace($datos['titulos'], ['personalizados' => []]) !== OpcionesDisenoExportaciones::INICIALES['titulos'];
         $pagina = $datos['pagina'];
         $papel = OpcionesDisenoExportaciones::PAPELES[$pagina['papel']];
         $horizontal = ($orientacion === 'auto' ? $pagina['orientacion'] : $orientacion) === 'horizontal';

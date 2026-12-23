@@ -30,7 +30,7 @@
                         </template>
                     </div>
                 </div>
-                <h3 class="my-[3cqw] leading-tight" :style="textStyle($wire.titulos)"
+                <h3 class="my-[3cqw] leading-tight" :style="textStyle(documentId in $wire.personalizados ? $wire.titulos : @js($estiloTituloInicial))"
                     x-text="$wire.personalizados[documentId]?.trim() || originals[documentId]"></h3>
                 <table class="export-sample" :style="tableStyle($wire.plantilla)">
                     <thead>
@@ -52,7 +52,7 @@
                         <div class="w-1/3 min-w-0 border-t border-current pt-[0.8cqw]">
                             <p class="font-semibold" x-text="entry.nombre"></p>
                             <p x-text="entry.cargo"></p>
-                            <p x-text="entry.responsabilidad"></p>
+                            <p x-show="entry.responsabilidad?.trim()" x-text="entry.responsabilidad"></p>
                         </div>
                     </template>
                 </div>

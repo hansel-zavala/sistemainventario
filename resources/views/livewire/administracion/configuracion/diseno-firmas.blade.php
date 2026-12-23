@@ -17,18 +17,27 @@
             </div>
             @foreach (['nombre' => 'Nombre del responsable', 'cargo' => 'Cargo o representación institucional', 'responsabilidad' => 'Tipo de responsabilidad'] as $campo => $etiqueta)
                 <label class="grid min-w-0 gap-1 text-xs font-semibold">
-                    <span>{{ $etiqueta }} <span aria-hidden="true" class="text-(--notice-error)">*</span></span>
-                    <input type="text" required maxlength="120" x-model="entry.{{ $campo }}" aria-describedby="ayuda-firmas"
-                        :aria-invalid="!entry.{{ $campo }}.trim()"
+                    <span>
+                        {{ $etiqueta }}
+                        @if ($campo === 'responsabilidad')
+                            <span class="font-normal text-muted">(opcional)</span>
+                        @else
+                            <span aria-hidden="true" class="text-(--notice-error)">*</span>
+                        @endif
+                    </span>
+                    <input type="text" maxlength="120" x-model="$wire.firmas.responsables[index].{{ $campo }}" aria-describedby="ayuda-firmas"
+                        @if ($campo !== 'responsabilidad') required :aria-invalid="!entry.{{ $campo }}.trim()" @endif
                         class="min-h-11 w-full rounded-full border border-line bg-surface px-3 text-sm font-normal">
                 </label>
             @endforeach
         </fieldset>
     </template>
     <p id="ayuda-firmas" x-show="$wire.firmas.responsables.length" class="text-xs text-muted"
-        :class="{ 'text-(--notice-error)': !signaturesComplete }">Completa los tres campos de cada firma. Máximo 120 caracteres por campo.</p>
+        :class="{ 'text-(--notice-error)': signatureError }"
+        x-text="signatureError || 'Usa Guardar cambios al final del formulario para guardar las firmas.'"></p>
     <button type="button" class="secondary-button rounded-full disabled:opacity-50" :disabled="$wire.firmas.responsables.length >= 3"
-        x-on:click="addSignature()">Agregar firma <span x-text="'(' + $wire.firmas.responsables.length + '/3)'"></span></button>
+        x-on:click="addSignature()"><span x-text="$wire.firmas.responsables.length === 3 ? 'Máximo de firmas alcanzado' : ($wire.firmas.responsables.length ? 'Agregar otra firma' : 'Agregar firma')">Agregar firma</span>
+        <span x-text="'(' + $wire.firmas.responsables.length + '/3)'"></span></button>
     <fieldset class="grid min-w-0 gap-3 rounded-xl border border-line p-3">
         <legend class="px-1 font-semibold">Distribución</legend>
         <label class="grid gap-1 text-xs font-semibold">

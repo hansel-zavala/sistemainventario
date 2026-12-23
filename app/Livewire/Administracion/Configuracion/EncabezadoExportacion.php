@@ -42,6 +42,9 @@ class EncabezadoExportacion extends Component
     /** @var array<string, array{grupo: string, titulo: string, formatos: list<string>, firmasPropias: bool, id: string}> */
     protected array $documentos = [];
 
+    /** @var array<string, string> */
+    protected array $idsTitulosEditables = [];
+
     public bool $eliminarLogo = false;
 
     #[Locked]
@@ -53,7 +56,11 @@ class EncabezadoExportacion extends Component
 
         // Livewire interpreta los puntos de los identificadores como rutas anidadas.
         foreach ($catalogo->todas() as $id => $documento) {
-            $this->documentos[str_replace('.', ':', $id)] = ['id' => $id, ...$documento];
+            $clave = str_replace('.', ':', $id);
+            $this->documentos[$clave] = ['id' => $id, ...$documento];
+            if (! CatalogoExportaciones::tituloDeTaller($id)) {
+                $this->idsTitulosEditables[$clave] = $id;
+            }
         }
     }
 
@@ -76,8 +83,8 @@ class EncabezadoExportacion extends Component
         $this->titulos = $datos['titulos'];
         unset($this->titulos['personalizados']);
         $this->personalizados = [];
-        foreach ($this->documentos as $campo => $documento) {
-            $this->personalizados[$campo] = $datos['titulos']['personalizados'][$documento['id']] ?? '';
+        foreach ($this->idsTitulosEditables as $campo => $id) {
+            $this->personalizados[$campo] = $datos['titulos']['personalizados'][$id] ?? '';
         }
         $this->reset('logo', 'eliminarLogo', 'restaurando');
         $this->resetValidation();
@@ -123,10 +130,10 @@ class EncabezadoExportacion extends Component
         $datos['tablas'] = ['plantilla' => $this->plantilla];
         $datos['pagina'] = $this->pagina;
         $datos['titulos'] = ['personalizados' => []] + $this->titulos;
-        foreach ($this->documentos as $campo => $documento) {
+        foreach ($this->idsTitulosEditables as $campo => $id) {
             $titulo = $this->personalizados[$campo] ?? '';
             if (! is_string($titulo) || trim($titulo) !== '') {
-                $datos['titulos']['personalizados'][$documento['id']] = $titulo;
+                $datos['titulos']['personalizados'][$id] = $titulo;
             }
         }
 
@@ -149,6 +156,8 @@ class EncabezadoExportacion extends Component
             'imagen' => Configuracion::imagen($guardado),
             'personalizado' => $guardado['personalizado'],
             'documentos' => collect($this->documentos)->groupBy('grupo', preserveKeys: true),
+            'titulosEditables' => collect(array_intersect_key($this->documentos, $this->idsTitulosEditables))->groupBy('grupo', preserveKeys: true),
+            'estiloTituloInicial' => OpcionesDisenoExportaciones::INICIALES['titulos'],
             'documentosFirmables' => $compatibles->groupBy('grupo', preserveKeys: true),
             'idsFirmables' => $compatibles->pluck('id')->all(),
             'plantillas' => OpcionesDisenoExportaciones::PLANTILLAS,

@@ -94,10 +94,10 @@ class ReportesExportController extends Controller
             if (! $impresion) {
                 $disco->makeDirectory('reportes');
             }
+            $diseno = $estilos->para([...$etiquetas, ...$fechas], $tipo, $formato === 'pdf' ? $opciones['orientacion'] : 'auto');
             if ($formato === 'excel') {
-                app(ExportarExcel::class)->generar($disco->path($ruta), $reporte, $filas, $datos, $opciones, $grupos, $encabezado);
+                app(ExportarExcel::class)->generar($disco->path($ruta), $reporte, $filas, $datos, $opciones, $grupos, $encabezado, $diseno);
             } else {
-                $diseno = $estilos->para([...$etiquetas, ...$fechas], $tipo, $opciones['orientacion']);
                 $html = view('reportes.imprimir', compact('reporte', 'filas', 'datos', 'opciones', 'grupos', 'impresion', 'encabezado', 'diseno'))->render();
                 if ($impresion) {
                     return response($html, 200, ['Cache-Control' => 'private, no-store']);

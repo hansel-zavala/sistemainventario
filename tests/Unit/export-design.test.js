@@ -7,9 +7,9 @@ test('signature preview respects scope, individual switches and physical spacing
     const firmas = { activas: true, todas: false, documentos: [], responsables: [], espacio: 21, alineacion: 'derecha' };
     editor.$wire = { firmas, pagina: { papel: 'a4', orientacion: 'vertical' } };
     editor.addSignature();
-    assert.equal(editor.signaturesComplete, false);
+    assert.equal(editor.signatureError, 'Completa el nombre del responsable de la firma 1.');
     Object.assign(firmas.responsables[0], { nombre: 'Ana', cargo: 'Dirección', responsabilidad: 'Revisión' });
-    assert.equal(editor.signaturesComplete, true);
+    assert.equal(editor.signatureError, '');
     assert.deepEqual(editor.visibleSignatures, []);
     firmas.documentos.push('inventario.equipos.exportar');
     assert.deepEqual(editor.visibleSignatures, firmas.responsables);
@@ -25,6 +25,32 @@ test('signature preview respects scope, individual switches and physical spacing
     assert.equal(editor.visibleSignatures.length, 1);
     editor.documentId = 'taller:servicio:imprimir';
     assert.deepEqual(editor.visibleSignatures, []);
+});
+
+test('saving locates an incomplete signature or hidden margin and confirms once the draft is valid', () => {
+    const editor = exportDesign({}, {});
+    editor.$wire = { firmas: { responsables: [] }, personalizados: {}, texto: 'Institución', pagina: {}, pie: { texto: '' } };
+    editor.setMargins(12);
+    editor.initial = editor.snapshot();
+    const events = [];
+    editor.focusError = tab => events.push(tab);
+    editor.$dispatch = (_, action) => events.push(action.type);
+    editor.confirm('saveDesign');
+    assert.deepEqual(events, []);
+    editor.addSignature();
+    Object.assign(editor.$wire.firmas.responsables[0], { nombre: 'Ana', cargo: 'Dirección' });
+    editor.confirm('saveDesign');
+    editor.addSignature();
+    const second = editor.$wire.firmas.responsables[1];
+    Object.assign(second, { nombre: 'Luis', cargo: '  ', responsabilidad: 'Entrega' });
+    assert.equal(editor.saveError.message, 'Completa el cargo de la firma 2.');
+    editor.confirm('saveDesign');
+    second.cargo = 'Técnico';
+    editor.$wire.pagina.derecho = null;
+    editor.confirm('saveDesign');
+    editor.$wire.pagina.derecho = 12;
+    editor.confirm('saveDesign');
+    assert.deepEqual(events, ['saveDesign', 'firmas', 'pagina', 'saveDesign']);
 });
 
 test('the editor limits signatures to three and removes only the confirmed draft entry', () => {

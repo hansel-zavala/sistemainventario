@@ -87,7 +87,7 @@ class EncabezadoExportacionTest extends TestCase
         $servicio = app(DisenoExportaciones::class);
         $inicial = $servicio->leer();
         $editor = Livewire::test(Editor::class)
-            ->assertSee('Estilo de todos los títulos')
+            ->assertSee('Estilo de los títulos editables')
             ->assertSee('Mostrar pie de página')
             ->set('personalizados.inventario:equipos:exportar', 'Listado de activos')
             ->set('personalizados.reportes:inventario:equipos', ' Informe de activos ')
@@ -116,15 +116,36 @@ class EncabezadoExportacionTest extends TestCase
         $this->assertSame([...$guardado['pie'], 'mostrar' => false], $actual['pie']);
     }
 
+    public function test_excluye_titulos_de_taller_sin_quitar_sus_listados_de_firmas_y_vista_previa(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        Livewire::test(Editor::class)
+            ->assertDontSeeHtml('id="titulo-taller:')
+            ->assertDontSeeHtml('id="titulo-reportes:taller:')
+            ->assertSeeHtml('id="titulo-reportes:departamentos:atenciones"')
+            ->assertSeeHtml('value="taller:ingresos:exportar"')
+            ->assertSeeHtml('value="taller.ingresos.exportar"')
+            ->set('personalizados.taller:ingresos:exportar', 'Título inyectado')
+            ->set('personalizados.reportes:taller:servicios', 'Reporte modificado')
+            ->set('titulos.color', '#123456')
+            ->call('guardar')->assertHasNoErrors();
+
+        $this->assertSame([], app(DisenoExportaciones::class)->leer()['titulos']['personalizados']);
+        $this->get(route('taller.ingresos.exportar', ['columns' => ['folio'], 'format' => 'print']))
+            ->assertOk()->assertSee('Ingresos de Taller')->assertDontSee('#123456');
+        $this->get(route('reportes.exportar', ['taller.servicios', 'pdf']))
+            ->assertOk()->assertSee('Hojas de servicio')->assertDontSee('#123456');
+    }
+
     public function test_un_titulo_o_pie_invalido_impide_el_guardado_completo(): void
     {
         $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
         $servicio = app(DisenoExportaciones::class);
         $inicial = $servicio->leer();
         Livewire::test(Editor::class)
-            ->set('texto', 'Pendiente')->set('personalizados.taller:servicio:imprimir', str_repeat('a', 121))
-            ->call('guardar')->assertHasErrors('diseno.titulos.personalizados.taller.servicio.imprimir')
-            ->set('personalizados.taller:servicio:imprimir', 'Hoja de servicio técnico')
+            ->set('texto', 'Pendiente')->set('personalizados.inventario:equipos:exportar', str_repeat('a', 121))
+            ->call('guardar')->assertHasErrors('diseno.titulos.personalizados.inventario.equipos.exportar')
+            ->set('personalizados.inventario:equipos:exportar', 'Equipos')
             ->set('pie.texto', str_repeat('a', 961))->call('guardar')->assertHasErrors('diseno.pie.texto');
         $this->assertSame($inicial, $servicio->leer());
     }
@@ -192,12 +213,24 @@ class EncabezadoExportacionTest extends TestCase
         $this->assertSame($firmas, $diseno->leer()['firmas']);
     }
 
+    public function test_permite_guardar_una_firma_sin_tipo_de_responsabilidad(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $firma = ['activa' => true, 'nombre' => 'Ana López', 'cargo' => 'Jefatura', 'responsabilidad' => ''];
+
+        Livewire::test(Editor::class)->assertSee('(opcional)')
+            ->set('firmas.activas', true)->set('firmas.responsables', [$firma])
+            ->call('guardar')->assertHasNoErrors()->assertDispatched('diseno-sincronizado');
+
+        Livewire::test(Editor::class)->assertSet('firmas.responsables', [$firma]);
+    }
+
     public function test_rechaza_firmas_invalidas_y_documentos_con_firmas_propias_sin_guardar(): void
     {
         $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
         $diseno = app(DisenoExportaciones::class);
         $inicial = $diseno->leer();
-        $firma = ['activa' => true, 'nombre' => ' ', 'cargo' => str_repeat('a', 121), 'responsabilidad' => ''];
+        $firma = ['activa' => true, 'nombre' => ' ', 'cargo' => str_repeat('a', 121), 'responsabilidad' => str_repeat('a', 121)];
 
         Livewire::test(Editor::class)->set('firmas.responsables', array_fill(0, 4, $firma))
             ->set('firmas.documentos', ['taller.servicio.imprimir'])->set('firmas.espacio', 61)
@@ -284,8 +317,8 @@ class EncabezadoExportacionTest extends TestCase
         $diseno = $servicio->leer();
         $diseno['titulos']['personalizados'] = [
             'inventario.equipos.exportar' => 'Inventario <general>',
-            'taller.ingresos.imprimir' => 'Recepción de equipo',
         ];
+        $diseno['titulos']['color'] = '#123456';
         $diseno['encabezado']['mostrarLogo'] = false;
         $diseno['encabezado']['distribucion'] = 'derecha';
         $diseno['encabezado']['color'] = '#ffff00';
@@ -312,7 +345,7 @@ class EncabezadoExportacionTest extends TestCase
         $diseno['firmas']['todas'] = true;
         $servicio->guardar($diseno);
         $this->get(route('taller.ingresos.imprimir', IngresoTaller::factory()->emitido()->create()))
-            ->assertOk()->assertSee('Recepción de equipo')->assertSee('Firma de quien autoriza')
+            ->assertOk()->assertSee('Hoja de ingreso del equipo')->assertDontSee('#123456')->assertSee('Firma de quien autoriza')
             ->assertDontSee('Ana <script>')->assertSee('Uso <interno>');
     }
 
@@ -355,6 +388,54 @@ class EncabezadoExportacionTest extends TestCase
         $xlsx = $this->get(route('taller.atencion.exportar', ['columns' => ['folio'], 'format' => 'xlsx']))
             ->assertDownload()->streamedContent();
         $this->assertXlsxHeader($xlsx, 'Encabezado propio del taller', $logo->get());
+    }
+
+    public function test_diseno_excel_de_una_columna_distribuye_firmas_y_respeta_el_logo_derecho_sin_modificar_csv(): void
+    {
+        $this->login(User::factory()->conRol(User::ROL_SUPERADMINISTRADOR)->create(['activo' => true]));
+        $servicio = app(DisenoExportaciones::class);
+        $datos = $servicio->leer();
+        $datos['encabezado']['distribucion'] = 'derecha';
+        $datos['encabezado']['tamanoLogo'] = 100;
+        $datos['titulos']['personalizados']['inventario.equipos.exportar'] = 'Equipos revisados';
+        $datos['pie']['mostrar'] = true;
+        $datos['pie']['tamano'] = 18;
+        $datos['pie']['texto'] = str_repeat("Línea institucional\n", 32).'Cierre del documento';
+        $datos['firmas']['activas'] = true;
+        $datos['firmas']['todas'] = false;
+        $datos['firmas']['documentos'] = ['inventario.equipos.exportar'];
+        foreach (['Ana', 'Juan', 'María'] as $nombre) {
+            $datos['firmas']['responsables'][] = ['activa' => true, 'nombre' => $nombre, 'cargo' => 'Dirección'];
+        }
+        $datos['firmas']['responsables'][0]['responsabilidad'] = 'Revisión';
+        $servicio->guardar($datos, UploadedFile::fake()->image('logo.png', 100, 50));
+        $parametros = ['columns' => ['numero_inventario']];
+
+        $xlsx = $this->get(route('inventario.equipos.exportar', [...$parametros, 'format' => 'xlsx']))->assertDownload()->streamedContent();
+        $archivo = tempnam(sys_get_temp_dir(), 'equipos-');
+        file_put_contents($archivo, $xlsx);
+        $zip = new ZipArchive;
+        try {
+            $this->assertTrue($zip->open($archivo));
+            $dibujo = $zip->getFromName('xl/drawings/drawing1.xml');
+            $this->assertStringContainsString('<xdr:col>2</xdr:col>', $dibujo);
+            $this->assertStringContainsString('cx="952500" cy="476250"', $dibujo);
+            $hoja = simplexml_load_string($zip->getFromName('xl/worksheets/sheet1.xml'));
+            $this->assertSame('Equipos revisados', (string) $hoja->sheetData->row[3]->c->is->t);
+            $this->assertSame('A5:A5', (string) $hoja->autoFilter['ref']);
+            $this->assertCount(3, $hoja->sheetData->row[6]->c);
+            $this->assertStringEndsWith("María\nDirección", (string) $hoja->sheetData->row[6]->c[2]->is->t);
+            $this->assertSame(32, substr_count($hoja->asXML(), 'Línea institucional'));
+            $this->assertStringContainsString('Cierre del documento', (string) $hoja->sheetData->row[9]->c->is->t);
+            $this->assertStringContainsString('Sheet1!$5:$5', $zip->getFromName('xl/workbook.xml'));
+        } finally {
+            $zip->close();
+            unlink($archivo);
+        }
+
+        $csv = $this->get(route('inventario.equipos.exportar', [...$parametros, 'format' => 'csv']))->assertDownload()->streamedContent();
+        $this->assertStringNotContainsString('Equipos revisados', $csv);
+        $this->assertStringNotContainsString('Revisión', $csv);
     }
 
     private function assertXlsxHeader(string $xlsx, string $texto, string $logo): void

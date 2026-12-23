@@ -2,7 +2,10 @@
 @if ($diseno['firmantes'])
     <div class="firmas-institucionales">
         @foreach ($diseno['firmantes'] as $firma)
-            <div><strong>{{ $firma['nombre'] }}</strong><br>{{ $firma['cargo'] }}<br>{{ $firma['responsabilidad'] }}</div>
+            <div>
+                <strong>{{ $firma['nombre'] }}</strong><br>{{ $firma['cargo'] }}
+                @if ($firma['responsabilidad'] !== '')<br>{{ $firma['responsabilidad'] }}@endif
+            </div>
         @endforeach
     </div>
 @endif

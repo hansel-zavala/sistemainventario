@@ -10,7 +10,7 @@
         description="Personaliza la presentación institucional de los documentos generados por el sistema." />
     <div class="appearance-columns">
         <x-administracion.configuracion-nav actual="encabezado-exportacion" />
-        <form class="@container min-w-0 rounded-2xl border border-line bg-surface shadow-sm" x-on:submit.prevent="confirm('saveDesign')">
+        <form novalidate class="@container min-w-0 rounded-2xl border border-line bg-surface shadow-sm" x-on:submit.prevent="confirm('saveDesign')">
             <img hidden x-ref="saved" x-init="initial = snapshot(); custom = $el.dataset.custom === '1'; savedLogo = $el.src" src="{{ $imagen }}" data-custom="{{ (int) $personalizado }}" data-default="{{ asset('image/escudo-exportacion.png') }}" alt="">
             <div role="tablist" aria-label="Diseño del documento" x-on:keydown="moveTab($event)"
                 class="grid grid-cols-2 gap-1 border-b border-line p-2 @md:grid-cols-3 @3xl:flex @3xl:flex-wrap">
@@ -51,11 +51,12 @@
                 <button type="button" class="secondary-button rounded-full" x-on:click="confirm('resetDesign')" :disabled="uploading">
                     <x-icon name="history" class="size-4" /> Restablecer
                 </button>
-                <span role="status" class="mr-auto text-xs font-semibold text-(--notice-warning)">
-                    <span x-cloak x-show="pending">Cambios pendientes</span>
+                <span role="status" id="estado-diseno" class="mr-auto text-xs font-semibold text-(--notice-warning)">
+                    <span x-cloak x-show="pending" :class="{ 'text-(--notice-error)': saveError }"
+                        x-text="uploading ? 'Subiendo logo…' : saveError?.message ?? 'Cambios pendientes'"></span>
                 </span>
                 <button type="button" class="secondary-button rounded-full disabled:opacity-50" x-on:click="confirm('discard')" :disabled="!pending || uploading">Descartar cambios</button>
-                <button type="submit" class="primary-button rounded-full disabled:opacity-50" :disabled="!canSave" wire:loading.attr="disabled">
+                <button type="submit" aria-describedby="estado-diseno" class="primary-button rounded-full disabled:opacity-50" :disabled="!pending || uploading" wire:loading.attr="disabled">
                     <x-icon name="save" class="size-4" /> Guardar cambios
                 </button>
             </div>

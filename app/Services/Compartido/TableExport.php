@@ -10,7 +10,7 @@ use Illuminate\Support\LazyCollection;
 use Illuminate\Validation\Rule;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
-use OpenSpout\Writer\XLSX\Writer;
+use OpenSpout\Writer\AutoFilter;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -80,9 +80,11 @@ class TableExport
             ]);
         }
 
-        return response()->streamDownload(function () use ($format, $makeRows, $headers, $columns, $encabezado): void {
-            if ($format === 'xlsx') {
-                $this->escribirXlsx($headers, $makeRows($columns), $encabezado);
+        $excel = $format === 'xlsx' ? new DisenoXlsx($this->impresion->para($filters)) : null;
+
+        return response()->streamDownload(function () use ($excel, $makeRows, $headers, $columns, $encabezado): void {
+            if ($excel !== null) {
+                $this->escribirXlsx($excel, $headers, $makeRows($columns), $encabezado);
 
                 return;
             }
@@ -111,7 +113,7 @@ class TableExport
      * @param  iterable<list<string>>  $rows
      * @param  array{lineas: list<string>, logo: string, mime: string}|null  $encabezado
      */
-    private function escribirXlsx(array $headers, iterable $rows, ?array $encabezado): void
+    private function escribirXlsx(DisenoXlsx $excel, array $headers, iterable $rows, ?array $encabezado): void
     {
         $archivo = $encabezado === null ? 'php://output' : tempnam(sys_get_temp_dir(), 'inventario-xlsx-');
         if ($archivo === false) {
@@ -119,25 +121,23 @@ class TableExport
         }
 
         try {
-            $writer = new Writer;
+            $writer = $excel->writer;
             $writer->openToFile($archivo);
             try {
-                if ($encabezado !== null) {
-                    $altura = max(16, 42 / count($encabezado['lineas']));
-                    foreach ($encabezado['lineas'] as $linea) {
-                        $writer->addRow($this->filaXlsx(['', $linea])->setHeight($altura));
-                    }
-                }
-                $writer->addRow($this->filaXlsx($headers));
+                $excel->iniciar($encabezado['lineas'] ?? [], count($headers));
+                $inicio = $excel->columnas($headers);
+                $total = 0;
                 foreach ($rows as $row) {
-                    $writer->addRow($this->filaXlsx($row));
+                    $excel->fila($this->filaXlsx($row), $total++);
                 }
+                $writer->getCurrentSheet()->setAutoFilter(new AutoFilter(0, $inicio, count($headers) - 1, $inicio + $total));
+                $excel->cerrarContenido();
             } finally {
                 $writer->close();
             }
 
             if ($encabezado !== null) {
-                app(LogoExportacionXlsx::class)->insertar($archivo, $encabezado);
+                $excel->insertarLogo($archivo, $encabezado);
                 readfile($archivo);
             }
         } finally {
