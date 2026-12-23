@@ -36,6 +36,52 @@ class CatalogoExportacionesTest extends TestCase
         $this->assertFalse($catalogo['taller.servicio.exportar']['firmasPropias']);
     }
 
+    public function test_los_titulos_iniciales_de_taller_tienen_identificadores_independientes_y_formatos_validos(): void
+    {
+        $catalogo = new CatalogoExportaciones;
+        $grupos = $catalogo->titulosInicialesTaller();
+        $this->assertSame([
+            'documentos' => [
+                'taller.ingresos.imprimir' => 'Hoja de ingreso del equipo',
+                'taller.servicio.imprimir' => 'Hoja de servicio',
+                'taller.diagnostico.imprimir' => 'Diagnóstico técnico',
+                'taller.salidas.imprimir' => 'Pase de salida',
+            ],
+            'listados' => [
+                'taller.ingresos.exportar' => 'Ingresos de Taller',
+                'taller.atencion.exportar' => 'Atención de Taller',
+                'taller.servicio.exportar' => 'Hojas de servicio',
+                'taller.diagnostico.exportar' => 'Diagnósticos de Taller',
+                'taller.salidas.exportar' => 'Pases de salida',
+            ],
+            'reportes' => [
+                'reportes.taller.ingresos' => 'Ingresos de taller',
+                'reportes.taller.servicios' => 'Hojas de servicio',
+                'reportes.taller.diagnosticos' => 'Diagnósticos técnicos',
+                'reportes.taller.pendientes' => 'Atenciones pendientes',
+                'reportes.taller.historial' => 'Historial técnico por equipo',
+                'reportes.taller.tecnicos' => 'Atenciones por técnico',
+            ],
+        ], $grupos);
+
+        $taller = array_filter($catalogo->todas(), CatalogoExportaciones::tituloDeTaller(...), ARRAY_FILTER_USE_KEY);
+        $formatos = [
+            'documentos' => ['print'],
+            'listados' => ['xlsx', 'csv', 'print'],
+            'reportes' => ['pdf', 'excel', 'print'],
+        ];
+        foreach ($grupos as $grupo => $titulos) {
+            foreach ($titulos as $id => $titulo) {
+                $this->assertArrayHasKey($id, $taller);
+                $this->assertSame($titulo, $taller[$id]['titulo'], $id);
+                $this->assertSame($formatos[$grupo], $taller[$id]['formatos'], $id);
+                $this->assertSame($grupo === 'documentos', $taller[$id]['firmasPropias'], $id);
+                unset($taller[$id]);
+            }
+        }
+        $this->assertSame([], $taller);
+    }
+
     public function test_incluye_cada_reporte_exportable_con_su_titulo_sin_requerir_sesion(): void
     {
         $catalogo = (new CatalogoExportaciones)->todas();

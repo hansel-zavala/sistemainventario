@@ -65,6 +65,26 @@ final class CatalogoExportaciones
     }
 
     /**
+     * @return array{documentos: array<string, string>, listados: array<string, string>, reportes: array<string, string>}
+     */
+    public function titulosInicialesTaller(): array
+    {
+        $reportes = [];
+        foreach (ReporteTaller::titulos() as $clave => $titulo) {
+            $id = 'reportes.'.$clave;
+            if (self::tituloDeTaller($id)) {
+                $reportes[$id] = $titulo;
+            }
+        }
+
+        return [
+            'documentos' => self::DOCUMENTOS['Taller'],
+            'listados' => self::LISTADOS['Taller'],
+            'reportes' => $reportes,
+        ];
+    }
+
+    /**
      * Los formatos indican capacidad del documento. La autorización se comprueba al exportar.
      *
      * @return array<string, array{grupo: string, titulo: string, formatos: list<string>, firmasPropias: bool}>
